@@ -34,7 +34,7 @@ Not set up yet: the first tickets create them. Expected:
 - Backend: `cd backend && uv run uvicorn app.main:app --port $API_PORT`
 - Backend checks: `cd backend && uv run pytest && uv run ruff check . && uv run mypy .`
 - Frontend: `cd frontend && pnpm dev --port $WEB_PORT`
-- Frontend checks: `cd frontend && pnpm lint && pnpm tsc --noEmit && pnpm test`
+- Frontend checks: `cd frontend && pnpm lint && pnpm tsc --noEmit && pnpm build`
 - Issues/PRs: use `gh` (`gh issue view N`, `gh pr create`)
 - Git hooks (once per clone): `uv tool install pre-commit && pre-commit install`. Never skip them.
 

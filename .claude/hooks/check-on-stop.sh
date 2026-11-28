@@ -39,7 +39,6 @@ fi
 if [ -f "$root/frontend/package.json" ] && printf '%s\n' "$changed" | grep -q '^frontend/'; then
   check frontend pnpm lint
   check frontend pnpm tsc --noEmit
-  check frontend pnpm test
 fi
 
 if [ -n "$failures" ]; then

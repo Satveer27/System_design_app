@@ -13,7 +13,7 @@ Run from the main checkout, in an Orca **terminal** tab (a chat tab cannot be wo
 `claude --model sonnet --effort low --permission-mode auto`. Builders run on Sonnet and reviewers on
 Opus, both at medium effort, as set in their agent files.
 
-You are run by Sat, by `/loop` and by agents finishing (their `scripts/agent_done.py` types
+You are run by Sat and by agents finishing (their `scripts/agent_done.py` types
 `/orchestrate` into your terminal). Every run must be safe to repeat. If nothing needs doing, say
 so in one line and stop.
 
@@ -126,5 +126,4 @@ List issues labelled `ready-for-human` or `needs-info` as waiting for Sat.
 End with a short table (slot, issue, status), then the waiting issues and why: blocked by #X, area
 conflict, migration lock, no free slot, or needs Sat.
 
-Agents wake you, but a merge on GitHub does not. On the first run of a session, suggest
-`/loop 15m /orchestrate` if no loop is running.
+Agents wake you, but a merge on GitHub does not: Sat runs `/orchestrate` after merging.

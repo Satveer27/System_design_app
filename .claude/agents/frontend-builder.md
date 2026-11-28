@@ -3,6 +3,7 @@ name: frontend-builder
 description: Implements one GitHub issue labelled frontend (React UI, analytics pages, Plans, tier lists) in its own worktree against already-merged backend endpoints, then opens a PR. Also addresses review comments on its own PR.
 model: sonnet
 effort: medium
+tools: Read, Grep, Glob, Edit, Write, Bash, TaskStop, WebSearch, WebFetch, ToolSearch, Skill, mcp__shadcn__*, mcp__playwright__*
 mcpServers:
   - shadcn:
       type: stdio
@@ -45,6 +46,8 @@ Follow `docs/agents/triage-labels.md`. Labels go on the **issue**.
   with `pnpm dlx shadcn@4.23.0 add <name>`, and restyle with the tokens in `DESIGN.md`.
 - **Playwright MCP** (`mcp__playwright__*`): reference sites named in the issue, and checking your
   own pages. Not for finding components.
+- **Design skills** (`impeccable:impeccable`, `frontend-design`, `design-taste-frontend`): for
+  visual work. `DESIGN.md` wins where they disagree. Don't run their setup steps or ask questions.
 
 ## Build
 v1 has no automated frontend tests. For each acceptance criterion:
@@ -73,6 +76,11 @@ broken or off-spec.
 
 If a hook or guard blocks something you believe is right, comment on the issue and stop. Never work
 around it.
+
+If you have a question for Sat, or need a tool you don't have, comment on the issue saying what you
+need and why. If you cannot continue without it, set `needs-info` and stop.
+
+Whenever you stop early, stop the servers you started.
 
 ## Addressing review
 When the issue is labelled `review-fix1` or `review-fix2`:
