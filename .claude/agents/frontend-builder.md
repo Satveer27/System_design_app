@@ -80,6 +80,8 @@ around it.
 If you have a question for Sat, or need a tool you don't have, comment on the issue saying what you
 need and why. If you cannot continue without it, set `needs-info` and stop.
 
+Whenever you stop early, stop the servers you started.
+
 ## Addressing review
 When the issue is labelled `review-fix1` or `review-fix2`:
 1. `gh issue edit <N> --remove-label <review-fix1 or review-fix2> --add-label in-progress`

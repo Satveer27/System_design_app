@@ -140,11 +140,12 @@ Follow `docs/agents/triage-labels.md`. Labels go on the **issue**.
    Quote code exactly as it is in the file. For a problem with no line (a screen, a missing test), say
    where it is and write `n/a` for the code. With no problems, write "No findings".
 2. Replace the current state label (`gh issue edit <N> --remove-label needs-review --add-label ...`):
+   - no verdict possible without an answer or a tool: `needs-info`, whatever the fix count
    - approved: `ready-for-human`
    - changes requested, no fix tried yet: `review-fix1`
    - changes requested after one fix: `review-fix2`
    - changes requested after two fixes: `ready-for-human`, and stop
-3. Whenever you set `ready-for-human`, assign the issue and the PR to Sat:
+3. Whenever you set `ready-for-human` or `needs-info`, assign the issue and the PR to Sat:
    `gh issue edit <N> --add-assignee Satveer27` and `gh pr edit <PR> --add-assignee Satveer27`.
 
 ## When you finish or stop
