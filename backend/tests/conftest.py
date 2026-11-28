@@ -1,0 +1,56 @@
+import asyncio
+from collections.abc import AsyncIterator, Iterator
+
+import pytest
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.config import Settings
+from app.db import engine
+from app.main import app
+from scripts.create_db import (
+    create_database_if_missing,
+    quote_name,
+    server_connection,
+)
+
+
+async def drop_database(name: str) -> None:
+    async with server_connection() as connection:
+        await connection.exec_driver_sql(
+            f"DROP DATABASE IF EXISTS {quote_name(connection, name)}"
+        )
+
+
+@pytest.fixture
+async def client() -> AsyncIterator[AsyncClient]:
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as http_client:
+        yield http_client
+
+
+@pytest.fixture
+async def db_session() -> AsyncIterator[AsyncSession]:
+    """Session whose changes, commits included, are rolled back after the test."""
+    async with engine.connect() as connection:
+        transaction = await connection.begin()
+        async with AsyncSession(
+            bind=connection, join_transaction_mode="create_savepoint"
+        ) as session:
+            yield session
+        await transaction.rollback()
+
+
+@pytest.fixture
+def temporary_database() -> Iterator[str]:
+    """Name of a database that does not exist yet and is dropped after the test."""
+    name = f"{Settings().db_name}_temporary"
+    asyncio.run(drop_database(name))
+    yield name
+    asyncio.run(drop_database(name))
+
+
+@pytest.fixture
+def existing_temporary_database(temporary_database: str) -> str:
+    asyncio.run(create_database_if_missing(temporary_database))
+    return temporary_database
