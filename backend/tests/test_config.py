@@ -1,0 +1,64 @@
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+
+from app.config import ROOT_ENV_FILE, Settings
+
+ENV_FILE_CONTENT = """\
+API_PORT=8001
+DB_HOST=file-host
+DB_PORT=5433
+DB_NAME=file_name
+DB_USER=file_user
+DB_PASSWORD=p@ss:word/
+"""
+
+SETTING_NAMES = ("DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", "DB_PASSWORD")
+
+
+@pytest.fixture
+def env_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    for name in SETTING_NAMES:
+        monkeypatch.delenv(name, raising=False)
+    path = tmp_path / ".env"
+    path.write_text(ENV_FILE_CONTENT)
+    return path
+
+
+def test_env_file_is_at_the_repository_root() -> None:
+    assert Path(__file__).parents[2] / ".env" == ROOT_ENV_FILE
+
+
+def test_settings_are_read_from_the_env_file(env_file: Path) -> None:
+    url = Settings(_env_file=env_file).database_url
+
+    assert url.drivername == "postgresql+asyncpg"
+    assert (url.host, url.port, url.database) == ("file-host", 5433, "file_name")
+    assert (url.username, url.password) == ("file_user", "p@ss:word/")
+
+
+def test_environment_overrides_the_env_file(
+    env_file: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DB_NAME", "environment_name")
+
+    assert Settings(_env_file=env_file).db_name == "environment_name"
+
+
+def test_missing_settings_are_rejected(env_file: Path) -> None:
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)
+
+
+def test_invalid_port_is_rejected(
+    env_file: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DB_PORT", "not-a-port")
+
+    with pytest.raises(ValidationError):
+        Settings(_env_file=env_file)
+
+
+def test_password_is_hidden_when_settings_are_printed(env_file: Path) -> None:
+    assert "p@ss:word/" not in repr(Settings(_env_file=env_file))
