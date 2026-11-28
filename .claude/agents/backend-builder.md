@@ -49,7 +49,7 @@ The API contract in the issue must have a test proving the exact response shape.
    All must pass. Don't claim they pass; run them.
 2. Commit with a message referencing the issue (`feat: ... (#N)`). Git hooks will run; fix anything
    they flag. Never use `--no-verify`.
-3. `git push -u origin <branch>` (your branch only). The push hooks run the full test suites.
+3. `git push -u origin <branch>` (your branch only).
 4. `gh pr create` with: `Closes #N`, a `## Files changed` list
    with one line for **every** file in `git diff --name-status origin/main...HEAD` saying what you
    changed in it, how you tested it, and anything the
