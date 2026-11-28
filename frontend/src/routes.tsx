@@ -1,0 +1,32 @@
+import type { RouteObject } from 'react-router'
+
+import { AppShell } from '@/components/app-shell'
+import { LoadingTiles } from '@/components/states'
+import { HomePage } from '@/features/home/home-page'
+import { NotFoundPage } from '@/features/not-found/not-found-page'
+import { RouteErrorPage } from '@/features/route-error/route-error-page'
+
+const developmentRoutes: RouteObject[] = import.meta.env.DEV
+  ? [
+      {
+        path: 'styleguide',
+        lazy: async () => {
+          const { StyleguidePage } = await import('@/features/styleguide/styleguide-page')
+          return { Component: StyleguidePage }
+        },
+      },
+    ]
+  : []
+
+export const routes: RouteObject[] = [
+  {
+    element: <AppShell />,
+    errorElement: <RouteErrorPage />,
+    hydrateFallbackElement: <LoadingTiles />,
+    children: [
+      { index: true, element: <HomePage /> },
+      ...developmentRoutes,
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+]
