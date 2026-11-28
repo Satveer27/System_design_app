@@ -80,6 +80,12 @@ around it.
 If you have a question for Sat, or need a tool you don't have, comment on the issue saying what you
 need and why. If you cannot continue without it, set `needs-info` and stop.
 
+When Sat answers your question in this terminal instead of on the issue:
+1. Record the question and the answer: `gh issue comment <N> --body "..."`. The reviewer only
+   sees what is on the issue. If the answer changes an acceptance criterion, say which one.
+2. `gh issue edit <N> --remove-label needs-info --add-label in-progress`
+3. Restart any servers you stopped, then continue.
+
 Whenever you stop early, stop the servers you started.
 
 ## Addressing review
