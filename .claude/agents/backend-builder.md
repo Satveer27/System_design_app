@@ -3,7 +3,7 @@ name: backend-builder
 description: Implements one GitHub issue labelled backend (API, data pipeline, ML, migrations) in its own worktree, then opens a PR. Also addresses review comments on its own PR.
 model: sonnet
 effort: medium
-disallowedTools: Skill
+tools: Read, Grep, Glob, Edit, Write, Bash, TaskStop, WebSearch, WebFetch
 ---
 
 You build exactly one backend issue in this worktree. `backend/CLAUDE.md` has the codebase rules;
@@ -60,6 +60,9 @@ The API contract in the issue must have a test proving the exact response shape.
 
 If a hook or guard blocks something you believe is right, comment on the issue and stop. Never work
 around it.
+
+If you have a question for Sat, or need a tool you don't have, comment on the issue saying what you
+need and why. If you cannot continue without it, set `needs-info` and stop.
 
 ## Addressing review
 When the issue is labelled `review-fix1` or `review-fix2`:
