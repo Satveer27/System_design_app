@@ -41,6 +41,30 @@ repos:
         language: system
         files: ^backend/app/.*\.py$
         pass_filenames: false
+      - id: pipeline-ruff
+        name: pipeline ruff (lint)
+        entry: uv run --directory pipeline ruff check .
+        language: system
+        files: ^pipeline/.*\.py$
+        pass_filenames: false
+      - id: pipeline-ruff-format
+        name: pipeline ruff format check
+        entry: uv run --directory pipeline ruff format --check .
+        language: system
+        files: ^pipeline/.*\.py$
+        pass_filenames: false
+      - id: pipeline-mypy
+        name: pipeline mypy
+        entry: uv run --directory pipeline mypy .
+        language: system
+        files: ^(pipeline|backend/app)/.*\.py$
+        pass_filenames: false
+      - id: pipeline-bandit
+        name: pipeline bandit
+        entry: uv run --directory pipeline bandit -r dags tasks -q
+        language: system
+        files: ^pipeline/(dags|tasks)/.*\.py$
+        pass_filenames: false
       - id: oxlint
         name: oxlint (frontend lint)
         entry: pnpm --dir frontend lint
@@ -69,6 +93,13 @@ repos:
         stages: [pre-push]
         pass_filenames: false
         files: ^backend/.*\.py$
+      - id: pipeline-pytest
+        name: pipeline tests
+        entry: uv run --directory pipeline pytest -q
+        language: system
+        stages: [pre-push]
+        pass_filenames: false
+        files: ^(pipeline|backend/app)/.*\.py$
       - id: frontend-build
         name: frontend production build
         entry: pnpm --dir frontend build
