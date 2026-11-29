@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 
-import { useDotSphere } from './use-dot-sphere'
+import { drawSphere } from './draw-sphere'
+import { useDotCanvas } from './use-dot-canvas'
 import { useScrollProgress } from './use-scroll-progress'
 
 function teamMessage(teamId: string) {
@@ -9,7 +10,7 @@ function teamMessage(teamId: string) {
 }
 
 export function StartSection() {
-  const sphere = useDotSphere()
+  const sphere = useDotCanvas(drawSphere)
   const content = useScrollProgress<HTMLDivElement>(1)
   const [message, setMessage] = useState('')
 
