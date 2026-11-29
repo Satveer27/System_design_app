@@ -1,31 +1,67 @@
+import { CircleDot } from 'lucide-react'
 import type { ComponentProps } from 'react'
 import { Link, Outlet } from 'react-router'
 
 import { cn } from '@/lib/utils'
 
+const REPOSITORY_URL = 'https://github.com/Satveer27/System_design_app'
+
 export function PageContainer({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn('mx-auto w-full max-w-[1200px] px-4', className)} {...props} />
+  return (
+    <div
+      className={cn('mx-auto w-full max-w-[1100px] px-[clamp(20px,4vw,32px)]', className)}
+      {...props}
+    />
+  )
+}
+
+function SiteHeader() {
+  return (
+    <header className="sticky top-0 z-50 border-b border-border/70 bg-background/80 backdrop-blur-xl backdrop-saturate-[1.8]">
+      <nav aria-label="Main">
+        <PageContainer className="flex h-14 items-center justify-between gap-6">
+          <Link to="/" className="flex items-center gap-2">
+            <CircleDot aria-hidden className="size-[22px]" />
+            <span className="text-[15px] font-semibold tracking-tight">FPL Analytics</span>
+          </Link>
+          <a
+            href="/#start"
+            className="inline-flex h-8 items-center rounded-full bg-primary px-4 text-[13px] font-medium text-primary-foreground transition-opacity hover:opacity-85"
+          >
+            Load my squad
+          </a>
+        </PageContainer>
+      </nav>
+    </header>
+  )
+}
+
+function SiteFooter() {
+  return (
+    <footer className="bg-background-alt pb-12 text-[13px] text-muted-foreground">
+      <PageContainer>
+        <div className="flex flex-wrap justify-between gap-x-8 gap-y-4 border-t pt-6">
+          <span>
+            Data from Fantasy Premier League. Not affiliated with or endorsed by the Premier League.
+            Player data on this page is sample data.
+          </span>
+          <a href={REPOSITORY_URL} className="underline-offset-4 hover:underline">
+            GitHub
+          </a>
+        </div>
+      </PageContainer>
+    </footer>
+  )
 }
 
 export function AppShell() {
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="border-b">
-        <PageContainer className="flex h-12 items-center">
-          <Link to="/" className="rounded-sm text-base font-semibold">
-            FPL Analytics
-          </Link>
-        </PageContainer>
-      </header>
+    <div className="flex min-h-dvh flex-col overflow-x-clip">
+      <SiteHeader />
       <main className="flex-1">
         <Outlet />
       </main>
-      <footer className="mt-12 border-t py-6 text-xs text-muted-foreground">
-        <PageContainer>
-          A free, non-commercial site. Not affiliated with Fantasy Premier League or the Premier
-          League.
-        </PageContainer>
-      </footer>
+      <SiteFooter />
     </div>
   )
 }

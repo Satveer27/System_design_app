@@ -5,8 +5,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: 'Inter Variable', sans-serif;
-  --font-mono: 'JetBrains Mono Variable', monospace;
+  --font-sans: 'Geist Variable', sans-serif;
+  --font-mono: 'Geist Mono Variable', monospace;
 
   --color-background: var(--bg);
   --color-foreground: var(--text);
@@ -25,22 +25,13 @@
   --color-destructive: var(--bad);
   --color-border: var(--border);
   --color-input: var(--border);
-  --color-ring: var(--accent);
-  --color-aurora-1: var(--aurora-1);
-  --color-aurora-2: var(--aurora-2);
-  --color-aurora-3: var(--aurora-3);
+  --color-ring: var(--link);
+  --color-background-alt: var(--bg-alt);
+  --color-dim: var(--text-dim);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
   --color-idle: var(--idle);
-
-  --animate-drift: drift 24s ease-in-out infinite alternate;
-
-  @keyframes drift {
-    to {
-      transform: translate3d(48px, 24px, 0) scale(1.1);
-    }
-  }
 }
 
 @layer base {

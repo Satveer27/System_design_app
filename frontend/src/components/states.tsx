@@ -1,7 +1,6 @@
 import { CircleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-import { Aurora } from '@/components/aurora'
 import { BentoGrid, Tile } from '@/components/bento'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -18,8 +17,7 @@ export function LoadingTiles() {
 
 export function EmptyState({ message, action }: { message: string; action: ReactNode }) {
   return (
-    <div className="relative isolate py-12">
-      <Aurora />
+    <div className="py-12">
       <Tile className="mx-auto flex max-w-md flex-col items-center gap-4 text-center">
         <p>{message}</p>
         {action}
