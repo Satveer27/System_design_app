@@ -19,12 +19,12 @@ const developmentRoutes: RouteObject[] = import.meta.env.DEV
   : []
 
 export const routes: RouteObject[] = [
+  { path: '/', element: <HomePage />, errorElement: <RouteErrorPage /> },
   {
     element: <AppShell />,
     errorElement: <RouteErrorPage />,
     hydrateFallbackElement: <LoadingTiles />,
     children: [
-      { index: true, element: <HomePage /> },
       ...developmentRoutes,
       { path: '*', element: <NotFoundPage /> },
     ],

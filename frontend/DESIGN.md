@@ -4,6 +4,10 @@ The visual standard for the app. Read this before any UI work. The frontend revi
 
 The source of the look is the maintainer's canvas "A2 · Player story in motion (dark)": <https://claude.ai/artifact/5ZG37gdik3DWghDwqyYveW>. **Dark theme only in v1.**
 
+## Landing page
+
+`src/features/home/canvas/` holds the canvas as exported: its template, CSS, data and logic. It is a visual prototype with its own header, footer and colour values, and is exempt from the tokens and readability rules until real data is connected.
+
 ## Shared pieces
 
 Open `/styleguide` (development only). Add new shared pieces there.
@@ -33,7 +37,7 @@ Open `/styleguide` (development only). Add new shared pieces there.
 | `--link` | `#2997FF` | Focus rings and links |
 | `--ok`, `--warn`, `--bad`, `--idle` | status | Meaning only, always with an icon or label |
 
-The page is monochrome. There is no aurora.
+The chrome is monochrome. Colour appears in the data: status, the pitch and FPL's figures. There is no aurora.
 
 ## Type and shape
 

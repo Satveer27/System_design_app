@@ -1,0 +1,20 @@
+/* Gives the canvas the browser's default styles in place of Tailwind's preflight. */
+@layer base {
+  [data-m-root],
+  [data-m-root] *:not(svg *) {
+    margin: revert;
+    padding: revert;
+    border: revert;
+    display: revert;
+    vertical-align: revert;
+    list-style: revert;
+    font-size: revert;
+    font-weight: revert;
+    line-height: revert;
+    font-family: revert;
+    letter-spacing: revert;
+    color: revert;
+    background-color: revert;
+    text-decoration: revert;
+  }
+}

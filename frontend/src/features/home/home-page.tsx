@@ -1,13 +1,8 @@
-import { HeroSection } from './hero-section'
-import { StartSection } from './start-section'
-import { WhyOnePage } from './why-one-page'
+import './canvas/preflight-reset.css'
+import './canvas/page.css'
+
+import CanvasPage from './canvas/logic'
 
 export function HomePage() {
-  return (
-    <>
-      <HeroSection />
-      <WhyOnePage />
-      <StartSection />
-    </>
-  )
+  return <CanvasPage />
 }
