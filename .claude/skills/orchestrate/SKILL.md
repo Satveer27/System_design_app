@@ -51,18 +51,19 @@ replacing `{{API_PORT}}`, `{{WEB_PORT}}`, `{{DB_NAME}}` and `{{REDIS_DB}}`. Don'
 
 ## 2. Pick issues
 
-1. `gh issue list --state open --label ready-for-agent --json number,title,labels,body`
+Pick `backend` issues only. Leave `frontend` issues in `ready-for-agent`.
+
+1. `gh issue list --state open --label ready-for-agent --label backend --json number,title,labels,body`
 2. Skip any issue with an open blocker. Check GitHub's blocked-by dependencies and every
    `Blocked by #X` in the body: #X must be closed.
 3. Order: foundation work first, then lowest issue number.
 4. Rules:
-   - Each issue needs exactly one of `backend` or `frontend`. Otherwise report it and skip it.
+   - An issue labelled both `backend` and `frontend` is reported and skipped.
    - Never run two issues that edit the same area at once (for example both touch
      `pipeline/dags/`, or the same frontend feature folder). Compare against busy slots too.
      If an issue doesn't say enough to tell, report that instead of guessing.
    - At most one `migrate` issue is unmerged at any time. An open `migrate` issue labelled
      `in-progress`, `needs-review`, `review-fix1`, `review-fix2` or `ready-for-human` holds the lock.
-   - Frontend issues only when their backend blocker is merged.
 5. Fill free slots, at most 2 builders in total.
 
 ## 3. Prepare each assignment
