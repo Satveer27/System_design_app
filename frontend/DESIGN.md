@@ -26,7 +26,7 @@ Black pages, greyscale type, and the real product doing the explaining.
 
 ## Colour tokens
 
-Define in `src/styles/tokens.css`, the only place raw colour values live.
+Define in `src/styles/tokens.css`, the only place raw colour values live. The landing page prototype in `src/features/home/canvas/` may hold raw colour values until real data is connected.
 
 | Token | Value | Use |
 | --- | --- | --- |
