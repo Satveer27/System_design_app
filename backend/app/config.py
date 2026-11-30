@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -28,3 +28,14 @@ class Settings(BaseSettings):
             port=self.db_port,
             database=self.db_name,
         )
+
+
+class S3Settings(BaseSettings):
+    """The raw response bucket and the keys that can access it."""
+
+    model_config = SettingsConfigDict(env_file=ROOT_ENV_FILE, extra="ignore")
+
+    s3_bucket: str = Field(min_length=1)
+    aws_region: str = Field(min_length=1)
+    aws_access_key_id: str = Field(min_length=1)
+    aws_secret_access_key: SecretStr = Field(min_length=1)

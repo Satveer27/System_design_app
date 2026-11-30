@@ -3,6 +3,7 @@ name = "fpl-pipeline"
 version = "0.1.0"
 requires-python = ">=3.13,<3.14"
 dependencies = [
+    "boto3>=1.44.15",
     "fpl-backend",
 ]
 
@@ -22,12 +23,18 @@ plugins = ["pydantic.mypy"]
 module = "airflow.*"
 ignore_missing_imports = true
 
+# These packages ship without type hints.
+[[tool.mypy.overrides]]
+module = ["boto3", "botocore.*", "moto"]
+ignore_missing_imports = true
+
 [tool.uv.sources]
 fpl-backend = { path = "../backend", editable = true }
 
 [dependency-groups]
 dev = [
     "bandit>=1.9.4",
+    "moto[s3]>=5.2.6",
     "mypy>=2.4.1",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
