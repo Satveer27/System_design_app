@@ -8,7 +8,7 @@ dependencies = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = [".", "config"]
 
 [tool.ruff]
 extend = "../backend/pyproject.toml"
@@ -16,6 +16,11 @@ extend = "../backend/pyproject.toml"
 [tool.mypy]
 strict = true
 plugins = ["pydantic.mypy"]
+
+# Airflow is only installed in the Docker image.
+[[tool.mypy.overrides]]
+module = "airflow.*"
+ignore_missing_imports = true
 
 [tool.uv.sources]
 fpl-backend = { path = "../backend", editable = true }

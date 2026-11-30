@@ -1,5 +1,28 @@
 name: fpl
 
+x-airflow: &airflow
+  image: apache/airflow:3.4.0-python3.13
+  profiles: [airflow]
+  environment:
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/pipeline/dags
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-apiserver:8080/execution/
+    AIRFLOW__API_AUTH__JWT_SECRET: local-development-only-jwt-signing-value-shared-by-all-airflow-services
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:local-dev-only@airflow-db/airflow
+    PYTHONPATH: /opt/airflow/pipeline:/opt/airflow/pipeline/config
+    DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
+  volumes:
+    - ./pipeline/config:/opt/airflow/pipeline/config:ro
+    - ./pipeline/dags:/opt/airflow/pipeline/dags:ro
+    - ./pipeline/tasks:/opt/airflow/pipeline/tasks:ro
+    - airflow-logs:/opt/airflow/logs
+  depends_on:
+    airflow-init:
+      condition: service_completed_successfully
+
 services:
   db:
     image: postgres:16-alpine
@@ -26,5 +49,48 @@ services:
       timeout: 5s
       retries: 30
 
+  airflow-db:
+    image: postgres:16-alpine
+    profiles: [airflow]
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: local-dev-only
+      POSTGRES_DB: airflow
+    volumes:
+      - airflow-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "airflow"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  airflow-init:
+    <<: *airflow
+    command: db migrate
+    depends_on:
+      airflow-db:
+        condition: service_healthy
+
+  airflow-apiserver:
+    <<: *airflow
+    command: api-server
+    ports:
+      - "127.0.0.1:${AIRFLOW_PORT:-8088}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/api/v2/monitor/health"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
+  airflow-scheduler:
+    <<: *airflow
+    command: scheduler
+
+  airflow-dag-processor:
+    <<: *airflow
+    command: dag-processor
+
 volumes:
   db-data:
+  airflow-db-data:
+  airflow-logs:
