@@ -7,7 +7,7 @@ const STYLES = {
   ok: { Icon: Check, color: 'text-ok' },
   warn: { Icon: TriangleAlert, color: 'text-warn' },
   bad: { Icon: X, color: 'text-bad' },
-  idle: { Icon: Minus, color: 'text-idle' },
+  idle: { Icon: Minus, color: 'text-muted-foreground' },
 }
 
 export function StatusIndicator({ status, label }: { status: Status; label: string }) {

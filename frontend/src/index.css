@@ -12,26 +12,24 @@
   --color-foreground: var(--text);
   --color-card: var(--surface);
   --color-card-foreground: var(--text);
-  --color-popover: var(--surface-raised);
+  --color-popover: var(--raised);
   --color-popover-foreground: var(--text);
-  --color-primary: var(--accent);
+  --color-primary: var(--primary);
   --color-primary-foreground: var(--bg);
-  --color-secondary: var(--surface);
+  --color-secondary: var(--surface-3);
   --color-secondary-foreground: var(--text);
-  --color-muted: var(--surface-raised);
+  --color-muted: var(--surface-3);
   --color-muted-foreground: var(--text-muted);
-  --color-accent: var(--surface-raised);
+  --color-accent: var(--surface-3);
   --color-accent-foreground: var(--text);
   --color-destructive: var(--bad);
   --color-border: var(--border);
   --color-input: var(--border);
   --color-ring: var(--link);
   --color-background-alt: var(--bg-alt);
-  --color-dim: var(--text-dim);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
-  --color-idle: var(--idle);
 }
 
 @layer base {

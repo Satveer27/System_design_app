@@ -8,9 +8,9 @@ import { Skeleton } from '@/components/ui/skeleton'
 export function LoadingTiles() {
   return (
     <BentoGrid role="status" aria-label="Loading">
-      <Skeleton className="col-span-12 h-48 rounded-2xl md:col-span-6" />
-      <Skeleton className="col-span-12 h-48 rounded-2xl md:col-span-6" />
-      <Skeleton className="col-span-12 h-24 rounded-2xl" />
+      <Skeleton className="col-span-12 h-48 rounded-3xl md:col-span-6" />
+      <Skeleton className="col-span-12 h-48 rounded-3xl md:col-span-6" />
+      <Skeleton className="col-span-12 h-24 rounded-3xl" />
     </BentoGrid>
   )
 }
