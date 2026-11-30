@@ -41,6 +41,19 @@ Not set up yet: the first tickets create them. Expected:
 Ports, DB name and Redis DB come from the slot's `.env`. Never hardcode them.
 Load it into the shell before running a server: `set -a; source .env; set +a`
 
+## CI
+`.github/workflows/ci.yml` runs on every pull request and on pushes to `main`:
+
+| Job | Checks |
+|---|---|
+| `backend` | `ruff check`, `ruff format --check`, `mypy`, `bandit -r app`, `pytest` (with PostgreSQL and Redis) |
+| `pipeline` | `ruff check`, `ruff format --check`, `mypy`, `bandit -r dags tasks`, `pytest` |
+| `frontend` | lint, `tsc --noEmit`, production build |
+| `semgrep` | Semgrep `p/default` on the whole repository; any finding fails |
+| `gitleaks` | secret scan of the Git history |
+
+Actions are pinned to commit SHAs.
+
 ## Non-negotiables
 - Work on exactly one issue. Its acceptance criteria and API contract are the spec.
 - Write tests first. A response shape in the issue must have a test proving it.

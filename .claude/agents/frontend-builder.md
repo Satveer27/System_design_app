@@ -71,8 +71,10 @@ broken or off-spec.
    with one line for **every** file in `git diff --name-status origin/main...HEAD` saying what you
    changed in it, and how you tested it. Label the PR
    `frontend`. Don't present your screenshots as proof: the reviewer produces the evidence.
-5. `gh issue edit <N> --remove-label in-progress --add-label needs-review`
-6. Stop the servers you started, then report the PR link.
+5. `gh pr checks <PR> --watch`: CI (see `CLAUDE.md`) also runs Semgrep and gitleaks. Fix any
+   failure and push again.
+6. `gh issue edit <N> --remove-label in-progress --add-label needs-review`
+7. Stop the servers you started, then report the PR link.
 
 If a hook or guard blocks something you believe is right, comment on the issue and stop. Never work
 around it.
@@ -95,7 +97,8 @@ When the issue is labelled `review-fix1` or `review-fix2`:
    (`gh pr view <PR> --comments`).
 3. `gh pr checkout <PR>`, then start the stack as in step 7. You may not be the session that wrote it.
 4. Fix every blocking item; non-blocking items are optional.
-5. Rerun all checks and the self-check, commit, push, and comment on the PR listing what you fixed.
+5. Rerun all checks and the self-check, commit, push, wait for CI (`gh pr checks <PR> --watch`),
+   and comment on the PR listing what you fixed.
 6. `gh issue edit <N> --remove-label in-progress --add-label needs-review`, then stop the servers.
 
 In your final message, and in your PR comment after a fix, list every file you edited and what
