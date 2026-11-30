@@ -5,8 +5,7 @@ Read the root `CLAUDE.md` first. If this file conflicts with an ADR, the ADR win
 issue.
 
 Before any UI work, read `DESIGN.md` in this folder. Its colour tokens, typography, components,
-status colours and layout rules apply. Its **Canvas** and **Animation** sections describe a
-previous project and are being rewritten: ignore them. Don't introduce new colours or styles.
+status colours, motion and layout rules apply. Don't introduce new colours or styles.
 
 Every page works on phones without sideways scrolling. The Plan pitch and tier list builder must
 also be usable by touch.
@@ -15,7 +14,7 @@ also be usable by touch.
 - React + TypeScript (strict), Vite
 - React Router (route config in `src/routes.tsx`)
 - TanStack Query for API data, Zustand for Plan and tier list editing state
-- Tailwind and shadcn/ui, lucide-react icons, Inter and JetBrains Mono
+- Tailwind and shadcn/ui, lucide-react icons, Geist and Geist Mono
 - A drag-and-drop library for the pitch and tier lists, chosen in its ticket
 - A chart library for player and club graphs, chosen in its ticket
 - No automated frontend tests in v1 (see Testing)

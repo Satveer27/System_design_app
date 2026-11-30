@@ -1,133 +1,158 @@
 # Design
 
-The visual standard for the app. Read this before any UI work. The frontend reviewer checks screenshots against it; breaking it is blocking.
+The visual standard for FPL Analytics. Read this before any UI work. The frontend reviewer checks screenshots at 1440px and 375px against it; breaking it is blocking.
 
 **Dark theme only in v1.** Don't build a light theme.
 
-## Already built: reuse these
+Reference design: board **A2 · Player story in motion (dark)** at <https://claude.ai/artifact/5ZG37gdik3DWghDwqyYveW> (fictional sample data).
 
-Run the app and open `/styleguide` (development only) to see them. Add new shared pieces there too.
+## Style: dark editorial minimalism
 
-| Need                                              | Use                                                                        |
-| ------------------------------------------------- | -------------------------------------------------------------------------- |
-| Tokens                                            | `src/styles/tokens.css`, mapped in `src/index.css`                         |
-| Top bar, page width, canvas with side panels      | `AppShell`, `PageContainer`, `Workspace` in `src/components/app-shell.tsx` |
-| Bento tiles and live numbers                      | `BentoGrid`, `Tile`, `Metric` in `src/components/bento.tsx`                |
-| Health of anything                                | `StatusIndicator` and `statusFromUtilisation` (`src/lib/status.ts`)        |
-| Loading, empty, error                             | `LoadingTiles`, `EmptyState`, `ErrorState` in `src/components/states.tsx`  |
-| Aurora                                            | `Aurora`                                                                   |
-| Canvas on a small screen                          | wrap the view in `LargeScreenOnly`                                         |
-| Buttons, inputs, dialogs, menus, tooltips, toasts | `src/components/ui/` (shadcn)                                              |
+Black pages, greyscale type, and the real product doing the explaining.
 
-In shadcn class names, "accent" means a hover surface. The violet `--accent` token is `bg-primary` / `text-primary`.
+- **The product is the picture.** Show the pitch, the table, the tier list. No illustrations, stock photos, mascots or decorative icons.
+- **Colour means something or it isn't there.** Everything is greyscale except status colours and FPL's numbers.
+- **Numbers are loud, chrome is quiet.** Borders and labels recede; points, prices and verdicts are the brightest things on screen.
+- **Two-beat headlines.** A white statement, then a grey follow-up: "Four tools. One deadline."
+- **Honest by default.** FPL's number sits next to ours, and sample data says it's sample.
+- **One primary action per screen.** Everything else is a text link, a ghost button or in a menu.
 
-## Principle: functionalist minimalism
+## Two modes
 
-Form follows function. Every element must earn its place by helping the user build, run or understand a design. If removing something loses nothing, remove it.
-
-- No decoration inside the product. Atmosphere (aurora) lives only on the landing page, sign-in and empty states.
-- Show data, not chrome: borders and labels are quiet, numbers and status are loud.
-- One primary action per screen. Secondary actions are ghost buttons or in menus.
-- Prefer text and icons over illustrations. No stock imagery, no mascots.
-- Density over padding in tool screens (canvas, results, admin); more breathing room on marketing screens (landing, sign-in).
-- Consistent over clever: reuse existing patterns before inventing new ones.
-
-## Look and feel
-
-- **App shell: Orca-like.** A quiet, pane-based tool: a slim top bar, panels that dock to the sides, and the workspace filling everything else. Chrome is muted and recedes so the user's work is the brightest thing on screen.
-- **Canvas: Excalidraw-like.** A calm, dark, infinite canvas with a minimal floating toolbar, keyboard shortcuts and nothing in the way. The canvas is for the user's design; chrome stays out of it.
-- **Around the canvas: bento, with aurora only on the edges of the product.** Content is laid out in bento grids: rounded tiles of different sizes, each showing one thing. Soft aurora glows (blurred violet, indigo and blue gradients) appear only on the landing page, sign-in and empty states.
-
-Colour has two jobs only: aurora for atmosphere, status colours for meaning. Never mix them. Status colours never appear in decoration, and aurora colours never signal health.
+| Mode | Where | Feel |
+| --- | --- | --- |
+| Story | Landing page only | Big type, generous space, pinned scroll scenes, product shown inside window frames |
+| Tool | Every other page | Dense, fast and functional. No window frames, no scroll scenes, short UI motion only |
 
 ## Colour tokens
 
-Define as CSS variables in `src/styles/tokens.css` and map them in Tailwind. Never use raw hex values in components.
+Define in `src/styles/tokens.css`, the only place raw colour values live. The landing page prototype in `src/features/home/canvas/` may hold raw colour values until real data is connected.
 
-| Token              | Value     | Use                                                                        |
-| ------------------ | --------- | -------------------------------------------------------------------------- |
-| `--bg`             | `#0B0D12` | App and canvas background                                                  |
-| `--canvas-dot`     | `#1C2130` | Canvas dot grid                                                            |
-| `--surface`        | `#12151D` | Bento tiles, panels                                                        |
-| `--surface-raised` | `#181C26` | Modals, popovers, nodes                                                    |
-| `--border`         | `#252A37` | Tile and node borders                                                      |
-| `--text`           | `#E6E8EE` | Primary text                                                               |
-| `--text-muted`     | `#8B92A5` | Secondary text, labels                                                     |
-| `--accent`         | `#8B7CFF` | Primary buttons, focus rings, selection. Text on it is `--bg`, never white |
-| `--aurora-1`       | `#7C5CFF` | Aurora glow (violet)                                                       |
-| `--aurora-2`       | `#4F6BFF` | Aurora glow (indigo)                                                       |
-| `--aurora-3`       | `#38BDF8` | Aurora glow (sky blue)                                                     |
+| Token | Value | Use |
+| --- | --- | --- |
+| `--bg` | `#000000` | Page background |
+| `--bg-alt` | `#0A0A0B` | Alternate landing section background |
+| `--surface` | `#111113` | Panels, tiles, cards |
+| `--surface-2` | `#19191C` | Panels inside a panel, inputs |
+| `--surface-3` | `#26262A` | Bar tracks, stat cells, hover surface |
+| `--raised` | `#1C1C1F` | Popovers, menus, selected table row |
+| `--border` | `#2A2A2F` | Panel borders, chip outlines |
+| `--border-strong` | `#2E2E33` | Popover and menu borders |
+| `--divider` | `#232327` | Page dividers, table row lines |
+| `--text` | `#F5F5F7` | Primary text |
+| `--text-muted` | `#A1A1A6` | Secondary text, labels |
+| `--text-subtle` | `#86868B` | Grey second half of headlines |
+| `--text-faint` | `#6E6E73` | Table column headers only (below AA for body text) |
+| `--primary` | `#F5F5F7` | Primary buttons, selected chips. Text on it is `#000000` |
+| `--link` | `#2997FF` | Text links, focus ring |
+| `--pitch` | `#16201A` | The pitch |
 
-### Status colours (meaning only)
+**Meaning only, never decoration:** `--ok` `#30D158` (rule passed, price rising, player added), `--warn` `#FFD60A` (fitness doubt), `--bad` `#FF453A` (rule broken, player out), `--fpl` `#64A8FF` (FPL's expected points, nothing else). Never show status by colour alone: pair it with an icon and a word.
 
-| Token    | Value     | Meaning                                           |
-| -------- | --------- | ------------------------------------------------- |
-| `--ok`   | `#34D399` | Healthy, under ~70% utilisation, challenge passed |
-| `--warn` | `#FBBF24` | Under strain, ~70–90% utilisation, queue building |
-| `--bad`  | `#F87171` | Overloaded, errors, timeouts, challenge failed    |
-| `--idle` | `#5B6275` | No traffic, disabled                              |
+**Data colours:** shirt shade by position GK `#636366`, DEF `#8E8E93`, MID `#C7C7CC`, FWD `#F5F5F7`. Fixture difficulty 1 to 2 `#E5E5EA`, 3 `#8E8E93` (both with dark text), 4 `#3A3A3F`, 5 `#232327` (both with light text).
 
-Status is never shown by colour alone: pair it with an icon or label (check, warning triangle, cross) so it works for colour-blind users.
-
-## Aurora: where and how
-
-- Use on: landing page hero, sign-in page, empty states. Nowhere else.
-- Never on the canvas, results, challenge list, admin or account pages. Those are tool screens and stay purely functional.
-- Built from 2–3 large blurred radial gradients (`blur(80–120px)`, 15–30% opacity) behind content, never behind text without a solid surface on top.
-- Slow drift animation allowed (20s+ loop), disabled with `prefers-reduced-motion`.
-
-## Bento grids
-
-- CSS grid, 12 columns, `gap: 16px`. Tiles span different sizes to show importance (e.g. the main metric spans 6 columns, minor ones 3).
-- Tile: `--surface`, 1px `--border`, `rounded-2xl`, `p-6` (`p-4` on tool screens). Aurora glow only inside landing-page hero tiles.
-- One idea per tile: a title (`text-muted`, small), the content, optional action.
-- Use bento for: landing page, dashboard/home, challenge list (cards sized by featured/difficulty), run results (verdict tile + metric tiles + "what broke" tile), account page.
+**shadcn mapping:** background `--bg`, foreground `--text`, card `--surface`, popover `--raised`, primary `--primary` with black foreground, secondary and accent (hover surface) `--surface-3`, muted-foreground `--text-muted`, border and input `--border`, ring `--link`, destructive `--bad`.
 
 ## Typography
 
-- UI: Inter. Metrics and numbers: JetBrains Mono (tabular figures, so live numbers don't jitter).
-- Scale: 12 (labels), 14 (body), 16 (emphasis), 20 (tile titles), 28 (page titles), 48–56 (landing hero only).
-- Weights: 400 body, 500 labels, 600 headings. No bold paragraphs.
+Geist for words, Geist Mono for numbers, prices, timers and table headers (Google Fonts: Geist 400, 500, 600; Geist Mono 400, 500). Numbers use `tabular-nums`. No bold paragraphs.
 
-## Canvas
+| Role | Size | Weight, tracking |
+| --- | --- | --- |
+| Landing hero headline | `clamp(46px, 6.4vw, 92px)` | 600, -0.055em |
+| Landing section headline | `clamp(38px, 4.8vw, 68px)` | 600, -0.05em |
+| Page title | 34px | 600, -0.04em |
+| Panel title | 20px | 600, -0.03em |
+| Big number (predicted points) | 58 to 96px | 600, -0.05em |
+| Body and table cells | 14px | 400 |
+| Dense UI (pitch, chips, popovers) | 12 to 13px | 400 to 500 |
+| Labels and eyebrows | 12px, `--text-muted` | 500 |
+| Table column headers | Geist Mono 10px, uppercase, 0.08em, `--text-faint` | 400 |
+| Numbers and prices | Geist Mono 11 to 13px | 400 to 600 |
 
-- Dot grid background, pan and zoom, snap to grid.
-- **Toolbar:** floating, top centre, icon buttons with tooltips and shortcut hints.
-- **Component palette:** floating panel on the left, searchable, grouped as in [ADR 0001](../docs/adr/0001-product-scope-and-initial-decisions.md): traffic and entry, compute, data, messaging and processing, coordination.
-- **Config panel:** slides in from the right when a node is selected.
-- **Traffic:** entered as daily active users and requests per user, showing the resulting requests per second, which can be overridden.
-- **Run controls + live metrics:** floating bar at the bottom: Run / Stop (there is no pause), traffic control with an RPS slider, incident trigger, then compact live metrics (p50, p95 and p99 latency, error rate, throughput) in JetBrains Mono.
-- **Primary action:** on a challenge, Submit is primary and Run is secondary. In a free design, Run is primary.
-- **Nodes:** `--surface-raised`, `rounded-xl`, 1px border, icon + name + one key metric. During a run the border and a small status dot take the status colour. Overloaded nodes pulse gently (1.5s), failed nodes stay solid `--bad`.
-- **Edges:** thin `--idle` lines with arrowheads (`--border` is too faint to see); label shows protocol/API type. During a run, edges carry moving particles.
-- **Icons:** `lucide-react`, one consistent icon per component type, 18px.
+## Space, shape and depth
 
-## Animation
-
-- Request particles flow along edges; density reflects load (aggregated, not one particle per request). Particles on failing edges turn `--bad` and fade.
-- Only animate things that carry data or feedback. No decorative motion inside the canvas.
-- Durations: 150ms for UI feedback, 200–300ms for panels, never over 400ms except aurora drift.
-- Respect `prefers-reduced-motion`: replace particles with a static load indicator on each edge.
-
-## Components
-
-- Build on shadcn/ui + Tailwind. Don't hand-roll buttons, inputs, dialogs, dropdowns, tooltips or toasts.
-- Buttons: primary (`--accent`), secondary (surface + border), ghost (toolbar).
-- Toasts for run events (started, stopped, finished, timed out, crashed, connection lost).
-- Every view has loading (skeleton tiles), empty (short message + one action, aurora allowed) and error states.
+- Spacing scale: 4, 8, 12, 16, 24, 32, 48, 64, 96. shadcn's built-in padding stays as shipped.
+- Radius: pills and chips `999px`; panels 20 to 24px; panels inside panels 16px; inputs 12px; pitch portraits and fixture chips 6px.
+- 1px borders. No shadows except on floating things (popovers, menus, drag ghosts): `0 30px 60px -20px rgba(0, 0, 0, 0.75)`.
+- No gradients except the grey radial behind player portraits.
 
 ## Layout
 
-- The canvas needs a window at least 1280px wide; narrower screens see a "use a larger screen" message.
-- Every other page works on phones: tiles stack and nothing scrolls sideways.
-- Canvas pages are full-bleed; everything else is centred, max width 1200px.
-- Spacing scale: 4, 8, 12, 16, 24, 32, 48. Nothing in between. This governs our layouts; the padding built into shadcn components stays as shipped.
+- Top bar: 56px, fixed, black. Wordmark left, links in the middle on desktop, one primary pill on the right.
+- Content centred, max 1200px (landing product shots up to 1240px). Gutters `clamp(20px, 4vw, 40px)`.
+- Breakpoint 900px: split layouts become one column, cards stack, pitch tokens narrow to 60px.
+- Every page works on a 375px phone with no sideways scrolling. The Plan pitch and Tier List builder work by touch.
+- Every page shows when its data was last updated (12px, `--text-muted`).
+
+## Components
+
+Build on shadcn/ui and Tailwind; don't hand-roll buttons, inputs, dialogs, menus, tooltips or toasts. Icons: `lucide-react`, 16 to 18px, stroke 2. Show every shared piece on `/styleguide` (development only).
+
+| Component | Spec |
+| --- | --- |
+| Button, primary | 46 to 48px pill, `--primary`, black 15 to 16px text, weight 500 |
+| Button, secondary | `--link` text link with a chevron, or a ghost button with `--border` |
+| Panel | `--surface`, 1px `--border`, 20 to 24px radius, 24px padding (16px when dense) |
+| Filter chip | 26 to 32px pill, `--border` outline, muted text. Selected: `--primary` fill, black text |
+| Data table | Mono 10px caps header. Rows 44 to 50px with `--divider` lines; selected row `--raised`. Numbers right-aligned in mono |
+| Player portrait | Abstract silhouette in the position shade with the shirt number. Never a photo |
+| Pitch token | Portrait 40 x 55px, name pill (`rgba(17,17,19,0.85)`, 12px), "7.4 pts" under it. Badges: white "C", green "IN", yellow "75%", red tint for out |
+| Pitch | `--pitch` with faint 63px stripes and 16% white lines. Bench row below on `--surface-2` |
+| Rule check row | Tick or cross icon, the rule, a mono value or "Problem". A failure explains itself: "4 players from LIV. The limit is three." |
+| Stat cell | `--surface-3`, 10px radius, 10px label over a 15 to 17px value. FPL's value in `--fpl` |
+| Fixture chip | Mono 10px, 6px radius, coloured by difficulty: "CHE H" |
+| Comparison bars | 5 to 8px bars on a `--surface-3` track. Ours white, FPL blue, always labelled |
+| Player popover | `--raised`, `--border-strong`, 20px radius: name, club, price, status, Form / FPL / Ours cells, next three fixtures, close button |
+| States | Loading: skeleton panels. Empty: one sentence and one action. Error: what went wrong and a retry |
+
+## Imagery
+
+- No real player photos, club crests, kits or Premier League marks. Clubs are three-letter codes.
+- Prices are FPL game prices (for example £9.4m).
+- The footer says the data comes from Fantasy Premier League and the site isn't affiliated with or endorsed by the Premier League.
+
+## Motion
+
+Only animate what carries meaning: a number changing, a player moving, a rule passing or failing. Everything has a still fallback under `prefers-reduced-motion: reduce`.
+
+| What | Duration and easing |
+| --- | --- |
+| Hover and press feedback | 150ms, ease |
+| Popovers, panels, menus | 200 to 300ms, fade plus 10px rise, `cubic-bezier(0.2, 0.8, 0.1, 1)` |
+| Player swap on the pitch | 400ms pop: scale 0.55 to 1.1 to 1 |
+| Number roll | 1s, digits roll like an odometer, `cubic-bezier(0.2, 0.8, 0.1, 1)` |
+| Rule check changing state | 300ms crossfade of colour and icon |
+
+- Pitch tokens lift 3px on hover; a selected token gets a 2px white ring.
+- Drag uses pointer events (mouse, pen, touch); the ghost follows the pointer and the drop target shows a ring. Keyboard path: select a player with Enter or Space, then select the target.
+- Never re-sort a table while someone is reading it; filter changes fade rows over 200ms.
+- Scroll scenes and ambient loops belong to the landing page only.
+
+## Accessibility
+
+- Real buttons and labelled inputs. Focus: 2px `--link` ring, 3px offset.
+- Pitch tokens are buttons labelled with name, club, position and Prediction; a selected one reports `aria-pressed`.
+- Drag and drop always has a keyboard path.
+- Charts and bars have a text alternative or data table.
+- Text meets WCAG AA on `--bg` and `--surface`; `--text-faint` is for column headers only.
+
+## Copy
+
+- Plain, short, a bit dry. Second person, British English. No em dashes, hype words or emoji.
+- Use the glossary's terms: Prediction (ours), FPL's expected points or "FPL" (the baseline), Plan, Best Squad, Tier List, Scorecard, Favourite. The board's "FPL xP" and "Projected" labels mean "FPL" and "Predicted".
+- Say the limits out loud: "Sample numbers.", "Arriving January.", "If FPL was closer, the Scorecard says so."
+- Numbers come with units and context: "£99.7m", "Locked 1 hour before the deadline".
+
+## Don't
+
+- Gradient blobs, glows, glass panels, neon accents.
+- Colour as decoration, or status shown by colour alone.
+- Stock photos, 3D renders, mascots, player photos or club crests.
+- Copying a reference site's content or signature visuals.
+- Scroll scenes, ambient loops or motion over 300ms in tool pages (except number rolls and swaps).
+- More than one primary button on a screen.
 
 ## References
 
-Open with Playwright for inspiration only. Never copy code, assets or exact designs.
-
-- Orca (<https://github.com/stablyai/orca>, and its docs site): pane-based app shell, quiet chrome.
-- Excalidraw (<https://excalidraw.com>): canvas feel, minimal floating toolbar.
-
-For aurora and bento, follow the sections above and `/styleguide`; don't search for examples.
+Inspiration only, opened with Playwright. Never copy code, assets, text or exact designs: Apple product pages (type, restraint), clinia.com (opening on one person's data), serko.ai (one scene that transforms as you scroll), ecto.com and tack.im (the real product inside a window).
