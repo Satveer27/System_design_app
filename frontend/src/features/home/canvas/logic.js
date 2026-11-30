@@ -8,7 +8,6 @@ export default class Component extends DCLogic {
     this.railInfo = null;
   }
 
-  variant() { return 'A'; }
 
   initState() {
     const now = Date.now();
@@ -16,8 +15,7 @@ export default class Component extends DCLogic {
       now, t0: now, teamMsg: '',
       dragId: null, dropId: null, touched: false, popIds: [], popKey: 0,
       anFilter: 'all', anSort: 'xp', favs: ['moreau', 'haddad'],
-      haIdx: 0, haOpen: false, haAuto: true, hMode: 'flat', hzOn: false, hxLive: false, hxSel: null, hIdx: 0, hfOpen: false,
-      hbFilter: 'all', hbSel: null, hbFavs: []
+      haIdx: 0, haOpen: false, haAuto: true, hMode: 'flat', hzOn: false, hxLive: false, hxSel: null, hIdx: 0, hfOpen: false
     });
   }
 
@@ -128,7 +126,6 @@ export default class Component extends DCLogic {
     if (this.heroRaf) cancelAnimationFrame(this.heroRaf);
     if (this.dotsFit) window.removeEventListener('resize', this.dotsFit);
     if (this.dragCleanup) this.dragCleanup();
-    if (this.railCleanup) this.railCleanup();
   }
 
   reduced() {
@@ -633,7 +630,7 @@ export default class Component extends DCLogic {
     };
   }
 
-  // ---------- hero A: player story
+  // ---------- hero: player story
   heroAVals() {
     const st = this.state;
     const order = ['haddad', 'moreau', 'ferreira', 'kerr', 'calloway'];
@@ -680,7 +677,7 @@ export default class Component extends DCLogic {
       lineOff: open ? '1' : '0', expanded: open ? 'true' : 'false',
       fpl: p.xp.toFixed(1), oi: o.i, od: o.d, segs: this.segs(p),
       fix: p.fix.map((f) => ({ opp: f[0], ha: f[1] === 'H' ? 'Home' : 'Away', d: String(f[2]), bg: this.diffBg(f[2]), fg: this.diffFg(f[2]) })),
-      spark: this.spark(p.hist, 236, 56), form: p.form.toFixed(1),
+      spark: this.spark(p.hist, 236, 56), sparkLabel: 'Points in recent games, in order: ' + p.hist.join(', '), form: p.form.toFixed(1),
       checks: [
         { t: 'Fits the budget', v: '£' + p.price.toFixed(1) + 'm' },
         { t: 'Club limit', v: ((squadClubs[p.club] || 0) >= 3 && !this.baseSquadIds().includes(p.id) ? 'Full' : 'OK') },
@@ -729,9 +726,10 @@ export default class Component extends DCLogic {
     return {
       tx: String(at[0]), ty: String(at[1]),
       camPE: st.hxLive ? 'auto' : 'none', closePE: st.hxLive ? 'none' : 'auto', pickPE: (st.hzOn || st.hxLive) ? 'none' : 'auto',
+      camOff: !st.hxLive, closeOff: !!st.hxLive, pickOff: !!(st.hzOn || st.hxLive),
       tk, tp, tr,
       pop: {
-        l: left + 'px', t: top + 'px', o: sel ? '1' : '0', y: sel ? '0px' : '10px', sc: sel ? '1' : '0.96', pe: sel ? 'auto' : 'none', hidden: sel ? 'false' : 'true',
+        l: left + 'px', t: top + 'px', o: sel ? '1' : '0', y: sel ? '0px' : '10px', sc: sel ? '1' : '0.96', pe: sel ? 'auto' : 'none', hidden: sel ? 'false' : 'true', inert: !sel,
         name: q.name, meta: q.club + ' · ' + q.pos + ' · £' + q.price.toFixed(1) + 'm', status,
         form: q.form.toFixed(1), xp: q.xp.toFixed(1), pred: q.pred.toFixed(1),
         fix: q.fix.map((f) => ({ opp: f[0] + ' ' + f[1], bg: this.diffBg(f[2]), fg: this.diffFg(f[2]) })),
@@ -799,123 +797,6 @@ export default class Component extends DCLogic {
     this.heroFlags(z, true);
   }
 
-  // ---------- hero B: player cards
-  heroBVals() {
-    const st = this.state;
-    const ids = ['haddad', 'moreau', 'kerr', 'ferreira', 'varela', 'quaye', 'nwosu', 'rocha', 'sorensen', 'akande', 'calloway', 'lindgren', 'doyle', 'teale', 'ivers'];
-    const keep = (p) => {
-      const f = st.hbFilter;
-      if (f === 'cheap') return p.price < 6.0;
-      if (f === 'rising') return p.rising;
-      if (['GK', 'DEF', 'MID', 'FWD'].includes(f)) return p.pos === f;
-      return true;
-    };
-    const chip = (id, label) => ({
-      label, pressed: st.hbFilter === id ? 'true' : 'false',
-      bg: st.hbFilter === id ? '#F5F5F7' : 'transparent', fg: st.hbFilter === id ? '#000000' : '#A1A1A6', bd: st.hbFilter === id ? '#F5F5F7' : '#2C2C31',
-      pick: () => this.setState({ hbFilter: id })
-    });
-    let n = 0;
-    const cards = ids.map((id) => {
-      const p = this.pl(id);
-      const vis = keep(p);
-      const sel = st.hbSel === id;
-      const d = vis ? n++ : 0;
-      return {
-        id, name: p.name, meta: p.club + ' · ' + p.pos, num: String(p.num), tone: this.tone(p.pos),
-        price: '£' + p.price.toFixed(1) + 'm', pred: p.pred.toFixed(1), xp: p.xp.toFixed(1),
-        w: vis ? '264px' : '0px', m: vis ? '16px' : '0px', o: vis ? '1' : '0', pe: vis ? 'auto' : 'none', tab: vis ? '0' : '-1', hidden: vis ? 'false' : 'true',
-        delay: (0.5 + Math.min(d, 6) * 0.07).toFixed(2) + 's',
-        ring: sel ? '#F5F5F7' : '#232327', pressed: sel ? 'true' : 'false',
-        rising: p.rising, doubt: p.status !== 'fit', doubtText: p.status === 'out' ? 'Out' : p.chance + '%',
-        aria: p.name + ', ' + p.club + ' ' + p.pos + ', £' + p.price.toFixed(1) + 'm, predicted ' + p.pred.toFixed(1) + ' points. ' + (sel ? 'Close details' : 'Show details'),
-        open: () => {
-          if (this.suppressClick) return;
-          const next = st.hbSel === id ? null : id;
-          this.setState({ hbSel: next });
-          if (next) setTimeout(() => { const el = document.getElementById('hb-detail'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: this.reduced() ? 'auto' : 'smooth', block: 'nearest' }); }, 380);
-        },
-        tilt: (e) => {
-          if (e.pointerType && e.pointerType !== 'mouse') return;
-          const el = e.currentTarget;
-          const r = el.getBoundingClientRect();
-          const x = (e.clientX - r.left) / r.width - 0.5;
-          const y = (e.clientY - r.top) / r.height - 0.5;
-          el.style.setProperty('--rx', (x * 12).toFixed(2) + 'deg');
-          el.style.setProperty('--ry', (-y * 12).toFixed(2) + 'deg');
-          el.style.setProperty('--mx', ((x + 0.5) * 100).toFixed(1) + '%');
-          el.style.setProperty('--my', ((y + 0.5) * 100).toFixed(1) + '%');
-        },
-        untilt: (e) => {
-          const el = e.currentTarget;
-          el.style.setProperty('--rx', '0deg');
-          el.style.setProperty('--ry', '0deg');
-        }
-      };
-    });
-    const sp = st.hbSel ? this.pl(st.hbSel) : null;
-    const o = this.odo(sp ? sp.pred : 0);
-    const fav = sp ? st.hbFavs.includes(sp.id) : false;
-    const scrollRail = (dir) => {
-      const rail = document.querySelector('[data-rail]');
-      if (rail) rail.scrollBy({ left: dir * 560, behavior: this.reduced() ? 'auto' : 'smooth' });
-    };
-    return {
-      chips: [chip('all', 'All'), chip('GK', 'Goalkeepers'), chip('DEF', 'Defenders'), chip('MID', 'Midfielders'), chip('FWD', 'Forwards'), chip('cheap', 'Under £6.0m'), chip('rising', 'Rising')],
-      count: n + (n === 1 ? ' player' : ' players'),
-      cards,
-      prev: () => scrollRail(-1), next: () => scrollRail(1),
-      railDown: (e) => this.onRailDown(e),
-      detRows: sp ? '1fr' : '0fr', detO: sp ? '1' : '0', detY: sp ? '0px' : '24px', hasSel: !!sp,
-      close: () => this.setState({ hbSel: null }),
-      sel: sp ? {
-        name: sp.name, num: String(sp.num), tone: this.tone(sp.pos),
-        meta: sp.club + ' · ' + sp.pos + ' · No. ' + sp.num, price: '£' + sp.price.toFixed(1) + 'm', own: sp.own.toFixed(1) + '%',
-        status: sp.status === 'fit' ? 'Available' : (sp.status === 'out' ? 'Suspended' : sp.chance + '% chance of playing'),
-        statusCol: sp.status === 'fit' ? '#30D158' : (sp.status === 'out' ? '#FF453A' : '#FFD60A'),
-        fpl: sp.xp.toFixed(1), oi: o.i, od: o.d, segs: this.segs(sp), form: sp.form.toFixed(1), spark: this.spark(sp.hist, 300, 64),
-        fix: sp.fix.map((f) => ({ opp: f[0], ha: f[1] === 'H' ? 'Home' : 'Away', d: String(f[2]), bg: this.diffBg(f[2]), fg: this.diffFg(f[2]) })),
-        favLabel: fav ? 'Favourited' : 'Favourite', favFill: fav ? '1' : '0', favPressed: fav ? 'true' : 'false'
-      } : { name: '', num: '', tone: '#8E8E93', meta: '', price: '', own: '', status: '', statusCol: '#8E8E93', fpl: '', oi: '0em', od: '0em', segs: [], form: '', spark: '', fix: [], favLabel: 'Favourite', favFill: '0', favPressed: 'false' },
-      toggleFav: () => {
-        if (!sp) return;
-        const favs = st.hbFavs.includes(sp.id) ? st.hbFavs.filter((x) => x !== sp.id) : st.hbFavs.concat([sp.id]);
-        this.setState({ hbFavs: favs });
-      }
-    };
-  }
-
-  onRailDown(e) {
-    if (e.pointerType && e.pointerType !== 'mouse') return;
-    if (e.button !== undefined && e.button !== 0) return;
-    const rail = e.currentTarget;
-    const info = { x: e.clientX, left: rail.scrollLeft, moved: false };
-    const move = (ev) => {
-      const dx = ev.clientX - info.x;
-      if (!info.moved && Math.abs(dx) > 5) { info.moved = true; rail.style.scrollSnapType = 'none'; rail.style.cursor = 'grabbing'; }
-      if (info.moved) rail.scrollLeft = info.left - dx;
-    };
-    const up = () => {
-      cleanup();
-      rail.style.scrollSnapType = '';
-      rail.style.cursor = '';
-      if (info.moved) {
-        this.suppressClick = true;
-        setTimeout(() => { this.suppressClick = false; }, 60);
-      }
-    };
-    const cleanup = () => {
-      document.removeEventListener('pointermove', move);
-      document.removeEventListener('pointerup', up);
-      document.removeEventListener('pointercancel', up);
-      this.railCleanup = null;
-    };
-    this.railCleanup = cleanup;
-    document.addEventListener('pointermove', move);
-    document.addEventListener('pointerup', up);
-    document.addEventListener('pointercancel', up);
-  }
-
   // ---------- render
   renderVals() {
     if (!this.state || !this.state.squad) this.state = Object.assign({}, this.state || {}, this.initState());
@@ -926,7 +807,7 @@ export default class Component extends DCLogic {
     const dd = Math.floor(secs / 86400);
     const hh = Math.floor((secs % 86400) / 3600);
     const mm = Math.floor((secs % 3600) / 60);
-    const words = this.variant() === 'A' ? ['explained.', 'compared.', 'planned.', 'predicted.'] : ['differential.', 'captain.', 'bargain.', 'enabler.'];
+    const words = ['explained.', 'compared.', 'planned.', 'predicted.'];
     const still = this.reduced();
     const idx = still ? 0 : Math.floor(st.now / 3000) % words.length;
     const rot = words.map((t, i) => {
@@ -951,8 +832,7 @@ export default class Component extends DCLogic {
       jump0: () => this.jump(0), jump1: () => this.jump(1), jump2: () => this.jump(2), jump3: () => this.jump(3),
       an: this.analyticsVals(),
       pl: this.plannerVals(),
-      ha: this.variant() === 'A' ? this.heroAVals() : {},
-      hb: this.variant() === 'B' ? this.heroBVals() : {}
+      ha: this.heroAVals()
     };
   }
 }
