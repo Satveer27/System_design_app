@@ -46,6 +46,10 @@ The API contract in the issue must have a test proving the exact response shape.
    - `uv run ruff check . && uv run ruff format --check . && uv run mypy .`
    - `uv run bandit -r app -q`
 
+   - for pipeline changes, in `pipeline/`: `uv run pytest`,
+     `uv run ruff check . && uv run ruff format --check . && uv run mypy .`,
+     `uv run bandit -r dags tasks -q`
+
    All must pass. Don't claim they pass; run them.
 2. Commit with a message referencing the issue (`feat: ... (#N)`). Git hooks will run; fix anything
    they flag. Never use `--no-verify`.
@@ -55,8 +59,10 @@ The API contract in the issue must have a test proving the exact response shape.
    changed in it, how you tested it, and anything the
    reviewer should look at closely. Label the PR `backend`. Don't paste request outputs as proof:
    the reviewer produces the evidence.
-5. `gh issue edit <N> --remove-label in-progress --add-label needs-review`
-6. Stop and report the PR link.
+5. `gh pr checks <PR> --watch`: CI (see `CLAUDE.md`) also runs Semgrep and gitleaks. Fix any
+   failure and push again.
+6. `gh issue edit <N> --remove-label in-progress --add-label needs-review`
+7. Stop and report the PR link.
 
 If a hook or guard blocks something you believe is right, comment on the issue and stop. Never work
 around it.
@@ -77,7 +83,8 @@ When the issue is labelled `review-fix1` or `review-fix2`:
    review on the PR (`gh pr view <PR> --comments`).
 3. `gh pr checkout <PR>`, then do the setup in step 6 above. You may not be the session that wrote it.
 4. Fix every blocking item. Non-blocking items are optional; say which you did.
-5. Rerun all checks, commit, push, and comment on the PR listing what you fixed.
+5. Rerun all checks, commit, push, wait for CI (`gh pr checks <PR> --watch`), and comment on the PR
+   listing what you fixed.
 6. `gh issue edit <N> --remove-label in-progress --add-label needs-review`
 
 In your final message, and in your PR comment after a fix, list every file you edited and what
