@@ -99,7 +99,7 @@ a{color:inherit}
 .m-pitch{height:520px !important}
 .hz-track{grid-template-columns:minmax(0,1fr) !important}
 }
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}.m-swapA{opacity:0}}
 
 :focus-visible{outline:2px solid #2997FF !important;outline-offset:3px}
 @keyframes pl-popA{0%{transform:scale(.55);opacity:.2}60%{transform:scale(1.1);opacity:1}100%{transform:scale(1);opacity:1}}

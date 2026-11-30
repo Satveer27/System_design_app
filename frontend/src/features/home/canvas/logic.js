@@ -412,24 +412,31 @@ export default class Component extends DCLogic {
   }
 
   onTokDown(e, id) {
-    if (e.button !== undefined && e.button !== 0) return;
+    if (this.dragCleanup || (e.button !== undefined && e.button !== 0)) return;
     const el = e.currentTarget;
     const planner = el.closest('[data-planner]');
     if (!planner) return;
     const tr = el.getBoundingClientRect();
     this.dragInfo = { id, sx: e.clientX, sy: e.clientY, ox: e.clientX - tr.left, oy: e.clientY - tr.top, planner, started: false };
-    const move = (ev) => this.onDragMove(ev);
-    const up = (ev) => { cleanup(); this.onDragEnd(ev); };
+    const pointer = e.pointerId;
+    const move = (ev) => { if (ev.pointerId === pointer) this.onDragMove(ev); };
+    const up = (ev) => { if (ev.pointerId === pointer) { cleanup(); this.onDragEnd(); } };
+    const cancel = (ev) => { if (ev.pointerId === pointer) { cleanup(); this.onDragCancel(); } };
     const cleanup = () => {
       document.removeEventListener('pointermove', move);
       document.removeEventListener('pointerup', up);
-      document.removeEventListener('pointercancel', up);
+      document.removeEventListener('pointercancel', cancel);
       this.dragCleanup = null;
     };
     this.dragCleanup = cleanup;
     document.addEventListener('pointermove', move);
     document.addEventListener('pointerup', up);
-    document.addEventListener('pointercancel', up);
+    document.addEventListener('pointercancel', cancel);
+  }
+
+  onDragCancel() {
+    this.dragInfo = null;
+    this.setState({ dragId: null, dropId: null });
   }
 
   onDragMove(ev) {
@@ -613,7 +620,7 @@ export default class Component extends DCLogic {
           id: p.id, name: p.name, meta: p.club + ' · ' + p.pos, num: String(p.num), tone: this.tone(p.pos),
           price: '£' + p.price.toFixed(1), form: p.form.toFixed(1), xp: p.xp.toFixed(1),
           bar: ((p.xp / 7) * 100).toFixed(1) + '%',
-          y: y + 'px', o: vis ? '1' : '0', sc: vis ? '1' : '0.97', pe: vis ? 'auto' : 'none', hidden: vis ? 'false' : 'true',
+          y: y + 'px', o: vis ? '1' : '0', sc: vis ? '1' : '0.97', pe: vis ? 'auto' : 'none', hidden: vis ? 'false' : 'true', inert: !vis,
           rising: p.rising, doubt: p.status !== 'fit', doubtText: p.status === 'out' ? 'Out' : p.chance + '%',
           fix: p.fix.map((f) => ({ t: f[0] + ' ' + f[1], bg: this.diffBg(f[2]), fg: this.diffFg(f[2]) })),
           star: fav ? '1' : '0', starLabel: (fav ? 'Remove ' : 'Add ') + p.name + (fav ? ' from favourites' : ' to favourites'), starPressed: fav ? 'true' : 'false',
@@ -739,17 +746,15 @@ export default class Component extends DCLogic {
     const live = z > 0.8;
     if (live !== !!st.hxLive) ch.hxLive = live;
     if (!live && st.hxSel && !flat) ch.hxSel = null;
-    if (!flat) {
-      const on = z > 0.015;
-      if (on && !st.hzOn) {
-        let idx = st.haIdx;
-        if (st.haAuto && !this.reduced()) idx = Math.floor(Math.max(0, (st.now - st.t0) / 1000) / 10) % 5;
-        this.hzAuto = st.haAuto;
-        Object.assign(ch, { hzOn: true, haIdx: idx, haAuto: false, haOpen: false });
-      } else if (!on && st.hzOn) {
-        ch.hzOn = false;
-        if (this.hzAuto) { ch.haAuto = true; ch.t0 = Date.now() - (st.haIdx || 0) * 10000; }
-      }
+    const on = !flat && z > 0.015;
+    if (on && !st.hzOn) {
+      let idx = st.haIdx;
+      if (st.haAuto && !this.reduced()) idx = Math.floor(Math.max(0, (st.now - st.t0) / 1000) / 10) % 5;
+      this.hzAuto = st.haAuto;
+      Object.assign(ch, { hzOn: true, haIdx: idx, haAuto: false, haOpen: false });
+    } else if (!on && st.hzOn) {
+      ch.hzOn = false;
+      if (this.hzAuto) { ch.haAuto = true; ch.t0 = Date.now() - (st.haIdx || 0) * 10000; }
     }
     if (Object.keys(ch).length) this.setState(ch);
   }
