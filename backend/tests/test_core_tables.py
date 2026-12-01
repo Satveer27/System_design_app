@@ -133,6 +133,8 @@ async def test_unknown_values_can_be_left_empty(db_session: AsyncSession) -> Non
     fixture.kickoff_time = None
     fixture.home_score = None
     fixture.away_score = None
+    fixture.started = None
+    fixture.finished = None
     player_id, fixture_id = player.id, fixture.id
 
     await save(db_session, home, away, player, fixture)
@@ -146,6 +148,8 @@ async def test_unknown_values_can_be_left_empty(db_session: AsyncSession) -> Non
     assert stored_fixture.kickoff_time is None
     assert stored_fixture.home_score is None
     assert stored_fixture.away_score is None
+    assert stored_fixture.started is None
+    assert stored_fixture.finished is None
 
 
 async def test_merging_the_same_fpl_id_updates_the_row(

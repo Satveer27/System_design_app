@@ -19,7 +19,7 @@ class Fixture(FetchedFromFpl, Base):
     away_club_id: Mapped[int] = mapped_column(ForeignKey("clubs.id"), index=True)
     home_score: Mapped[int | None]
     away_score: Mapped[int | None]
-    started: Mapped[bool]
-    finished: Mapped[bool]
+    started: Mapped[bool | None]
+    finished: Mapped[bool | None]
     home_difficulty: Mapped[int]
     away_difficulty: Mapped[int]
