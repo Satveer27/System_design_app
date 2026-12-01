@@ -4,6 +4,7 @@ Keys are `<endpoint>/<timestamp>.json`, or `<endpoint>/gw<n>/<timestamp>.json` f
 gameweek. Timestamps are UTC and of fixed width, so the latest key sorts last.
 """
 
+from dataclasses import dataclass
 from datetime import UTC, datetime
 
 import boto3
@@ -19,6 +20,12 @@ class RawStoreError(Exception):
     """A raw response could not be saved or read."""
 
 
+@dataclass(frozen=True)
+class RawResponse:
+    body: bytes
+    fetched_at: datetime
+
+
 def utc_now() -> datetime:
     return datetime.now(UTC)
 
@@ -31,6 +38,14 @@ def key_prefix(endpoint: str, gameweek: int | None) -> str:
     if not FIRST_GAMEWEEK <= gameweek <= LAST_GAMEWEEK:
         raise ValueError(f"Invalid gameweek: {gameweek}")
     return f"{endpoint}/gw{gameweek}/"
+
+
+def key_timestamp(key: str) -> datetime:
+    name = key.rsplit("/", 1)[-1].removesuffix(".json")
+    try:
+        return datetime.strptime(name, TIMESTAMP_FORMAT).replace(tzinfo=UTC)
+    except ValueError as error:
+        raise RawStoreError(f"No timestamp in the key {key}") from error
 
 
 class RawStore:
@@ -53,7 +68,7 @@ class RawStore:
             raise RawStoreError(f"Could not save {key}: {error}") from error
         return key
 
-    def read_latest(self, endpoint: str, gameweek: int | None = None) -> bytes:
+    def read_latest(self, endpoint: str, gameweek: int | None = None) -> RawResponse:
         prefix = key_prefix(endpoint, gameweek)
         try:
             key = self._latest_key(prefix)
@@ -63,7 +78,7 @@ class RawStore:
             body: bytes = response["Body"].read()
         except (BotoCoreError, ClientError) as error:
             raise RawStoreError(f"Could not read {prefix}: {error}") from error
-        return body
+        return RawResponse(body=body, fetched_at=key_timestamp(key))
 
     def _latest_key(self, prefix: str) -> str | None:
         """The last key directly under the prefix, not in a folder below it."""
