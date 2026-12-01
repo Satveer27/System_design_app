@@ -2,6 +2,7 @@
 
 from collections.abc import Sequence
 from datetime import datetime
+from itertools import batched
 from typing import Any
 
 from app.fpl.bootstrap import parse_bootstrap
@@ -14,6 +15,7 @@ from tasks.raw_store import RawStore
 
 BOOTSTRAP_ENDPOINT = "bootstrap-static"
 CLUB_COUNT = 20
+UPSERT_BATCH_SIZE = 1000
 
 
 async def load_clubs_gameweeks(session: AsyncSession, store: RawStore) -> None:
@@ -47,12 +49,16 @@ async def upsert(
     rows: Sequence[dict[str, Any]],
     fetched_at: datetime,
 ) -> None:
-    statement = insert(model).values([row | {"fetched_at": fetched_at} for row in rows])
-    updated = {
-        column.name: statement.excluded[column.name]
-        for column in model.__table__.columns
-        if not column.primary_key
-    }
-    await session.execute(
-        statement.on_conflict_do_update(index_elements=[model.id], set_=updated)
-    )
+    """Inserts or updates the rows in batches, without committing."""
+    for batch in batched(rows, UPSERT_BATCH_SIZE, strict=False):
+        statement = insert(model).values(
+            [row | {"fetched_at": fetched_at} for row in batch]
+        )
+        updated = {
+            column.name: statement.excluded[column.name]
+            for column in model.__table__.columns
+            if not column.primary_key
+        }
+        await session.execute(
+            statement.on_conflict_do_update(index_elements=[model.id], set_=updated)
+        )

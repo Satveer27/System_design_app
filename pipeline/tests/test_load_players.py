@@ -2,6 +2,7 @@ import json
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
+from unittest.mock import AsyncMock
 
 import pytest
 from app.fpl.bootstrap import Position
@@ -19,6 +20,7 @@ from saved_player_list import (
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from tasks import load_clubs_gameweeks as clubs_task
 from tasks.load_clubs_gameweeks import load_clubs_gameweeks
 from tasks.load_players import load_players
 from tasks.raw_store import RawStore, RawStoreError
@@ -167,7 +169,12 @@ async def test_a_player_who_left_the_game_is_kept_and_marked_unavailable(
     await load_players(db_session, store)
 
     assert await stored_players(db_session) == expected_players(changed, LATER) | {
-        departed["id"]: expected_player(departed, LATER) | {"status": "u"}
+        departed["id"]: expected_player(departed, LATER)
+        | {
+            "status": "u",
+            "chance_of_playing_next_round": None,
+            "fpl_expected_points_next": None,
+        }
     }
 
 
@@ -245,3 +252,67 @@ async def test_a_player_list_with_no_players_changes_nothing(
     assert await stored_players(db_session) == expected_players(
         player_list(), FETCHED_AT
     )
+
+
+def listed_ids_at_share(kept_available: int) -> dict[str, Any]:
+    """The player list cut to this many of the players not marked unavailable."""
+    response = player_list()
+    available = [item for item in response["elements"] if item["status"] != "u"]
+    assert len(available) == 569
+    response["elements"] = available[:kept_available]
+    return response
+
+
+async def test_a_list_with_85_percent_of_available_players_is_loaded(
+    db_session: AsyncSession, store: RawStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await load_players(db_session, store)
+    save_changed_player_list(store, monkeypatch, listed_ids_at_share(484))
+
+    await load_players(db_session, store)
+
+    stored = await stored_players(db_session)
+    assert sum(row["status"] != "u" for row in stored.values()) == 484
+
+
+async def test_a_list_under_85_percent_of_available_players_changes_nothing(
+    db_session: AsyncSession, store: RawStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await load_players(db_session, store)
+    save_changed_player_list(store, monkeypatch, listed_ids_at_share(483))
+
+    with pytest.raises(FplShapeError, match="483 of 569"):
+        await load_players(db_session, store)
+
+    assert await stored_players(db_session) == expected_players(
+        player_list(), FETCHED_AT
+    )
+
+
+async def test_players_are_upserted_in_batches(
+    db_session: AsyncSession, store: RawStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(clubs_task, "UPSERT_BATCH_SIZE", 100)
+    execute = AsyncMock(wraps=db_session.execute)
+    monkeypatch.setattr(db_session, "execute", execute)
+
+    await load_players(db_session, store)
+
+    inserts = [call for call in execute.await_args_list if call.args[0].is_insert]
+    assert len(inserts) == 7
+    assert await stored_players(db_session) == expected_players(
+        player_list(), FETCHED_AT
+    )
+
+
+async def test_a_list_too_long_for_one_statement_is_loaded(
+    db_session: AsyncSession, store: RawStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    response = player_list()
+    template = response["elements"][0]
+    response["elements"] = [template | {"id": number} for number in range(1, 1312)]
+    save_changed_player_list(store, monkeypatch, response)
+
+    await load_players(db_session, store)
+
+    assert len(await stored_players(db_session)) == 1311
