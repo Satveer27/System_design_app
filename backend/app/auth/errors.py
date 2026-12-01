@@ -1,5 +1,5 @@
 class AuthError(Exception):
-    """A request was refused; the message is shown to the client."""
+    """A request was refused."""
 
 
 class InvalidReturnToError(AuthError):

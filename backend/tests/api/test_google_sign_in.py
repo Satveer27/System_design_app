@@ -268,3 +268,28 @@ async def test_google_routes_are_limited_per_ip(
     transport = ASGITransport(app=app, client=("10.0.0.2", 50000))
     async with AsyncClient(transport=transport, base_url="https://test") as other:
         assert (await other.get(path)).status_code != 429
+
+
+async def test_a_failed_sign_in_logs_why(
+    browser: AsyncClient, google: FakeGoogle, caplog: pytest.LogCaptureFixture
+) -> None:
+    google.token_status = 500
+
+    await sign_in(browser)
+
+    [record] = [r for r in caplog.records if r.name == "app.api.auth"]
+    assert record.levelname == "WARNING"
+    assert "Google sign-in failed, try again" in record.getMessage()
+    assert "HTTPStatusError" in caplog.text
+
+
+async def test_a_refused_email_is_logged(
+    browser: AsyncClient, google: FakeGoogle, caplog: pytest.LogCaptureFixture
+) -> None:
+    await sign_in(browser)
+    browser.cookies.clear()
+    google.profile["sub"] = "google-456"
+
+    await sign_in(browser)
+
+    assert "This email belongs to another account" in caplog.text

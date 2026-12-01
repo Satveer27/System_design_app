@@ -1,3 +1,4 @@
+import logging
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Response, status
@@ -27,6 +28,7 @@ from app.schemas.error import ErrorResponse
 from app.services.google_sign_in import finish_sign_in, start_sign_in
 from app.services.visitors import read_browser_state
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 GoogleDependency = Annotated[GoogleClient, Depends(get_google_client)]
@@ -87,6 +89,7 @@ async def google_callback(
             db, store, google, visitor, session, state, code
         )
     except SignInError as error:
+        logger.warning("Google sign-in failed: %s", error, exc_info=True)
         return redirect_to_site(settings, f"/sign-in?error={error.code}")
     response = redirect_to_site(settings, return_to)
     set_session_cookie(response, new_session)
