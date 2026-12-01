@@ -1,5 +1,6 @@
 import asyncio
 from collections.abc import AsyncIterator, Iterator
+from uuid import uuid4
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -44,7 +45,7 @@ async def db_session() -> AsyncIterator[AsyncSession]:
 @pytest.fixture
 def temporary_database() -> Iterator[str]:
     """Name of a database that does not exist yet and is dropped after the test."""
-    name = f"{Settings().db_name}_temporary"
+    name = f"{Settings().db_name}_temporary_{uuid4().hex[:8]}"
     asyncio.run(drop_database(name))
     yield name
     asyncio.run(drop_database(name))
