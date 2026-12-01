@@ -27,6 +27,8 @@ POSITIONS = {
     PositionCode.MID: Position.MIDFIELDER,
     PositionCode.FWD: Position.FORWARD,
 }
+COPIED_FIELDS = PlayerSummary.model_fields.keys() - {"club", "position", "status"}
+POSITION_CODES = {position: code for code, position in POSITIONS.items()}
 STATUSES = {
     "a": PlayerStatus.AVAILABLE,
     "d": PlayerStatus.DOUBTFUL,
@@ -113,7 +115,7 @@ async def top_players(session: AsyncSession, by: TopBy, limit: TopLimit) -> TopP
 
 
 def sort_order(sort: PlayerSort, order: SortOrder) -> list[ColumnElement[Any]]:
-    """Sorts by the column with empty values last, then by id for stable pages."""
+    """Sorts by the column with empty values last, then by id."""
     column = SORT_COLUMNS[sort]
     ordered = column.desc() if order is SortOrder.DESC else column.asc()
     return [ordered.nulls_last(), Player.id.asc()]
@@ -127,20 +129,13 @@ async def summaries(
     ]
 
 
-COPIED_FIELDS = PlayerSummary.model_fields.keys() - {"club", "position", "status"}
-
-
 def player_summary(player: Player, club: Club) -> PlayerSummary:
     return PlayerSummary(
         **{name: getattr(player, name) for name in COPIED_FIELDS},
         club=ClubSummary(id=club.id, name=club.name, short_name=club.short_name),
-        position=position_code(player.position),
+        position=POSITION_CODES[player.position],
         status=STATUSES[player.status],
     )
-
-
-def position_code(position: Position) -> PositionCode:
-    return next(code for code, value in POSITIONS.items() if value is position)
 
 
 async def data_updated_at(session: AsyncSession) -> datetime | None:
