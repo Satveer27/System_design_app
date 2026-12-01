@@ -1,0 +1,230 @@
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+from httpx import AsyncClient
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models import User
+from tests.fake_google import SITE_URL, FakeGoogle, sign_in, start_sign_in
+
+
+async def stored_users(db_session: AsyncSession) -> list[User]:
+    return list(await db_session.scalars(select(User)))
+
+
+async def signed_in_user(browser: AsyncClient) -> dict[str, object] | None:
+    user = (await browser.get("/api/session")).json()["user"]
+    assert user is None or isinstance(user, dict)
+    return user
+
+
+async def test_start_redirects_to_google(browser: AsyncClient) -> None:
+    response = await browser.get("/api/auth/google/start")
+
+    assert response.status_code == 302
+    location = urlsplit(response.headers["location"])
+    assert f"{location.scheme}://{location.netloc}{location.path}" == (
+        "https://accounts.google.com/o/oauth2/v2/auth"
+    )
+    query = parse_qs(location.query)
+    assert len(query.pop("state")[0]) >= 32
+    assert query == {
+        "client_id": ["test-client-id"],
+        "redirect_uri": ["https://test/api/auth/google/callback"],
+        "response_type": ["code"],
+        "scope": ["openid email"],
+    }
+
+
+async def test_a_new_user_is_created_and_redirected(
+    browser: AsyncClient, db_session: AsyncSession, google: FakeGoogle
+) -> None:
+    response = await sign_in(browser, "/plans?gameweek=3")
+
+    assert response.status_code == 302
+    assert response.headers["location"] == f"{SITE_URL}/plans?gameweek=3"
+    [user] = await stored_users(db_session)
+    assert user.email == "manager@example.com"
+    assert user.google_account_id == "google-123"
+    assert user.username is None
+    assert user.fpl_team_id is None
+    assert user.created_at is not None
+    assert parse_qs(google.requests[0].content.decode()) == {
+        "code": ["code"],
+        "client_id": ["test-client-id"],
+        "client_secret": ["test-client-secret"],
+        "redirect_uri": ["https://test/api/auth/google/callback"],
+        "grant_type": ["authorization_code"],
+    }
+    assert google.requests[1].headers["authorization"] == "Bearer token"
+
+
+async def test_return_to_defaults_to_the_home_page(browser: AsyncClient) -> None:
+    start = await browser.get("/api/auth/google/start")
+    state = parse_qs(urlsplit(start.headers["location"]).query)["state"][0]
+
+    response = await browser.get(
+        "/api/auth/google/callback", params={"code": "code", "state": state}
+    )
+
+    assert response.headers["location"] == f"{SITE_URL}/"
+
+
+async def test_a_returning_user_is_not_created_again(
+    browser: AsyncClient, db_session: AsyncSession, google: FakeGoogle
+) -> None:
+    await sign_in(browser)
+    first_user = await signed_in_user(browser)
+    google.profile["email"] = "renamed@example.com"
+
+    await sign_in(browser)
+
+    assert await signed_in_user(browser) == first_user
+    assert len(await stored_users(db_session)) == 1
+
+
+async def test_emails_are_stored_in_lower_case(
+    browser: AsyncClient, db_session: AsyncSession, google: FakeGoogle
+) -> None:
+    google.profile["email"] = "Manager@Example.com"
+
+    await sign_in(browser)
+
+    [user] = await stored_users(db_session)
+    assert user.email == "manager@example.com"
+
+
+@pytest.mark.parametrize(
+    "return_to",
+    [
+        "",
+        "plans",
+        "https://evil.example",
+        "//evil.example",
+        "/\\evil.example",
+        "/\t/evil.example",
+        "/\n/evil.example",
+    ],
+)
+async def test_start_rejects_a_return_to_outside_the_site(
+    browser: AsyncClient, return_to: str
+) -> None:
+    response = await browser.get(
+        "/api/auth/google/start", params={"return_to": return_to}
+    )
+
+    assert response.status_code == 400
+    assert response.json() == {"detail": "return_to must be a path on this site"}
+
+
+@pytest.mark.parametrize("state", ["wrong", "wröng", "", None])
+async def test_a_bad_state_value_is_rejected(
+    browser: AsyncClient,
+    db_session: AsyncSession,
+    google: FakeGoogle,
+    state: str | None,
+) -> None:
+    await start_sign_in(browser)
+    params = {"code": "code"} if state is None else {"code": "code", "state": state}
+
+    response = await browser.get("/api/auth/google/callback", params=params)
+
+    assert response.status_code == 400
+    assert response.json() == {"detail": "Sign-in expired or invalid, try again"}
+    assert google.requests == []
+    assert await stored_users(db_session) == []
+    assert await signed_in_user(browser) is None
+
+
+async def test_a_state_from_another_browser_is_rejected(
+    browser: AsyncClient, google: FakeGoogle
+) -> None:
+    state = await start_sign_in(browser)
+    browser.cookies.clear()
+
+    response = await browser.get(
+        "/api/auth/google/callback", params={"code": "code", "state": state}
+    )
+
+    assert response.status_code == 400
+    assert google.requests == []
+
+
+async def test_a_state_works_only_once(
+    browser: AsyncClient, google: FakeGoogle
+) -> None:
+    google.token_status = 400
+    state = await start_sign_in(browser)
+    params = {"code": "code", "state": state}
+    await browser.get("/api/auth/google/callback", params=params)
+
+    response = await browser.get("/api/auth/google/callback", params=params)
+
+    assert response.status_code == 400
+    assert len(google.requests) == 1
+
+
+async def test_a_cancelled_sign_in_is_rejected(
+    browser: AsyncClient, google: FakeGoogle
+) -> None:
+    state = await start_sign_in(browser)
+
+    response = await browser.get(
+        "/api/auth/google/callback",
+        params={"error": "access_denied", "state": state},
+    )
+
+    assert response.status_code == 400
+    assert response.json() == {"detail": "Google sign-in was not completed"}
+    assert google.requests == []
+
+
+async def test_a_failed_code_exchange_signs_nobody_in(
+    browser: AsyncClient, db_session: AsyncSession, google: FakeGoogle
+) -> None:
+    google.token_status = 500
+
+    response = await sign_in(browser)
+
+    assert response.status_code == 502
+    assert response.json() == {"detail": "Google sign-in failed, try again"}
+    assert await stored_users(db_session) == []
+
+
+async def test_an_unexpected_google_profile_is_rejected(
+    browser: AsyncClient, db_session: AsyncSession, google: FakeGoogle
+) -> None:
+    del google.profile["sub"]
+
+    response = await sign_in(browser)
+
+    assert response.status_code == 502
+    assert await stored_users(db_session) == []
+
+
+async def test_an_unverified_email_is_rejected(
+    browser: AsyncClient, db_session: AsyncSession, google: FakeGoogle
+) -> None:
+    google.profile["email_verified"] = False
+
+    response = await sign_in(browser)
+
+    assert response.status_code == 400
+    assert response.json() == {"detail": "Your Google email address is not verified"}
+    assert await stored_users(db_session) == []
+
+
+async def test_an_email_of_another_account_is_rejected(
+    browser: AsyncClient, db_session: AsyncSession, google: FakeGoogle
+) -> None:
+    await sign_in(browser)
+    browser.cookies.clear()
+    google.profile["sub"] = "google-456"
+
+    response = await sign_in(browser)
+
+    assert response.status_code == 400
+    assert response.json() == {"detail": "This email belongs to another account"}
+    assert len(await stored_users(db_session)) == 1
+    assert await signed_in_user(browser) is None

@@ -1,11 +1,16 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
-from app.api import health
+from app.api import auth, health
+from app.api.errors import handle_auth_error
+from app.auth.dependencies import require_csrf_token
+from app.auth.errors import AuthError
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="FPL Analytics API")
+    app = FastAPI(title="FPL Analytics API", dependencies=[Depends(require_csrf_token)])
+    app.exception_handler(AuthError)(handle_auth_error)
     app.include_router(health.router, prefix="/api")
+    app.include_router(auth.router, prefix="/api")
     return app
 
 
