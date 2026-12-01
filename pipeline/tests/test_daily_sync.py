@@ -55,13 +55,6 @@ async def stored(session: AsyncSession) -> dict[str, list[dict[str, Any]]]:
     return tables
 
 
-async def row_count(session: AsyncSession) -> int:
-    total = 0
-    for model in MODELS:
-        total += await session.scalar(select(func.count()).select_from(model)) or 0
-    return total
-
-
 async def test_job_loads_every_table(
     db_session: AsyncSession, store: RawStore, monkeypatch: pytest.MonkeyPatch
 ) -> None:
