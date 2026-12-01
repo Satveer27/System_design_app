@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import cast
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,7 +30,7 @@ async def difficulty_grid(
     )
     clubs = list(await session.scalars(select(Club).order_by(Club.short_name)))
     refs = {club.id: club_ref(club) for club in clubs}
-    cells: dict[int, dict[int | None, list[DifficultyFixture]]] = {
+    cells: dict[int, dict[int, list[DifficultyFixture]]] = {
         club.id: {gameweek: [] for gameweek in gameweeks} for club in clubs
     }
     fixtures = await session.scalars(
@@ -38,14 +39,15 @@ async def difficulty_grid(
         .order_by(Fixture.kickoff_time, Fixture.id)
     )
     for fixture in fixtures:
-        cells[fixture.home_club_id][fixture.gameweek_id].append(
+        gameweek_id = cast(int, fixture.gameweek_id)
+        cells[fixture.home_club_id][gameweek_id].append(
             DifficultyFixture(
                 opponent=refs[fixture.away_club_id],
                 was_home=True,
                 difficulty=fixture.home_difficulty,
             )
         )
-        cells[fixture.away_club_id][fixture.gameweek_id].append(
+        cells[fixture.away_club_id][gameweek_id].append(
             DifficultyFixture(
                 opponent=refs[fixture.home_club_id],
                 was_home=False,

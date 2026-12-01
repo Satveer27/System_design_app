@@ -12,7 +12,7 @@ from app.db import get_db_session
 from app.fpl.bootstrap import parse_bootstrap
 from app.fpl.fixtures import parse_fixtures
 from app.main import app
-from app.models import Club, Fixture, Gameweek
+from app.models import Club, Fixture, Gameweek, Player
 
 FIXTURES_DIR = Path(__file__).parents[1] / "fixtures"
 BOOTSTRAP = parse_bootstrap((FIXTURES_DIR / "bootstrap_static.json").read_bytes())
@@ -24,6 +24,7 @@ NEXT_GAMEWEEK = next(gameweek for gameweek in BOOTSTRAP.gameweeks if gameweek.is
 @pytest.fixture
 async def stored_fixtures(db_session: AsyncSession) -> list[Fixture]:
     """Every club, gameweek and fixture of the stored real responses."""
+    await db_session.execute(delete(Player))
     await db_session.execute(delete(Fixture))
     await db_session.execute(delete(Gameweek))
     await db_session.execute(delete(Club))
@@ -151,8 +152,21 @@ async def test_difficulty_gives_a_double_gameweek_two_fixtures(
 
     home = next(c for c in BOOTSTRAP.clubs if c.id == moved.home_club_id)
     fixtures = cell(body, home.short_name, 2)["fixtures"]
-    assert len(fixtures) == 2
-    assert [f["was_home"] for f in fixtures].count(True) >= 1
+    clubs = {c.id: c.short_name for c in BOOTSTRAP.clubs}
+    original = next(
+        f
+        for f in FIXTURES
+        if f.gameweek_id == 2 and moved.home_club_id in (f.home_club_id, f.away_club_id)
+    )
+    original_opponent = (
+        original.away_club_id
+        if original.home_club_id == moved.home_club_id
+        else original.home_club_id
+    )
+    assert [f["opponent"]["short_name"] for f in fixtures] == [
+        clubs[moved.away_club_id],
+        clubs[original_opponent],
+    ]
 
 
 @pytest.mark.parametrize(

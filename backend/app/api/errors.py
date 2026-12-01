@@ -1,3 +1,5 @@
+from typing import Any
+
 from fastapi import Request, status
 from fastapi.responses import JSONResponse
 
@@ -17,6 +19,10 @@ STATUS_CODES: dict[type[AuthError], int] = {
 }
 
 
+def error_responses(*status_codes: int) -> dict[int | str, dict[str, Any]]:
+    return {code: {"model": ErrorResponse} for code in status_codes}
+
+
 async def handle_auth_error(request: Request, error: AuthError) -> JSONResponse:
     return JSONResponse(
         ErrorResponse(detail=str(error)).model_dump(),
@@ -24,7 +30,7 @@ async def handle_auth_error(request: Request, error: AuthError) -> JSONResponse:
     )
 
 
-async def handle_not_found(
+async def handle_gameweek_not_found(
     request: Request, error: GameweekNotFoundError
 ) -> JSONResponse:
     return JSONResponse(
