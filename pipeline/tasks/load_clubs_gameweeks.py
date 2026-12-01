@@ -7,7 +7,7 @@ from typing import Any
 
 from app.fpl.bootstrap import parse_bootstrap
 from app.fpl.errors import FplShapeError
-from app.models import Club, Gameweek, Player
+from app.models import Club, Fixture, Gameweek, Player
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -45,7 +45,7 @@ async def load_clubs_gameweeks(session: AsyncSession, store: RawStore) -> None:
 
 async def upsert(
     session: AsyncSession,
-    model: type[Club | Gameweek | Player],
+    model: type[Club | Fixture | Gameweek | Player],
     rows: Sequence[dict[str, Any]],
     fetched_at: datetime,
 ) -> None:

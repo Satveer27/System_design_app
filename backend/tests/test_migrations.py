@@ -103,3 +103,33 @@ def test_users_table_is_created_and_removed(
 
     command.downgrade(config, "79046fdd73fd")
     assert "users" not in asyncio.run(current_indexes())
+
+
+async def fixture_nullable_columns() -> set[str]:
+    engine = create_async_engine(Settings().database_url)
+    async with engine.connect() as connection:
+        result = await connection.execute(
+            text(
+                "SELECT column_name FROM information_schema.columns "
+                "WHERE table_name = 'fixtures' AND is_nullable = 'YES'"
+            )
+        )
+        names = set(result.scalars())
+    await engine.dispose()
+    return names
+
+
+def test_fixture_started_and_finished_are_nullable_and_downgrade_restores_not_null(
+    existing_temporary_database: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DB_NAME", existing_temporary_database)
+    config = Config("alembic.ini")
+
+    command.upgrade(config, "head")
+    assert {"started", "finished"} <= asyncio.run(fixture_nullable_columns())
+
+    command.downgrade(config, "4e8e3e418a02")
+    assert not {"started", "finished"} & asyncio.run(fixture_nullable_columns())
+
+    command.upgrade(config, "head")
+    assert {"started", "finished"} <= asyncio.run(fixture_nullable_columns())
