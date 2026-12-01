@@ -19,6 +19,10 @@ with DAG(
     save_fixtures = PythonOperator(
         task_id="save_fixtures", python_callable=daily_sync.save_fixtures_task
     )
+    check_stored_players = PythonOperator(
+        task_id="check_stored_players",
+        python_callable=daily_sync.check_stored_players_task,
+    )
     load_clubs_gameweeks = PythonOperator(
         task_id="load_clubs_gameweeks",
         python_callable=daily_sync.load_clubs_gameweeks_task,
@@ -33,6 +37,7 @@ with DAG(
     (
         save_player_list
         >> save_fixtures
+        >> check_stored_players
         >> load_clubs_gameweeks
         >> load_players
         >> load_fixtures

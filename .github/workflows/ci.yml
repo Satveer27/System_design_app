@@ -99,6 +99,11 @@ jobs:
           uv run alembic upgrade head
         working-directory: backend
       - run: uv run pytest
+      - run: >-
+          docker compose --profile airflow run --rm --no-deps
+          -v ./pipeline/scripts:/scripts:ro airflow-scheduler
+          python /scripts/check_dags.py
+        working-directory: .
 
   frontend:
     runs-on: ubuntu-latest

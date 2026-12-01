@@ -27,8 +27,6 @@ async def load_players(session: AsyncSession, store: RawStore) -> None:
     """
     response = store.read_latest(BOOTSTRAP_ENDPOINT)
     players = parse_bootstrap(response.body).players
-    if not players:
-        raise FplShapeError("FPL player list has no players")
     listed_ids = [player.id for player in players]
     await check_enough_players_listed(session, set(listed_ids))
     await upsert(
