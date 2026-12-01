@@ -1,4 +1,5 @@
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.errors import SignInError
@@ -18,5 +19,9 @@ async def find_or_create_google_user(db: AsyncSession, profile: GoogleProfile) -
         raise SignInError("This email belongs to another account")
     user = User(email=email, google_account_id=profile.sub)
     db.add(user)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError as error:
+        await db.rollback()
+        raise SignInError("Sign-in failed, try again") from error
     return user

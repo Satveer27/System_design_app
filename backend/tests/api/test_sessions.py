@@ -197,3 +197,21 @@ async def test_openapi_describes_the_session_response(browser: AsyncClient) -> N
 
     assert schemas["SessionResponse"]["required"] == ["user", "csrf_token"]
     assert schemas["User"]["required"] == ["id", "email", "username", "fpl_team_id"]
+
+
+async def test_openapi_requires_the_csrf_header_only_on_changes(
+    browser: AsyncClient,
+) -> None:
+    await browser.get("/openapi.json")
+    paths = (await browser.get("/openapi.json")).json()["paths"]
+
+    assert paths["/api/auth/sign-out"]["post"]["parameters"] == [
+        {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": True,
+            "schema": {"type": "string"},
+        }
+    ]
+    assert "parameters" not in paths["/api/session"]["get"]
+    assert "parameters" not in paths["/api/health"]["get"]

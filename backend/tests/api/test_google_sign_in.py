@@ -228,3 +228,22 @@ async def test_an_email_of_another_account_is_rejected(
     assert response.json() == {"detail": "This email belongs to another account"}
     assert len(await stored_users(db_session)) == 1
     assert await signed_in_user(browser) is None
+
+
+async def test_losing_a_race_to_create_the_user_is_rejected(
+    browser: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await sign_in(browser)
+    browser.cookies.clear()
+
+    async def find_nothing(*args: object) -> None:
+        """Both lookups run before the other sign-in has saved the user."""
+
+    with monkeypatch.context() as patch:
+        patch.setattr(db_session, "scalar", find_nothing)
+        response = await sign_in(browser)
+
+    assert response.status_code == 400
+    assert response.json() == {"detail": "Sign-in failed, try again"}
+    assert len(await stored_users(db_session)) == 1
+    assert await signed_in_user(browser) is None
