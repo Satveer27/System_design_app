@@ -72,6 +72,13 @@ Actions are pinned to commit SHAs.
   Reasons go in the PR description or an ADR. Tool directives such as `noqa` or `nosemgrep` may
   stay, without prose.
 
+## Measuring improvements
+This project is a portfolio piece, so improvements are recorded with numbers. When a change is
+meant to make something faster, smaller or more reliable (an index, a query, a cache, a bundle
+size, test coverage), measure it before and after with the same method (for example
+`EXPLAIN ANALYZE` on the same data) and put both figures and the method in the PR description.
+Only report numbers you measured in this session.
+
 ## Honesty rules
 - Only report output from commands you actually ran in this session. Paste it
   verbatim. If you didn't run something, write "not run".
