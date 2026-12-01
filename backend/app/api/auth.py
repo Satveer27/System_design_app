@@ -89,7 +89,8 @@ async def google_callback(
             db, store, google, visitor, session, state, code
         )
     except SignInError as error:
-        logger.warning("Google sign-in failed: %s", error, exc_info=True)
+        cause = type(error.__cause__).__name__ if error.__cause__ else "no cause"
+        logger.warning("Google sign-in failed: %s (%s)", error, cause)
         return redirect_to_site(settings, f"/sign-in?error={error.code}")
     response = redirect_to_site(settings, return_to)
     set_session_cookie(response, new_session)

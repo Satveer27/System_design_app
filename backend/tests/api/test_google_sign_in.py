@@ -279,8 +279,21 @@ async def test_a_failed_sign_in_logs_why(
 
     [record] = [r for r in caplog.records if r.name == "app.api.auth"]
     assert record.levelname == "WARNING"
-    assert "Google sign-in failed, try again" in record.getMessage()
-    assert "HTTPStatusError" in caplog.text
+    assert record.getMessage() == (
+        "Google sign-in failed: Google sign-in failed, try again (HTTPStatusError)"
+    )
+    assert record.exc_info is None
+
+
+async def test_the_log_of_a_failed_sign_in_has_no_profile_details(
+    browser: AsyncClient, google: FakeGoogle, caplog: pytest.LogCaptureFixture
+) -> None:
+    google.profile = {"sub": "1", "email": "me@x.co"}
+
+    await sign_in(browser)
+
+    assert "ValidationError" in caplog.text
+    assert "me@x.co" not in caplog.text
 
 
 async def test_a_refused_email_is_logged(
@@ -292,4 +305,7 @@ async def test_a_refused_email_is_logged(
 
     await sign_in(browser)
 
-    assert "This email belongs to another account" in caplog.text
+    [record] = [r for r in caplog.records if r.name == "app.api.auth"]
+    assert record.getMessage() == (
+        "Google sign-in failed: This email belongs to another account (no cause)"
+    )
