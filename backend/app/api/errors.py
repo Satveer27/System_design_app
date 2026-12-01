@@ -6,6 +6,7 @@ from app.auth.errors import (
     CsrfError,
     GoogleError,
     InvalidReturnToError,
+    RateLimitError,
     SignInError,
 )
 from app.schemas.error import ErrorResponse
@@ -15,6 +16,7 @@ STATUS_CODES: dict[type[AuthError], int] = {
     SignInError: status.HTTP_400_BAD_REQUEST,
     CsrfError: status.HTTP_403_FORBIDDEN,
     GoogleError: status.HTTP_502_BAD_GATEWAY,
+    RateLimitError: status.HTTP_429_TOO_MANY_REQUESTS,
 }
 
 

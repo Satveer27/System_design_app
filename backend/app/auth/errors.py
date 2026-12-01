@@ -19,3 +19,8 @@ class GoogleError(AuthError):
 class CsrfError(AuthError):
     def __init__(self) -> None:
         super().__init__("Missing or invalid CSRF token")
+
+
+class RateLimitError(AuthError):
+    def __init__(self) -> None:
+        super().__init__("Too many requests, try again later")

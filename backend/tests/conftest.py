@@ -1,4 +1,5 @@
 import asyncio
+import os
 from collections.abc import AsyncIterator, Iterator
 from uuid import uuid4
 
@@ -19,6 +20,13 @@ from scripts.create_db import (
     server_connection,
 )
 from tests.fake_google import AUTH_SETTINGS, FakeGoogle
+
+os.environ.setdefault("SESSION_SECRET", "test-only-" * 4)
+
+
+async def delete_keys(pattern: str) -> None:
+    async for key in redis_client.scan_iter(pattern):
+        await redis_client.delete(key)
 
 
 async def drop_database(name: str) -> None:
@@ -66,12 +74,13 @@ async def browser(
             AUTH_SETTINGS, transport=httpx.MockTransport(google.handle)
         ),
     }
+    await delete_keys("rate:*")
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="https://test") as client:
         yield client
     app.dependency_overrides = {}
-    async for key in redis_client.scan_iter("session:*"):
-        await redis_client.delete(key)
+    await delete_keys("session:*")
+    await delete_keys("rate:*")
 
 
 @pytest.fixture

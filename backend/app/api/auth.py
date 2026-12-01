@@ -5,20 +5,26 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import (
+    SESSION_COOKIE,
+    VISITOR_COOKIE,
     CurrentSession,
+    CurrentVisitor,
     SessionStoreDependency,
-    delete_session_cookie,
+    VisitorSignerDependency,
+    delete_cookie,
     get_auth_settings,
     get_google_client,
     set_session_cookie,
+    set_visitor_cookie,
 )
 from app.auth.google import GoogleClient
+from app.auth.rate_limit import limit_google_requests
 from app.config import AuthSettings
 from app.db import get_db_session
 from app.schemas.auth import SessionResponse, User
 from app.schemas.error import ErrorResponse
 from app.services.google_sign_in import finish_sign_in, start_sign_in
-from app.services.visitors import open_session
+from app.services.visitors import read_browser_state
 
 router = APIRouter()
 
@@ -35,19 +41,22 @@ def error_responses(*status_codes: int) -> dict[int | str, dict[str, Any]]:
     "/auth/google/start",
     status_code=status.HTTP_302_FOUND,
     response_class=RedirectResponse,
-    responses=error_responses(400),
+    responses=error_responses(400, 429),
+    dependencies=[Depends(limit_google_requests)],
 )
 async def google_start(
-    session: CurrentSession,
-    store: SessionStoreDependency,
+    visitor: CurrentVisitor,
+    signer: VisitorSignerDependency,
     google: GoogleDependency,
     return_to: str = "/",
 ) -> RedirectResponse:
-    session, state = await start_sign_in(store, session, return_to)
+    visitor = start_sign_in(visitor, return_to)
+    assert visitor.pending_sign_in  # nosec B101
     response = RedirectResponse(
-        google.authorization_url(state), status_code=status.HTTP_302_FOUND
+        google.authorization_url(visitor.pending_sign_in.state),
+        status_code=status.HTTP_302_FOUND,
     )
-    set_session_cookie(response, session)
+    set_visitor_cookie(response, signer, visitor)
     return response
 
 
@@ -55,9 +64,11 @@ async def google_start(
     "/auth/google/callback",
     status_code=status.HTTP_302_FOUND,
     response_class=RedirectResponse,
-    responses=error_responses(400, 502),
+    responses=error_responses(400, 429, 502),
+    dependencies=[Depends(limit_google_requests)],
 )
 async def google_callback(
+    visitor: CurrentVisitor,
     session: CurrentSession,
     store: SessionStoreDependency,
     google: GoogleDependency,
@@ -67,12 +78,13 @@ async def google_callback(
     code: str | None = None,
 ) -> RedirectResponse:
     new_session, return_to = await finish_sign_in(
-        db, store, google, session, state, code
+        db, store, google, visitor, session, state, code
     )
     response = RedirectResponse(
         settings.site_url.rstrip("/") + return_to, status_code=status.HTTP_302_FOUND
     )
     set_session_cookie(response, new_session)
+    delete_cookie(response, VISITOR_COOKIE)
     return response
 
 
@@ -80,15 +92,16 @@ async def google_callback(
 async def read_session(
     response: Response,
     session: CurrentSession,
-    store: SessionStoreDependency,
+    visitor: CurrentVisitor,
+    signer: VisitorSignerDependency,
     db: DbDependency,
 ) -> SessionResponse:
-    current, user = await open_session(db, store, session)
-    if current is not session:
-        set_session_cookie(response, current)
+    state = await read_browser_state(db, session, visitor)
+    if state.new_visitor:
+        set_visitor_cookie(response, signer, state.new_visitor)
     return SessionResponse(
-        user=User.model_validate(user) if user else None,
-        csrf_token=current.data.csrf_token,
+        user=User.model_validate(state.user) if state.user else None,
+        csrf_token=state.csrf_token,
     )
 
 
@@ -102,4 +115,5 @@ async def sign_out(
 ) -> None:
     if session:
         await store.delete(session.id)
-    delete_session_cookie(response)
+    delete_cookie(response, SESSION_COOKIE)
+    delete_cookie(response, VISITOR_COOKIE)

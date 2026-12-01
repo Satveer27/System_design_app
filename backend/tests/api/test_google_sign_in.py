@@ -1,11 +1,13 @@
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
-from httpx import AsyncClient
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.main import app
 from app.models import User
+from app.redis_client import redis_client
 from tests.fake_google import SITE_URL, FakeGoogle, sign_in, start_sign_in
 
 
@@ -105,6 +107,7 @@ async def test_emails_are_stored_in_lower_case(
         "/\\evil.example",
         "/\t/evil.example",
         "/\n/evil.example",
+        "/" + "a" * 2000,
     ],
 )
 async def test_start_rejects_a_return_to_outside_the_site(
@@ -151,10 +154,9 @@ async def test_a_state_from_another_browser_is_rejected(
     assert google.requests == []
 
 
-async def test_a_state_works_only_once(
+async def test_a_state_is_cleared_by_signing_in(
     browser: AsyncClient, google: FakeGoogle
 ) -> None:
-    google.token_status = 400
     state = await start_sign_in(browser)
     params = {"code": "code", "state": state}
     await browser.get("/api/auth/google/callback", params=params)
@@ -162,7 +164,7 @@ async def test_a_state_works_only_once(
     response = await browser.get("/api/auth/google/callback", params=params)
 
     assert response.status_code == 400
-    assert len(google.requests) == 1
+    assert len(google.requests) == 2
 
 
 async def test_a_cancelled_sign_in_is_rejected(
@@ -247,3 +249,23 @@ async def test_losing_a_race_to_create_the_user_is_rejected(
     assert response.json() == {"detail": "Sign-in failed, try again"}
     assert len(await stored_users(db_session)) == 1
     assert await signed_in_user(browser) is None
+
+
+@pytest.mark.parametrize(
+    "path", ["/api/auth/google/start", "/api/auth/google/callback"]
+)
+async def test_google_routes_are_limited_per_ip(
+    browser: AsyncClient, google: FakeGoogle, path: str
+) -> None:
+    allowed = [await browser.get(path) for _ in range(10)]
+
+    refused = await browser.get(path)
+
+    assert 429 not in {response.status_code for response in allowed}
+    assert refused.status_code == 429
+    assert refused.json() == {"detail": "Too many requests, try again later"}
+    assert google.requests == []
+    assert 0 < await redis_client.ttl(f"rate:{path}:127.0.0.1") <= 60
+    transport = ASGITransport(app=app, client=("10.0.0.2", 50000))
+    async with AsyncClient(transport=transport, base_url="https://test") as other:
+        assert (await other.get(path)).status_code != 429

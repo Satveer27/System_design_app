@@ -42,7 +42,7 @@ class S3Settings(BaseSettings):
 
 
 class RedisSettings(BaseSettings):
-    """The Redis database that holds sessions."""
+    """The Redis database that holds sessions and rate limit counters."""
 
     model_config = SettingsConfigDict(env_file=ROOT_ENV_FILE, extra="ignore")
 
@@ -60,3 +60,11 @@ class AuthSettings(BaseSettings):
     google_client_secret: SecretStr = Field(min_length=1)
     google_redirect_uri: str = Field(min_length=1)
     site_url: str = Field(min_length=1)
+
+
+class VisitorSettings(BaseSettings):
+    """The key that signs visitor cookies."""
+
+    model_config = SettingsConfigDict(env_file=ROOT_ENV_FILE, extra="ignore")
+
+    session_secret: SecretStr = Field(min_length=32)
