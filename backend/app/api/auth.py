@@ -13,13 +13,12 @@ from app.auth.dependencies import (
     set_session_cookie,
 )
 from app.auth.google import GoogleClient
-from app.auth.sessions import SessionData
 from app.config import AuthSettings
 from app.db import get_db_session
-from app.models import User as UserModel
 from app.schemas.auth import SessionResponse, User
 from app.schemas.error import ErrorResponse
 from app.services.google_sign_in import finish_sign_in, start_sign_in
+from app.services.visitors import open_session
 
 router = APIRouter()
 
@@ -84,15 +83,12 @@ async def read_session(
     store: SessionStoreDependency,
     db: DbDependency,
 ) -> SessionResponse:
-    if session is None:
-        session = await store.create(SessionData())
-        set_session_cookie(response, session)
-    user = None
-    if session.data.user_id is not None:
-        user = await db.get(UserModel, session.data.user_id)
+    current, user = await open_session(db, store, session)
+    if current is not session:
+        set_session_cookie(response, current)
     return SessionResponse(
         user=User.model_validate(user) if user else None,
-        csrf_token=session.data.csrf_token,
+        csrf_token=current.data.csrf_token,
     )
 
 

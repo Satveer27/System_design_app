@@ -5,7 +5,8 @@ from redis.asyncio import Redis
 
 from app.auth.tokens import new_token
 
-SESSION_LIFETIME_SECONDS = 30 * 24 * 60 * 60
+ANONYMOUS_LIFETIME_SECONDS = 2 * 60 * 60
+SIGNED_IN_LIFETIME_SECONDS = 30 * 24 * 60 * 60
 
 
 class PendingSignIn(BaseModel):
@@ -19,6 +20,12 @@ class SessionData(BaseModel):
     user_id: int | None = None
     csrf_token: str = Field(default_factory=new_token)
     pending_sign_in: PendingSignIn | None = None
+
+    @property
+    def lifetime_seconds(self) -> int:
+        if self.user_id is None:
+            return ANONYMOUS_LIFETIME_SECONDS
+        return SIGNED_IN_LIFETIME_SECONDS
 
 
 @dataclass
@@ -42,7 +49,7 @@ class SessionStore:
         await self.redis.set(
             session_key(session.id),
             data.model_dump_json(),
-            ex=SESSION_LIFETIME_SECONDS,
+            ex=data.lifetime_seconds,
         )
         return session
 
@@ -57,7 +64,7 @@ class SessionStore:
         await self.redis.set(
             session_key(session.id),
             session.data.model_dump_json(),
-            ex=SESSION_LIFETIME_SECONDS,
+            ex=session.data.lifetime_seconds,
             xx=True,
         )
 
