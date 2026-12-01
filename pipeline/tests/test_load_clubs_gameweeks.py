@@ -1,0 +1,182 @@
+import json
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import pytest
+from app.fpl.errors import FplShapeError
+from app.models import Club, Gameweek
+from botocore.client import BaseClient
+from conftest import BUCKET
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from tasks import raw_store
+from tasks.load_clubs_gameweeks import load_clubs_gameweeks
+from tasks.raw_store import RawStore, RawStoreError
+
+FIXTURE = Path(__file__).parents[2] / "backend/tests/fixtures/bootstrap_static.json"
+FETCHED_AT = datetime(2026, 11, 30, 12, 0, tzinfo=UTC)
+LATER = FETCHED_AT + timedelta(days=1)
+
+Row = dict[str, Any]
+
+
+def player_list() -> dict[str, Any]:
+    response: dict[str, Any] = json.loads(FIXTURE.read_bytes())
+    return response
+
+
+def save_player_list(
+    store: RawStore,
+    monkeypatch: pytest.MonkeyPatch,
+    body: bytes,
+    fetched_at: datetime = FETCHED_AT,
+) -> None:
+    monkeypatch.setattr(raw_store, "utc_now", lambda: fetched_at)
+    store.save("bootstrap-static", body)
+
+
+async def stored_rows(session: AsyncSession, model: type[Club | Gameweek]) -> list[Row]:
+    result = await session.execute(select(*model.__table__.columns).order_by(model.id))
+    return [dict(row) for row in result.mappings()]
+
+
+def expected_clubs(response: dict[str, Any], fetched_at: datetime) -> list[Row]:
+    return [
+        {
+            "id": team["id"],
+            "name": team["name"],
+            "short_name": team["short_name"],
+            "fetched_at": fetched_at,
+        }
+        for team in response["teams"]
+    ]
+
+
+def expected_gameweeks(response: dict[str, Any], fetched_at: datetime) -> list[Row]:
+    return [
+        {
+            "id": event["id"],
+            "deadline_time": datetime.fromisoformat(event["deadline_time"]),
+            "is_current": event["is_current"],
+            "is_next": event["is_next"],
+            "finished": event["finished"],
+            "data_checked": event["data_checked"],
+            "fetched_at": fetched_at,
+        }
+        for event in response["events"]
+    ]
+
+
+async def assert_stored(
+    session: AsyncSession, response: dict[str, Any], fetched_at: datetime
+) -> None:
+    assert await stored_rows(session, Club) == expected_clubs(response, fetched_at)
+    assert await stored_rows(session, Gameweek) == expected_gameweeks(
+        response, fetched_at
+    )
+
+
+async def test_clubs_and_gameweeks_are_loaded_from_the_saved_player_list(
+    db_session: AsyncSession, store: RawStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    save_player_list(store, monkeypatch, FIXTURE.read_bytes())
+
+    await load_clubs_gameweeks(db_session, store)
+
+    await assert_stored(db_session, player_list(), FETCHED_AT)
+    assert len(await stored_rows(db_session, Club)) == 20
+    assert len(await stored_rows(db_session, Gameweek)) == 38
+
+
+async def test_loading_twice_gives_the_same_rows(
+    db_session: AsyncSession, store: RawStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    save_player_list(store, monkeypatch, FIXTURE.read_bytes())
+
+    await load_clubs_gameweeks(db_session, store)
+    await load_clubs_gameweeks(db_session, store)
+
+    await assert_stored(db_session, player_list(), FETCHED_AT)
+
+
+async def test_changed_deadlines_and_status_flags_are_updated(
+    db_session: AsyncSession, store: RawStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    save_player_list(store, monkeypatch, FIXTURE.read_bytes())
+    await load_clubs_gameweeks(db_session, store)
+    changed = player_list()
+    gameweek = changed["events"][-1]
+    gameweek["deadline_time"] = "2027-06-01T10:00:00Z"
+    for flag in ("is_current", "is_next", "finished", "data_checked"):
+        gameweek[flag] = not gameweek[flag]
+    changed["teams"][0]["name"] = "Renamed"
+    changed["teams"][0]["short_name"] = "REN"
+    save_player_list(store, monkeypatch, json.dumps(changed).encode(), LATER)
+
+    await load_clubs_gameweeks(db_session, store)
+
+    await assert_stored(db_session, changed, LATER)
+
+
+async def test_an_older_player_list_changes_nothing(
+    db_session: AsyncSession,
+    store: RawStore,
+    s3: BaseClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    save_player_list(store, monkeypatch, FIXTURE.read_bytes(), LATER)
+    await load_clubs_gameweeks(db_session, store)
+    for item in s3.list_objects_v2(Bucket=BUCKET)["Contents"]:
+        s3.delete_object(Bucket=BUCKET, Key=item["Key"])
+    older = player_list()
+    older["teams"][0]["name"] = "Old name"
+    older["events"][0]["finished"] = not older["events"][0]["finished"]
+    save_player_list(store, monkeypatch, json.dumps(older).encode(), FETCHED_AT)
+
+    await load_clubs_gameweeks(db_session, store)
+
+    await assert_stored(db_session, player_list(), LATER)
+
+
+async def test_a_missing_player_list_is_an_error(
+    db_session: AsyncSession, store: RawStore
+) -> None:
+    with pytest.raises(RawStoreError, match="No raw response"):
+        await load_clubs_gameweeks(db_session, store)
+
+
+@pytest.mark.parametrize("section", ["teams", "events"])
+async def test_a_player_list_of_the_wrong_shape_saves_nothing(
+    db_session: AsyncSession,
+    store: RawStore,
+    monkeypatch: pytest.MonkeyPatch,
+    section: str,
+) -> None:
+    broken = player_list()
+    del broken[section][-1]["id"]
+    save_player_list(store, monkeypatch, json.dumps(broken).encode())
+
+    with pytest.raises(FplShapeError):
+        await load_clubs_gameweeks(db_session, store)
+
+    assert await stored_rows(db_session, Club) == []
+    assert await stored_rows(db_session, Gameweek) == []
+
+
+@pytest.mark.parametrize("section", ["teams", "events"])
+async def test_a_player_list_with_an_empty_section_saves_nothing(
+    db_session: AsyncSession,
+    store: RawStore,
+    monkeypatch: pytest.MonkeyPatch,
+    section: str,
+) -> None:
+    empty = player_list() | {section: []}
+    save_player_list(store, monkeypatch, json.dumps(empty).encode())
+
+    with pytest.raises(FplShapeError, match="no clubs or no gameweeks"):
+        await load_clubs_gameweeks(db_session, store)
+
+    assert await stored_rows(db_session, Club) == []
+    assert await stored_rows(db_session, Gameweek) == []

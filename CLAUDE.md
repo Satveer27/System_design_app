@@ -47,7 +47,7 @@ Load it into the shell before running a server: `set -a; source .env; set +a`
 | Job | Checks |
 |---|---|
 | `backend` | `ruff check`, `ruff format --check`, `mypy`, `bandit -r app`, `pytest` (with PostgreSQL and Redis) |
-| `pipeline` | `ruff check`, `ruff format --check`, `mypy`, `bandit -r dags tasks`, `pytest` |
+| `pipeline` | `ruff check`, `ruff format --check`, `mypy`, `bandit -r dags tasks`, `pytest` (with PostgreSQL) |
 | `frontend` | lint, `tsc --noEmit`, production build |
 | `semgrep` | Semgrep `p/default` on the whole repository; any finding fails |
 | `gitleaks` | secret scan of the Git history |

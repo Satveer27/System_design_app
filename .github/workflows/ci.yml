@@ -61,6 +61,25 @@ jobs:
 
   pipeline:
     runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: fpl
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U fpl -d postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_NAME: fpl_ci
+      DB_USER: fpl
+      DB_PASSWORD: ci-only
     defaults:
       run:
         working-directory: pipeline
@@ -74,6 +93,11 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy .
       - run: uv run bandit -r dags tasks
+      - run: |
+          uv sync --locked
+          uv run python -m scripts.create_db
+          uv run alembic upgrade head
+        working-directory: backend
       - run: uv run pytest
 
   frontend:

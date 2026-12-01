@@ -1,50 +1,19 @@
-from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 
-import boto3
 import pytest
 from app.config import S3Settings
 from botocore.client import BaseClient
 from botocore.exceptions import EndpointConnectionError
-from moto import mock_aws
+from conftest import BUCKET, REGION, SETTING_VALUES
 from pydantic import ValidationError
 
 from tasks import raw_store
-from tasks.raw_store import RawStore, RawStoreError
+from tasks.raw_store import RawResponse, RawStore, RawStoreError
 
-BUCKET = "test-raw-bucket"
-REGION = "eu-west-2"
 FIXTURE = Path(__file__).parents[2] / "backend/tests/fixtures/bootstrap_static.json"
-SETTING_VALUES = {
-    "S3_BUCKET": BUCKET,
-    "AWS_REGION": REGION,
-    "AWS_ACCESS_KEY_ID": "test-key-id",
-    "AWS_SECRET_ACCESS_KEY": "test-secret",
-}
 
-
-@pytest.fixture(autouse=True)
-def settings_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    for name, value in SETTING_VALUES.items():
-        monkeypatch.setenv(name, value)
-
-
-@pytest.fixture
-def s3() -> Iterator[BaseClient]:
-    """A faked S3 holding an empty bucket."""
-    with mock_aws():
-        client = boto3.client("s3", region_name=REGION)
-        client.create_bucket(
-            Bucket=BUCKET,
-            CreateBucketConfiguration={"LocationConstraint": REGION},
-        )
-        yield client
-
-
-@pytest.fixture
-def store(s3: BaseClient) -> RawStore:
-    return RawStore(S3Settings())
+pytestmark = pytest.mark.usefixtures("settings_environment")
 
 
 def set_time(monkeypatch: pytest.MonkeyPatch, moment: datetime) -> None:
@@ -87,7 +56,7 @@ def test_bytes_are_saved_unchanged(store: RawStore, s3: BaseClient) -> None:
     key = store.save("bootstrap-static", body)
 
     assert s3.get_object(Bucket=BUCKET, Key=key)["Body"].read() == body
-    assert store.read_latest("bootstrap-static") == body
+    assert store.read_latest("bootstrap-static").body == body
 
 
 def test_latest_response_is_read(
@@ -97,21 +66,21 @@ def test_latest_response_is_read(
         set_time(monkeypatch, datetime(2026, 11, day, tzinfo=UTC))
         store.save("fixtures", body)
 
-    assert store.read_latest("fixtures") == b"third"
+    assert store.read_latest("fixtures").body == b"third"
 
 
 def test_other_endpoints_are_not_read(store: RawStore) -> None:
     store.save("fixtures", b"fixtures")
     store.save("fixtures-extra", b"other")
 
-    assert store.read_latest("fixtures") == b"fixtures"
+    assert store.read_latest("fixtures").body == b"fixtures"
 
 
 def test_latest_response_is_per_gameweek(store: RawStore) -> None:
     store.save("event-live", b"gameweek 1", gameweek=1)
     store.save("event-live", b"gameweek 10", gameweek=10)
 
-    assert store.read_latest("event-live", gameweek=1) == b"gameweek 1"
+    assert store.read_latest("event-live", gameweek=1).body == b"gameweek 1"
     with pytest.raises(RawStoreError, match="No raw response"):
         store.read_latest("event-live")
 
@@ -120,10 +89,34 @@ def test_latest_is_found_beyond_one_page_of_keys(
     store: RawStore, s3: BaseClient
 ) -> None:
     for number in range(1000):
-        s3.put_object(Bucket=BUCKET, Key=f"fixtures/{number:04}.json", Body=b"old")
-    s3.put_object(Bucket=BUCKET, Key="fixtures/9999.json", Body=b"newest")
+        key = f"fixtures/20261101T000000{number:06}Z.json"
+        s3.put_object(Bucket=BUCKET, Key=key, Body=b"old")
+    s3.put_object(
+        Bucket=BUCKET, Key="fixtures/20261102T000000000000Z.json", Body=b"newest"
+    )
 
-    assert store.read_latest("fixtures") == b"newest"
+    assert store.read_latest("fixtures").body == b"newest"
+
+
+@pytest.mark.parametrize("gameweek", [None, 7])
+def test_latest_response_has_its_fetch_time(
+    store: RawStore, monkeypatch: pytest.MonkeyPatch, gameweek: int | None
+) -> None:
+    moment = datetime(2026, 11, 30, 9, 5, 7, 42, tzinfo=UTC)
+    set_time(monkeypatch, moment)
+    store.save("event-live", b"{}", gameweek=gameweek)
+    set_time(monkeypatch, datetime(2026, 12, 1, tzinfo=UTC))
+
+    response = store.read_latest("event-live", gameweek=gameweek)
+
+    assert response == RawResponse(body=b"{}", fetched_at=moment)
+
+
+def test_key_without_a_timestamp_is_an_error(store: RawStore, s3: BaseClient) -> None:
+    s3.put_object(Bucket=BUCKET, Key="fixtures/notes.json", Body=b"{}")
+
+    with pytest.raises(RawStoreError, match="fixtures/notes.json"):
+        store.read_latest("fixtures")
 
 
 def test_reading_with_nothing_saved_is_an_error(store: RawStore) -> None:
@@ -147,7 +140,7 @@ def test_invalid_gameweek_is_rejected(store: RawStore, gameweek: int) -> None:
 def test_first_and_last_gameweeks_are_accepted(store: RawStore, gameweek: int) -> None:
     store.save("event-live", b"{}", gameweek=gameweek)
 
-    assert store.read_latest("event-live", gameweek=gameweek) == b"{}"
+    assert store.read_latest("event-live", gameweek=gameweek).body == b"{}"
 
 
 def test_failed_save_raises_a_clear_error(
