@@ -237,11 +237,6 @@ async def test_saves_a_player_missing_from_the_stored_players(
 ) -> None:
     gameweek = await next_gameweek(db_session)
     new_player = json.loads(FIXTURE.read_bytes())["elements"][0]["id"]
-    await db_session.execute(
-        delete(ExpectedPointsSnapshot).where(
-            ExpectedPointsSnapshot.player_id == new_player
-        )
-    )
     await db_session.execute(delete(Player).where(Player.id == new_player))
 
     await run_pre_deadline(db_session, store, gameweek.deadline_time - ONE_HOUR)
