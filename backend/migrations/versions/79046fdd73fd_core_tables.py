@@ -16,8 +16,6 @@ down_revision: str | Sequence[str] | None = "600e9aa902e8"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-LOADED_TABLES = ("clubs", "gameweeks", "players", "fixtures")
-
 
 def upgrade() -> None:
     op.create_table(
@@ -135,14 +133,34 @@ def create_older_data_triggers() -> None:
         AS $$ BEGIN RETURN NULL; END $$
         """
     )
-    for table in LOADED_TABLES:
-        op.execute(
-            f"""
-            CREATE TRIGGER skip_older_data BEFORE UPDATE ON {table}
-            FOR EACH ROW WHEN (NEW.fetched_at < OLD.fetched_at)
-            EXECUTE FUNCTION skip_older_data()
-            """
-        )
+    op.execute(
+        """
+        CREATE TRIGGER skip_older_data BEFORE UPDATE ON clubs
+        FOR EACH ROW WHEN (NEW.fetched_at < OLD.fetched_at)
+        EXECUTE FUNCTION skip_older_data()
+        """
+    )
+    op.execute(
+        """
+        CREATE TRIGGER skip_older_data BEFORE UPDATE ON gameweeks
+        FOR EACH ROW WHEN (NEW.fetched_at < OLD.fetched_at)
+        EXECUTE FUNCTION skip_older_data()
+        """
+    )
+    op.execute(
+        """
+        CREATE TRIGGER skip_older_data BEFORE UPDATE ON players
+        FOR EACH ROW WHEN (NEW.fetched_at < OLD.fetched_at)
+        EXECUTE FUNCTION skip_older_data()
+        """
+    )
+    op.execute(
+        """
+        CREATE TRIGGER skip_older_data BEFORE UPDATE ON fixtures
+        FOR EACH ROW WHEN (NEW.fetched_at < OLD.fetched_at)
+        EXECUTE FUNCTION skip_older_data()
+        """
+    )
 
 
 def downgrade() -> None:
