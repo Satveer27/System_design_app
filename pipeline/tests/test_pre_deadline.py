@@ -49,7 +49,7 @@ def fetches(monkeypatch: pytest.MonkeyPatch) -> list[bytes]:
     return calls
 
 
-async def next_gameweek(session: AsyncSession) -> Row[tuple[int, datetime]]:
+async def next_gameweek(session: AsyncSession) -> Row[int, datetime]:
     result = await session.execute(
         select(Gameweek.id, Gameweek.deadline_time).where(Gameweek.is_next)
     )
