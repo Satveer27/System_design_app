@@ -5,14 +5,21 @@ from datetime import datetime, timedelta
 
 from app.config import S3Settings
 from app.db import engine
+from app.fpl.bootstrap import Bootstrap
 from app.fpl.client import fetch_bootstrap
-from app.models import ExpectedPointsSnapshot, Gameweek
+from app.fpl.errors import FplError
+from app.models import Club, ExpectedPointsSnapshot, Gameweek, Player
 from sqlalchemy import exists, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tasks.alerts import send_alert
-from tasks.load_clubs_gameweeks import BOOTSTRAP_ENDPOINT, check_player_list
+from tasks.load_clubs_gameweeks import (
+    BOOTSTRAP_ENDPOINT,
+    check_player_list,
+    upsert,
+)
+from tasks.load_players import player_row
 from tasks.raw_store import RawStore, utc_now
 
 SNAPSHOT_LEAD = timedelta(hours=1)
@@ -50,10 +57,15 @@ async def has_snapshot(session: AsyncSession, gameweek_id: int) -> bool:
 async def save_snapshot(
     session: AsyncSession, store: RawStore, gameweek_id: int, now: datetime
 ) -> None:
-    """Saves a fresh player list, stores each player's expected points, then commits."""
+    """Saves a fresh player list, loads its clubs and players, stores each player's
+    expected points, then commits."""
     body = fetch_bootstrap()
     store.save(BOOTSTRAP_ENDPOINT, body, gameweek_id)
-    players = check_player_list(body).players
+    bootstrap = check_player_list(body)
+    check_next_gameweek(bootstrap, gameweek_id)
+    players = bootstrap.players
+    await upsert(session, Club, [club.model_dump() for club in bootstrap.clubs], now)
+    await upsert(session, Player, [player_row(player) for player in players], now)
     rows = [
         {
             "player_id": player.id,
@@ -67,6 +79,14 @@ async def save_snapshot(
         insert(ExpectedPointsSnapshot).values(rows).on_conflict_do_nothing()
     )
     await session.commit()
+
+
+def check_next_gameweek(bootstrap: Bootstrap, gameweek_id: int) -> None:
+    next_ids = [gameweek.id for gameweek in bootstrap.gameweeks if gameweek.is_next]
+    if next_ids != [gameweek_id]:
+        raise FplError(
+            f"FPL expected points are for gameweek {next_ids}, not {gameweek_id}"
+        )
 
 
 async def alert_missed_snapshots(session: AsyncSession, now: datetime) -> None:

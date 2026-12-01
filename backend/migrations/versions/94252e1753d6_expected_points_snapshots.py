@@ -32,7 +32,7 @@ def upgrade() -> None:
             ["player_id"],
             ["players.id"],
         ),
-        sa.PrimaryKeyConstraint("player_id", "gameweek_id"),
+        sa.PrimaryKeyConstraint("gameweek_id", "player_id"),
     )
 
 

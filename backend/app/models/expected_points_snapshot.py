@@ -12,9 +12,9 @@ class ExpectedPointsSnapshot(Base):
 
     __tablename__ = "expected_points_snapshots"
 
-    player_id: Mapped[int] = mapped_column(ForeignKey("players.id"), primary_key=True)
     gameweek_id: Mapped[int] = mapped_column(
         ForeignKey("gameweeks.id"), primary_key=True
     )
+    player_id: Mapped[int] = mapped_column(ForeignKey("players.id"), primary_key=True)
     expected_points: Mapped[Decimal | None] = mapped_column(Numeric(4, 1))
     saved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

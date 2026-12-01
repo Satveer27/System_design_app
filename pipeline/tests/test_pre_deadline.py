@@ -3,12 +3,12 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 
 import pytest
-from app.fpl.errors import FplShapeError
-from app.models import ExpectedPointsSnapshot, Gameweek
+from app.fpl.errors import FplError, FplShapeError
+from app.models import ExpectedPointsSnapshot, Gameweek, Player
 from botocore.client import BaseClient
 from conftest import BUCKET
 from saved_player_list import FIXTURE, save_player_list
-from sqlalchemy import Row, func, select
+from sqlalchemy import Row, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tasks import pre_deadline
@@ -104,7 +104,7 @@ async def test_stores_a_missing_expected_points_as_null(
     await run_pre_deadline(db_session, store, gameweek.deadline_time - ONE_HOUR)
 
     row = await db_session.get(
-        ExpectedPointsSnapshot, (response["elements"][0]["id"], gameweek.id)
+        ExpectedPointsSnapshot, (gameweek.id, response["elements"][0]["id"])
     )
     assert row is not None
     assert row.expected_points is None
@@ -228,3 +228,43 @@ async def test_alerts_once_for_a_missed_deadline(
     )
 
     assert len(alerts) == 1
+
+
+async def test_saves_a_player_missing_from_the_stored_players(
+    db_session: AsyncSession,
+    store: RawStore,
+    fetches: list[bytes],
+) -> None:
+    gameweek = await next_gameweek(db_session)
+    new_player = json.loads(FIXTURE.read_bytes())["elements"][0]["id"]
+    await db_session.execute(
+        delete(ExpectedPointsSnapshot).where(
+            ExpectedPointsSnapshot.player_id == new_player
+        )
+    )
+    await db_session.execute(delete(Player).where(Player.id == new_player))
+
+    await run_pre_deadline(db_session, store, gameweek.deadline_time - ONE_HOUR)
+
+    row = await db_session.get(ExpectedPointsSnapshot, (gameweek.id, new_player))
+    assert row is not None
+    assert await db_session.get(Player, new_player) is not None
+
+
+async def test_fails_when_the_response_is_for_another_gameweek(
+    db_session: AsyncSession,
+    store: RawStore,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    response = json.loads(FIXTURE.read_bytes())
+    for event in response["events"]:
+        event["is_next"] = False
+    monkeypatch.setattr(
+        pre_deadline, "fetch_bootstrap", lambda: json.dumps(response).encode()
+    )
+    gameweek = await next_gameweek(db_session)
+
+    with pytest.raises(FplError):
+        await run_pre_deadline(db_session, store, gameweek.deadline_time - ONE_HOUR)
+
+    assert await snapshots(db_session) == []
