@@ -13,14 +13,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from tasks.raw_store import RawStore
 
 BOOTSTRAP_ENDPOINT = "bootstrap-static"
+CLUB_COUNT = 20
 
 
 async def load_clubs_gameweeks(session: AsyncSession, store: RawStore) -> None:
     """Inserts or updates every club and gameweek, then commits."""
     response = store.read_latest(BOOTSTRAP_ENDPOINT)
     bootstrap = parse_bootstrap(response.body)
-    if not bootstrap.clubs or not bootstrap.gameweeks:
-        raise FplShapeError("FPL player list has no clubs or no gameweeks")
+    if len(bootstrap.clubs) != CLUB_COUNT:
+        raise FplShapeError(
+            f"FPL player list has {len(bootstrap.clubs)} clubs, expected {CLUB_COUNT}"
+        )
+    if not bootstrap.gameweeks:
+        raise FplShapeError("FPL player list has no gameweeks")
     await upsert(session, Club, bootstrap.clubs, response.fetched_at)
     await upsert(session, Gameweek, bootstrap.gameweeks, response.fetched_at)
     await session.commit()

@@ -165,17 +165,32 @@ async def test_a_player_list_of_the_wrong_shape_saves_nothing(
     assert await stored_rows(db_session, Gameweek) == []
 
 
-@pytest.mark.parametrize("section", ["teams", "events"])
-async def test_a_player_list_with_an_empty_section_saves_nothing(
+@pytest.mark.parametrize("club_count", [0, 19, 21])
+async def test_a_player_list_without_20_clubs_saves_nothing(
     db_session: AsyncSession,
     store: RawStore,
     monkeypatch: pytest.MonkeyPatch,
-    section: str,
+    club_count: int,
 ) -> None:
-    empty = player_list() | {section: []}
+    response = player_list()
+    teams = response["teams"]
+    response["teams"] = [*teams, teams[0] | {"id": 21}][:club_count]
+    save_player_list(store, monkeypatch, json.dumps(response).encode())
+
+    with pytest.raises(FplShapeError, match=f"{club_count} clubs, expected 20"):
+        await load_clubs_gameweeks(db_session, store)
+
+    assert await stored_rows(db_session, Club) == []
+    assert await stored_rows(db_session, Gameweek) == []
+
+
+async def test_a_player_list_with_no_gameweeks_saves_nothing(
+    db_session: AsyncSession, store: RawStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    empty = player_list() | {"events": []}
     save_player_list(store, monkeypatch, json.dumps(empty).encode())
 
-    with pytest.raises(FplShapeError, match="no clubs or no gameweeks"):
+    with pytest.raises(FplShapeError, match="no gameweeks"):
         await load_clubs_gameweeks(db_session, store)
 
     assert await stored_rows(db_session, Club) == []
