@@ -1,0 +1,35 @@
+class AuthError(Exception):
+    """A request was refused."""
+
+
+class InvalidReturnToError(AuthError):
+    def __init__(self) -> None:
+        super().__init__("return_to must be a path on this site")
+
+
+class SignInError(AuthError):
+    """A failed Google sign-in. `code` tells the sign-in page what to show."""
+
+    code = "google_failed"
+
+
+class EmailInUseError(SignInError):
+    code = "email_in_use"
+
+    def __init__(self) -> None:
+        super().__init__("This email belongs to another account")
+
+
+class GoogleError(SignInError):
+    def __init__(self) -> None:
+        super().__init__("Google sign-in failed, try again")
+
+
+class CsrfError(AuthError):
+    def __init__(self) -> None:
+        super().__init__("Missing or invalid CSRF token")
+
+
+class RateLimitError(AuthError):
+    def __init__(self) -> None:
+        super().__init__("Too many requests, try again later")

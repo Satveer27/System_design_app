@@ -1,19 +1,32 @@
 import asyncio
+import os
 from collections.abc import AsyncIterator, Iterator
 from uuid import uuid4
 
+import httpx
 import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.dependencies import get_auth_settings, get_google_client
+from app.auth.google import GoogleClient
 from app.config import Settings
-from app.db import engine
+from app.db import engine, get_db_session
 from app.main import app
+from app.redis_client import redis_client
 from scripts.create_db import (
     create_database_if_missing,
     quote_name,
     server_connection,
 )
+from tests.fake_google import AUTH_SETTINGS, FakeGoogle
+
+os.environ.setdefault("SESSION_SECRET", "test-only-" * 4)
+
+
+async def delete_keys(pattern: str) -> None:
+    async for key in redis_client.scan_iter(pattern):
+        await redis_client.delete(key)
 
 
 async def drop_database(name: str) -> None:
@@ -36,10 +49,38 @@ async def db_session() -> AsyncIterator[AsyncSession]:
     async with engine.connect() as connection:
         transaction = await connection.begin()
         async with AsyncSession(
-            bind=connection, join_transaction_mode="create_savepoint"
+            bind=connection,
+            join_transaction_mode="create_savepoint",
+            expire_on_commit=False,
         ) as session:
             yield session
         await transaction.rollback()
+
+
+@pytest.fixture
+def google() -> FakeGoogle:
+    return FakeGoogle()
+
+
+@pytest.fixture
+async def browser(
+    google: FakeGoogle, db_session: AsyncSession
+) -> AsyncIterator[AsyncClient]:
+    """HTTPS client with a cookie jar, faked Google and a rolled-back database."""
+    app.dependency_overrides = {
+        get_db_session: lambda: db_session,
+        get_auth_settings: lambda: AUTH_SETTINGS,
+        get_google_client: lambda: GoogleClient(
+            AUTH_SETTINGS, transport=httpx.MockTransport(google.handle)
+        ),
+    }
+    await delete_keys("rate:*")
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="https://test") as client:
+        yield client
+    app.dependency_overrides = {}
+    await delete_keys("session:*")
+    await delete_keys("rate:*")
 
 
 @pytest.fixture

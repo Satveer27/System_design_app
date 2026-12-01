@@ -1,0 +1,129 @@
+import logging
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, Response, status
+from fastapi.responses import RedirectResponse
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.auth.dependencies import (
+    SESSION_COOKIE,
+    VISITOR_COOKIE,
+    CurrentSession,
+    CurrentVisitor,
+    SessionStoreDependency,
+    VisitorSignerDependency,
+    delete_cookie,
+    get_auth_settings,
+    get_google_client,
+    set_session_cookie,
+    set_visitor_cookie,
+)
+from app.auth.errors import SignInError
+from app.auth.google import GoogleClient
+from app.auth.rate_limit import limit_google_requests
+from app.config import AuthSettings
+from app.db import get_db_session
+from app.schemas.auth import SessionResponse, User
+from app.schemas.error import ErrorResponse
+from app.services.google_sign_in import finish_sign_in, start_sign_in
+from app.services.visitors import read_browser_state
+
+logger = logging.getLogger(__name__)
+router = APIRouter()
+
+GoogleDependency = Annotated[GoogleClient, Depends(get_google_client)]
+DbDependency = Annotated[AsyncSession, Depends(get_db_session)]
+SettingsDependency = Annotated[AuthSettings, Depends(get_auth_settings)]
+
+
+def error_responses(*status_codes: int) -> dict[int | str, dict[str, Any]]:
+    return {code: {"model": ErrorResponse} for code in status_codes}
+
+
+def redirect_to_site(settings: AuthSettings, path: str) -> RedirectResponse:
+    return RedirectResponse(
+        settings.site_url.rstrip("/") + path, status_code=status.HTTP_302_FOUND
+    )
+
+
+@router.get(
+    "/auth/google/start",
+    status_code=status.HTTP_302_FOUND,
+    response_class=RedirectResponse,
+    responses=error_responses(400, 429),
+    dependencies=[Depends(limit_google_requests)],
+)
+async def google_start(
+    visitor: CurrentVisitor,
+    signer: VisitorSignerDependency,
+    google: GoogleDependency,
+    return_to: str = "/",
+) -> RedirectResponse:
+    visitor, state = start_sign_in(visitor, return_to)
+    response = RedirectResponse(
+        google.authorization_url(state), status_code=status.HTTP_302_FOUND
+    )
+    set_visitor_cookie(response, signer, visitor)
+    return response
+
+
+@router.get(
+    "/auth/google/callback",
+    status_code=status.HTTP_302_FOUND,
+    response_class=RedirectResponse,
+    responses=error_responses(429),
+    dependencies=[Depends(limit_google_requests)],
+)
+async def google_callback(
+    visitor: CurrentVisitor,
+    session: CurrentSession,
+    store: SessionStoreDependency,
+    google: GoogleDependency,
+    db: DbDependency,
+    settings: SettingsDependency,
+    state: str = "",
+    code: str | None = None,
+) -> RedirectResponse:
+    try:
+        new_session, return_to = await finish_sign_in(
+            db, store, google, visitor, session, state, code
+        )
+    except SignInError as error:
+        cause = type(error.__cause__).__name__ if error.__cause__ else "no cause"
+        logger.warning("Google sign-in failed: %s (%s)", error, cause)
+        return redirect_to_site(settings, f"/sign-in?error={error.code}")
+    response = redirect_to_site(settings, return_to)
+    set_session_cookie(response, new_session)
+    delete_cookie(response, VISITOR_COOKIE)
+    return response
+
+
+@router.get("/session")
+async def read_session(
+    response: Response,
+    session: CurrentSession,
+    visitor: CurrentVisitor,
+    signer: VisitorSignerDependency,
+    db: DbDependency,
+) -> SessionResponse:
+    state = await read_browser_state(db, session, visitor)
+    if state.new_visitor:
+        set_visitor_cookie(response, signer, state.new_visitor)
+    return SessionResponse(
+        user=User.model_validate(state.user) if state.user else None,
+        csrf_token=state.csrf_token,
+    )
+
+
+@router.post(
+    "/auth/sign-out",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=error_responses(403),
+)
+async def sign_out(
+    response: Response, session: CurrentSession, store: SessionStoreDependency
+) -> None:
+    if session:
+        await store.delete(session.id)
+    delete_cookie(response, SESSION_COOKIE)
+    delete_cookie(response, VISITOR_COOKIE)

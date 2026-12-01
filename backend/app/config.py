@@ -39,3 +39,32 @@ class S3Settings(BaseSettings):
     aws_region: str = Field(min_length=1)
     aws_access_key_id: str = Field(min_length=1)
     aws_secret_access_key: SecretStr = Field(min_length=1)
+
+
+class RedisSettings(BaseSettings):
+    """The Redis database that holds sessions and rate limit counters."""
+
+    model_config = SettingsConfigDict(env_file=ROOT_ENV_FILE, extra="ignore")
+
+    redis_host: str
+    redis_port: int
+    redis_db: int
+
+
+class AuthSettings(BaseSettings):
+    """The Google OAuth client and the site users return to after signing in."""
+
+    model_config = SettingsConfigDict(env_file=ROOT_ENV_FILE, extra="ignore")
+
+    google_client_id: str = Field(min_length=1)
+    google_client_secret: SecretStr = Field(min_length=1)
+    google_redirect_uri: str = Field(min_length=1)
+    site_url: str = Field(min_length=1)
+
+
+class VisitorSettings(BaseSettings):
+    """The key that signs visitor cookies."""
+
+    model_config = SettingsConfigDict(env_file=ROOT_ENV_FILE, extra="ignore")
+
+    session_secret: SecretStr = Field(min_length=32)

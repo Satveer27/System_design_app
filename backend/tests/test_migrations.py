@@ -89,3 +89,17 @@ def test_core_tables_are_created_with_indexes_and_removed(
     command.downgrade(config, "base")
     assert asyncio.run(current_indexes()).keys() == {"alembic_version"}
     assert asyncio.run(function_names()) == []
+
+
+def test_users_table_is_created_and_removed(
+    existing_temporary_database: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DB_NAME", existing_temporary_database)
+    config = Config("alembic.ini")
+
+    command.upgrade(config, "head")
+    assert "users" in asyncio.run(current_indexes())
+    command.check(config)
+
+    command.downgrade(config, "79046fdd73fd")
+    assert "users" not in asyncio.run(current_indexes())
