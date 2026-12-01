@@ -153,6 +153,8 @@ def test_every_broken_field_is_named(response: dict[str, Any]) -> None:
     [
         ("elements", "now_cost", "expensive"),
         ("elements", "element_type", 5),
+        ("elements", "status", "x"),
+        ("elements", "status", ""),
         ("elements", "web_name", None),
         ("events", "deadline_time", "2026-08-21T17:30:00"),
     ],

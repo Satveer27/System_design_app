@@ -240,6 +240,22 @@ async def test_a_player_list_of_the_wrong_shape_changes_nothing(
     )
 
 
+async def test_a_player_list_with_an_unknown_status_changes_nothing(
+    db_session: AsyncSession, store: RawStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await load_players(db_session, store)
+    broken = player_list()
+    broken["elements"][-1]["status"] = "x"
+    save_changed_player_list(store, monkeypatch, broken)
+
+    with pytest.raises(FplShapeError, match="elements.status"):
+        await load_players(db_session, store)
+
+    assert await stored_players(db_session) == expected_players(
+        player_list(), FETCHED_AT
+    )
+
+
 async def test_a_player_list_with_no_players_changes_nothing(
     db_session: AsyncSession, store: RawStore, monkeypatch: pytest.MonkeyPatch
 ) -> None:

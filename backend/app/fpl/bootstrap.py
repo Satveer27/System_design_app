@@ -1,6 +1,7 @@
 """Typed models of FPL's `bootstrap-static` response."""
 
 from enum import IntEnum
+from typing import Literal
 
 from pydantic import AwareDatetime, BaseModel, Field, ValidationError
 
@@ -37,7 +38,7 @@ class Player(BaseModel):
     club_id: int = Field(validation_alias="team")
     position: Position = Field(validation_alias="element_type")
     now_cost: int  # tenths of £1m
-    status: str
+    status: Literal["a", "d", "i", "s", "u", "n"]
     news: str
     chance_of_playing_next_round: int | None
     selected_by_percent: float
