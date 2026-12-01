@@ -5,9 +5,10 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
 from app.fpl.bootstrap import Position
+from app.models.fetched import FetchedFromFpl
 
 
-class Player(Base):
+class Player(FetchedFromFpl, Base):
     __tablename__ = "players"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)

@@ -27,6 +27,20 @@ async def current_indexes() -> dict[str, set[tuple[str | None, ...]]]:
     return indexes
 
 
+async def function_names() -> list[str]:
+    engine = create_async_engine(Settings().database_url)
+    async with engine.connect() as connection:
+        result = await connection.execute(
+            text(
+                "SELECT proname FROM pg_proc "
+                "WHERE pronamespace = 'public'::regnamespace"
+            )
+        )
+        names = list(result.scalars())
+    await engine.dispose()
+    return names
+
+
 async def applied_revisions() -> list[str]:
     engine = create_async_engine(Settings().database_url)
     async with engine.connect() as connection:
@@ -74,3 +88,4 @@ def test_core_tables_are_created_with_indexes_and_removed(
 
     command.downgrade(config, "base")
     assert asyncio.run(current_indexes()).keys() == {"alembic_version"}
+    assert asyncio.run(function_names()) == []

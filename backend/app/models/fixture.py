@@ -4,9 +4,10 @@ from sqlalchemy import DateTime, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
+from app.models.fetched import FetchedFromFpl
 
 
-class Fixture(Base):
+class Fixture(FetchedFromFpl, Base):
     __tablename__ = "fixtures"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)

@@ -16,6 +16,8 @@ down_revision: str | Sequence[str] | None = "600e9aa902e8"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
+LOADED_TABLES = ("clubs", "gameweeks", "players", "fixtures")
+
 
 def upgrade() -> None:
     op.create_table(
@@ -23,6 +25,7 @@ def upgrade() -> None:
         sa.Column("id", sa.Integer(), autoincrement=False, nullable=False),
         sa.Column("name", sa.String(), nullable=False),
         sa.Column("short_name", sa.String(), nullable=False),
+        sa.Column("fetched_at", sa.DateTime(timezone=True), nullable=False),
         sa.PrimaryKeyConstraint("id"),
     )
     op.create_table(
@@ -33,6 +36,7 @@ def upgrade() -> None:
         sa.Column("is_next", sa.Boolean(), nullable=False),
         sa.Column("finished", sa.Boolean(), nullable=False),
         sa.Column("data_checked", sa.Boolean(), nullable=False),
+        sa.Column("fetched_at", sa.DateTime(timezone=True), nullable=False),
         sa.PrimaryKeyConstraint("id"),
     )
     op.create_table(
@@ -48,6 +52,7 @@ def upgrade() -> None:
         sa.Column("finished", sa.Boolean(), nullable=False),
         sa.Column("home_difficulty", sa.Integer(), nullable=False),
         sa.Column("away_difficulty", sa.Integer(), nullable=False),
+        sa.Column("fetched_at", sa.DateTime(timezone=True), nullable=False),
         sa.ForeignKeyConstraint(
             ["away_club_id"],
             ["clubs.id"],
@@ -110,6 +115,7 @@ def upgrade() -> None:
         sa.Column(
             "fpl_expected_points_next", sa.Numeric(precision=4, scale=1), nullable=True
         ),
+        sa.Column("fetched_at", sa.DateTime(timezone=True), nullable=False),
         sa.ForeignKeyConstraint(
             ["club_id"],
             ["clubs.id"],
@@ -118,6 +124,25 @@ def upgrade() -> None:
     )
     op.create_index(op.f("ix_players_club_id"), "players", ["club_id"], unique=False)
     op.create_index(op.f("ix_players_position"), "players", ["position"], unique=False)
+    create_older_data_triggers()
+
+
+def create_older_data_triggers() -> None:
+    """Updates with an earlier `fetched_at` than the stored row change nothing."""
+    op.execute(
+        """
+        CREATE FUNCTION skip_older_data() RETURNS trigger LANGUAGE plpgsql
+        AS $$ BEGIN RETURN NULL; END $$
+        """
+    )
+    for table in LOADED_TABLES:
+        op.execute(
+            f"""
+            CREATE TRIGGER skip_older_data BEFORE UPDATE ON {table}
+            FOR EACH ROW WHEN (NEW.fetched_at < OLD.fetched_at)
+            EXECUTE FUNCTION skip_older_data()
+            """
+        )
 
 
 def downgrade() -> None:
@@ -130,3 +155,4 @@ def downgrade() -> None:
     op.drop_table("fixtures")
     op.drop_table("gameweeks")
     op.drop_table("clubs")
+    op.execute("DROP FUNCTION skip_older_data()")

@@ -1,9 +1,10 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
-from sqlalchemy import inspect, select
+from sqlalchemy import inspect, select, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,14 +15,15 @@ from app.models import Club, Fixture, Gameweek, Player
 BOOTSTRAP = parse_bootstrap(
     (Path(__file__).parent / "fixtures" / "bootstrap_static.json").read_bytes()
 )
+FETCHED_AT = datetime(2026, 11, 30, 12, 0, tzinfo=UTC)
 
 
 def make_club(index: int) -> Club:
-    return Club(**BOOTSTRAP.clubs[index].model_dump())
+    return Club(**BOOTSTRAP.clubs[index].model_dump(), fetched_at=FETCHED_AT)
 
 
 def make_gameweek() -> Gameweek:
-    return Gameweek(**BOOTSTRAP.gameweeks[0].model_dump())
+    return Gameweek(**BOOTSTRAP.gameweeks[0].model_dump(), fetched_at=FETCHED_AT)
 
 
 def make_player(club_id: int) -> Player:
@@ -51,6 +53,7 @@ def make_player(club_id: int) -> Player:
         expected_goals=Decimal(str(source.expected_goals)),
         expected_assists=Decimal(str(source.expected_assists)),
         fpl_expected_points_next=Decimal(str(source.ep_next)),
+        fetched_at=FETCHED_AT,
     )
 
 
@@ -67,6 +70,7 @@ def make_fixture(home_club_id: int, away_club_id: int) -> Fixture:
         finished=True,
         home_difficulty=2,
         away_difficulty=5,
+        fetched_at=FETCHED_AT,
     )
 
 
@@ -178,3 +182,57 @@ async def test_fixture_with_an_unknown_reference_is_rejected(
 
     with pytest.raises(IntegrityError):
         await save(db_session, home, away, make_gameweek(), fixture)
+
+
+@pytest.mark.parametrize(
+    ("age", "is_applied"),
+    [
+        (timedelta(microseconds=-1), False),
+        (timedelta(0), True),
+        (timedelta(microseconds=1), True),
+    ],
+    ids=["older", "same", "newer"],
+)
+@pytest.mark.parametrize("model", [Club, Gameweek, Player, Fixture])
+async def test_a_row_is_never_updated_with_older_data(
+    db_session: AsyncSession,
+    model: type[Club | Gameweek | Player | Fixture],
+    age: timedelta,
+    is_applied: bool,
+) -> None:
+    home, away = make_club(0), make_club(1)
+    rows = [home, away, make_gameweek(), make_player(home.id)]
+    rows.append(make_fixture(home.id, away.id))
+    row_id = next(row.id for row in rows if isinstance(row, model))
+    await save(db_session, *rows)
+
+    await db_session.execute(
+        update(model).where(model.id == row_id).values(fetched_at=FETCHED_AT + age)
+    )
+
+    stored = await db_session.scalar(select(model.fetched_at).where(model.id == row_id))
+    assert stored == (FETCHED_AT + age if is_applied else FETCHED_AT)
+
+
+async def test_upsert_of_an_older_file_changes_nothing(
+    db_session: AsyncSession,
+) -> None:
+    club = make_club(0)
+    club_id, name = club.id, club.name
+    await save(db_session, club)
+    older = {"name": "Old name", "fetched_at": FETCHED_AT - timedelta(days=1)}
+    statement = insert(Club).values(id=club_id, short_name="OLD", **older)
+
+    await db_session.execute(
+        statement.on_conflict_do_update(index_elements=[Club.id], set_=older)
+    )
+
+    stored = await db_session.scalar(select(Club.name).where(Club.id == club_id))
+    assert stored == name
+
+
+async def test_a_row_without_fetched_at_is_rejected(db_session: AsyncSession) -> None:
+    club = Club(**BOOTSTRAP.clubs[0].model_dump())
+
+    with pytest.raises(IntegrityError):
+        await save(db_session, club)
