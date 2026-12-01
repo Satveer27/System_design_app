@@ -21,7 +21,7 @@ class VisitorData(BaseModel):
 class VisitorSigner:
     """Turns visitor data into a signed, timestamped cookie value and back.
 
-    The value is readable by the browser that holds it, and cannot be altered.
+    The value is signed, not encrypted: the browser that holds it can decode it.
     """
 
     def __init__(self, secret: str) -> None:

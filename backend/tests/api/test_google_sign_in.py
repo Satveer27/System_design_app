@@ -1,7 +1,7 @@
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
-from httpx import ASGITransport, AsyncClient
+from httpx import ASGITransport, AsyncClient, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -9,6 +9,11 @@ from app.main import app
 from app.models import User
 from app.redis_client import redis_client
 from tests.fake_google import SITE_URL, FakeGoogle, sign_in, start_sign_in
+
+
+def assert_sign_in_failed(response: Response, error: str = "google_failed") -> None:
+    assert response.status_code == 302
+    assert response.headers["location"] == f"{SITE_URL}/sign-in?error={error}"
 
 
 async def stored_users(db_session: AsyncSession) -> list[User]:
@@ -133,8 +138,7 @@ async def test_a_bad_state_value_is_rejected(
 
     response = await browser.get("/api/auth/google/callback", params=params)
 
-    assert response.status_code == 400
-    assert response.json() == {"detail": "Sign-in expired or invalid, try again"}
+    assert_sign_in_failed(response)
     assert google.requests == []
     assert await stored_users(db_session) == []
     assert await signed_in_user(browser) is None
@@ -150,7 +154,7 @@ async def test_a_state_from_another_browser_is_rejected(
         "/api/auth/google/callback", params={"code": "code", "state": state}
     )
 
-    assert response.status_code == 400
+    assert_sign_in_failed(response)
     assert google.requests == []
 
 
@@ -163,7 +167,7 @@ async def test_a_state_is_cleared_by_signing_in(
 
     response = await browser.get("/api/auth/google/callback", params=params)
 
-    assert response.status_code == 400
+    assert_sign_in_failed(response)
     assert len(google.requests) == 2
 
 
@@ -177,8 +181,7 @@ async def test_a_cancelled_sign_in_is_rejected(
         params={"error": "access_denied", "state": state},
     )
 
-    assert response.status_code == 400
-    assert response.json() == {"detail": "Google sign-in was not completed"}
+    assert_sign_in_failed(response)
     assert google.requests == []
 
 
@@ -189,8 +192,7 @@ async def test_a_failed_code_exchange_signs_nobody_in(
 
     response = await sign_in(browser)
 
-    assert response.status_code == 502
-    assert response.json() == {"detail": "Google sign-in failed, try again"}
+    assert_sign_in_failed(response)
     assert await stored_users(db_session) == []
 
 
@@ -201,7 +203,7 @@ async def test_an_unexpected_google_profile_is_rejected(
 
     response = await sign_in(browser)
 
-    assert response.status_code == 502
+    assert_sign_in_failed(response)
     assert await stored_users(db_session) == []
 
 
@@ -212,8 +214,7 @@ async def test_an_unverified_email_is_rejected(
 
     response = await sign_in(browser)
 
-    assert response.status_code == 400
-    assert response.json() == {"detail": "Your Google email address is not verified"}
+    assert_sign_in_failed(response)
     assert await stored_users(db_session) == []
 
 
@@ -226,8 +227,7 @@ async def test_an_email_of_another_account_is_rejected(
 
     response = await sign_in(browser)
 
-    assert response.status_code == 400
-    assert response.json() == {"detail": "This email belongs to another account"}
+    assert_sign_in_failed(response, "email_in_use")
     assert len(await stored_users(db_session)) == 1
     assert await signed_in_user(browser) is None
 
@@ -245,8 +245,7 @@ async def test_losing_a_race_to_create_the_user_is_rejected(
         patch.setattr(db_session, "scalar", find_nothing)
         response = await sign_in(browser)
 
-    assert response.status_code == 400
-    assert response.json() == {"detail": "Sign-in failed, try again"}
+    assert_sign_in_failed(response)
     assert len(await stored_users(db_session)) == 1
     assert await signed_in_user(browser) is None
 

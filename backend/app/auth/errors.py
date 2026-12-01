@@ -8,10 +8,19 @@ class InvalidReturnToError(AuthError):
 
 
 class SignInError(AuthError):
-    """The sign-in attempt cannot be accepted."""
+    """A failed Google sign-in. `code` tells the sign-in page what to show."""
+
+    code = "google_failed"
 
 
-class GoogleError(AuthError):
+class EmailInUseError(SignInError):
+    code = "email_in_use"
+
+    def __init__(self) -> None:
+        super().__init__("This email belongs to another account")
+
+
+class GoogleError(SignInError):
     def __init__(self) -> None:
         super().__init__("Google sign-in failed, try again")
 

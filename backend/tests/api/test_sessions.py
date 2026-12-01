@@ -150,7 +150,9 @@ async def test_signing_in_rotates_the_session_id_and_csrf_token(
     assert await redis_client.exists(f"session:{first_id}") == 0
 
 
-async def test_an_unknown_session_id_is_replaced(browser: AsyncClient) -> None:
+async def test_an_unknown_session_id_gets_a_visitor_cookie(
+    browser: AsyncClient,
+) -> None:
     response = await browser.get(
         "/api/session", headers={"Cookie": "session_id=chosen-by-the-client"}
     )
@@ -242,3 +244,16 @@ async def test_openapi_requires_the_csrf_header_only_on_changes(
     ]
     assert "parameters" not in paths["/api/session"]["get"]
     assert "parameters" not in paths["/api/health"]["get"]
+
+
+async def test_a_stored_session_in_an_unknown_shape_is_ignored(
+    browser: AsyncClient,
+) -> None:
+    await sign_in(browser)
+    key = f"session:{browser.cookies['session_id']}"
+    await redis_client.set(key, '{"user": "old format"}', keepttl=True)
+
+    response = await browser.get("/api/session")
+
+    assert response.status_code == 200
+    assert response.json()["user"] is None

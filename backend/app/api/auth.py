@@ -17,6 +17,7 @@ from app.auth.dependencies import (
     set_session_cookie,
     set_visitor_cookie,
 )
+from app.auth.errors import SignInError
 from app.auth.google import GoogleClient
 from app.auth.rate_limit import limit_google_requests
 from app.config import AuthSettings
@@ -37,6 +38,12 @@ def error_responses(*status_codes: int) -> dict[int | str, dict[str, Any]]:
     return {code: {"model": ErrorResponse} for code in status_codes}
 
 
+def redirect_to_site(settings: AuthSettings, path: str) -> RedirectResponse:
+    return RedirectResponse(
+        settings.site_url.rstrip("/") + path, status_code=status.HTTP_302_FOUND
+    )
+
+
 @router.get(
     "/auth/google/start",
     status_code=status.HTTP_302_FOUND,
@@ -50,11 +57,9 @@ async def google_start(
     google: GoogleDependency,
     return_to: str = "/",
 ) -> RedirectResponse:
-    visitor = start_sign_in(visitor, return_to)
-    assert visitor.pending_sign_in  # nosec B101
+    visitor, state = start_sign_in(visitor, return_to)
     response = RedirectResponse(
-        google.authorization_url(visitor.pending_sign_in.state),
-        status_code=status.HTTP_302_FOUND,
+        google.authorization_url(state), status_code=status.HTTP_302_FOUND
     )
     set_visitor_cookie(response, signer, visitor)
     return response
@@ -64,7 +69,7 @@ async def google_start(
     "/auth/google/callback",
     status_code=status.HTTP_302_FOUND,
     response_class=RedirectResponse,
-    responses=error_responses(400, 429, 502),
+    responses=error_responses(429),
     dependencies=[Depends(limit_google_requests)],
 )
 async def google_callback(
@@ -77,12 +82,13 @@ async def google_callback(
     state: str = "",
     code: str | None = None,
 ) -> RedirectResponse:
-    new_session, return_to = await finish_sign_in(
-        db, store, google, visitor, session, state, code
-    )
-    response = RedirectResponse(
-        settings.site_url.rstrip("/") + return_to, status_code=status.HTTP_302_FOUND
-    )
+    try:
+        new_session, return_to = await finish_sign_in(
+            db, store, google, visitor, session, state, code
+        )
+    except SignInError as error:
+        return redirect_to_site(settings, f"/sign-in?error={error.code}")
+    response = redirect_to_site(settings, return_to)
     set_session_cookie(response, new_session)
     delete_cookie(response, VISITOR_COOKIE)
     return response

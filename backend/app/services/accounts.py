@@ -2,7 +2,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.errors import SignInError
+from app.auth.errors import EmailInUseError, SignInError
 from app.auth.google import GoogleProfile
 from app.models import User
 
@@ -16,7 +16,7 @@ async def find_or_create_google_user(db: AsyncSession, profile: GoogleProfile) -
         return user
     email = profile.email.lower()
     if await db.scalar(select(User).where(User.email == email)):
-        raise SignInError("This email belongs to another account")
+        raise EmailInUseError
     user = User(email=email, google_account_id=profile.sub)
     db.add(user)
     try:

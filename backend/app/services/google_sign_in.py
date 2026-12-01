@@ -9,11 +9,13 @@ from app.auth.visitors import PendingSignIn, VisitorData
 from app.services.accounts import find_or_create_google_user
 
 
-def start_sign_in(visitor: VisitorData | None, return_to: str) -> VisitorData:
-    """The visitor, created if needed, with a new sign-in waiting for Google."""
+def start_sign_in(
+    visitor: VisitorData | None, return_to: str
+) -> tuple[VisitorData, str]:
+    """The visitor, created if needed, and the state to send to Google."""
     pending = PendingSignIn(return_to=check_return_to(return_to))
     visitor = visitor or VisitorData()
-    return visitor.model_copy(update={"pending_sign_in": pending})
+    return visitor.model_copy(update={"pending_sign_in": pending}), pending.state
 
 
 def match_pending_sign_in(visitor: VisitorData | None, state: str) -> PendingSignIn:

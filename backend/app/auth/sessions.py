@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 from redis.asyncio import Redis
 
 from app.auth.tokens import new_token
@@ -42,7 +42,11 @@ class SessionStore:
         stored = await self.redis.get(session_key(session_id))
         if stored is None:
             return None
-        return Session(id=session_id, data=SessionData.model_validate_json(stored))
+        try:
+            data = SessionData.model_validate_json(stored)
+        except ValidationError:
+            return None
+        return Session(id=session_id, data=data)
 
     async def delete(self, session_id: str) -> None:
         await self.redis.delete(session_key(session_id))
