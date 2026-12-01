@@ -53,4 +53,21 @@ Required by the contract: a blank gameweek is an empty cell and a double is two 
 A deadline that passed in the last hour with no rows sends a Discord alert, so each missed deadline alerts once.
 
 ### Snapshot rows are never updated (No trade-off)
-The primary key is (player, gameweek) and the insert does nothing on conflict, so a rerun keeps the first values.
+The primary key is (gameweek, player) and the insert does nothing on conflict, so a rerun keeps the first values.
+The gameweek comes first because the job and phase 2 read by gameweek.
+
+### Clubs and players are loaded from the fresh response (Trade-off)
+- **Options:** skip players not yet stored, or upsert clubs and players from the same response first.
+- **Chosen:** upsert them first, reusing the daily sync's `upsert`.
+- **Given up:** this job now writes to `clubs` and `players`; only the daily sync marks unlisted players unavailable.
+- **Why:** the snapshot cannot be redone after the deadline, and FPL adds players around deadlines.
+
+### Retries instead of a longer lead time (Trade-off)
+- **Options:** retry the task twice, five minutes apart, or take the snapshot earlier than one hour before.
+- **Chosen:** retries.
+- **Given up:** a failure that outlasts the retries still loses the gameweek, alerted after the deadline.
+- **Why:** an earlier snapshot is further from the deadline, so its expected points are staler.
+
+### Gameweek must match FPL's `is_next` (No trade-off)
+The expected points in the response belong to FPL's next gameweek. If it differs from the gameweek read from the database
+(a deadline moved since the daily sync), the task fails and nothing is saved.
