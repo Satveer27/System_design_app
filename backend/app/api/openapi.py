@@ -27,4 +27,4 @@ def add_csrf_header(schema: dict[str, Any]) -> None:
     for path in schema["paths"].values():
         for method, operation in path.items():
             if method.upper() not in SAFE_METHODS:
-                operation.setdefault("parameters", []).append(CSRF_PARAMETER)
+                operation.setdefault("parameters", []).append(dict(CSRF_PARAMETER))
