@@ -2,11 +2,11 @@
 
 from collections.abc import Sequence
 from datetime import datetime
+from typing import Any
 
 from app.fpl.bootstrap import parse_bootstrap
 from app.fpl.errors import FplShapeError
-from app.models import Club, Gameweek
-from pydantic import BaseModel
+from app.models import Club, Gameweek, Player
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,20 +26,28 @@ async def load_clubs_gameweeks(session: AsyncSession, store: RawStore) -> None:
         )
     if not bootstrap.gameweeks:
         raise FplShapeError("FPL player list has no gameweeks")
-    await upsert(session, Club, bootstrap.clubs, response.fetched_at)
-    await upsert(session, Gameweek, bootstrap.gameweeks, response.fetched_at)
+    await upsert(
+        session,
+        Club,
+        [item.model_dump() for item in bootstrap.clubs],
+        response.fetched_at,
+    )
+    await upsert(
+        session,
+        Gameweek,
+        [item.model_dump() for item in bootstrap.gameweeks],
+        response.fetched_at,
+    )
     await session.commit()
 
 
 async def upsert(
     session: AsyncSession,
-    model: type[Club | Gameweek],
-    items: Sequence[BaseModel],
+    model: type[Club | Gameweek | Player],
+    rows: Sequence[dict[str, Any]],
     fetched_at: datetime,
 ) -> None:
-    statement = insert(model).values(
-        [item.model_dump() | {"fetched_at": fetched_at} for item in items]
-    )
+    statement = insert(model).values([row | {"fetched_at": fetched_at} for row in rows])
     updated = {
         column.name: statement.excluded[column.name]
         for column in model.__table__.columns
