@@ -1,6 +1,7 @@
 import asyncio
 import os
 from collections.abc import AsyncIterator, Iterator
+from ipaddress import IPv4Address
 from uuid import uuid4
 
 import httpx
@@ -63,8 +64,14 @@ def google() -> FakeGoogle:
 
 
 @pytest.fixture
+def client_ip() -> str:
+    """A private address unique to each test, so rate limits are not shared."""
+    return str(IPv4Address(10 * 2**24 + uuid4().int % 2**24))
+
+
+@pytest.fixture
 async def browser(
-    google: FakeGoogle, db_session: AsyncSession
+    google: FakeGoogle, db_session: AsyncSession, client_ip: str
 ) -> AsyncIterator[AsyncClient]:
     """HTTPS client with a cookie jar, faked Google and a rolled-back database."""
     app.dependency_overrides = {
@@ -74,13 +81,11 @@ async def browser(
             AUTH_SETTINGS, transport=httpx.MockTransport(google.handle)
         ),
     }
-    await delete_keys("rate:*")
-    transport = ASGITransport(app=app)
+    transport = ASGITransport(app=app, client=(client_ip, 50000))
     async with AsyncClient(transport=transport, base_url="https://test") as client:
         yield client
     app.dependency_overrides = {}
     await delete_keys("session:*")
-    await delete_keys("rate:*")
 
 
 @pytest.fixture
