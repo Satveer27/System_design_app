@@ -1,5 +1,5 @@
 from itsdangerous import BadData, URLSafeTimedSerializer
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from app.auth.tokens import new_token
 
@@ -31,9 +31,9 @@ class VisitorSigner:
         return str(self.serializer.dumps(visitor.model_dump()))
 
     def read(self, value: str) -> VisitorData | None:
-        """None if the value was altered, wrongly signed or has expired."""
+        """None if the value is altered, wrongly signed, expired or misshapen."""
         try:
             data = self.serializer.loads(value, max_age=VISITOR_LIFETIME_SECONDS)
-        except BadData:
+            return VisitorData.model_validate(data)
+        except (BadData, ValidationError):
             return None
-        return VisitorData.model_validate(data)
