@@ -14,7 +14,22 @@ x-airflow: &airflow
     AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:local-dev-only@airflow-db/airflow
     PYTHONPATH: /opt/airflow/pipeline:/opt/airflow/pipeline/config
     DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
+    _PIP_ADDITIONAL_REQUIREMENTS: >-
+      asyncpg>=0.32.0 boto3>=1.35 httpx>=0.29.0 pydantic-settings>=2.16.3
+      sqlalchemy[asyncio]>=2.0.40,<2.1
+    DB_HOST: host.docker.internal
+    DB_PORT: ${DB_PORT:?}
+    DB_NAME: ${DB_NAME:?}
+    DB_USER: ${DB_USER:?}
+    DB_PASSWORD: ${DB_PASSWORD:?}
+    S3_BUCKET: ${S3_BUCKET:-}
+    AWS_REGION: ${AWS_REGION:-}
+    AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+    AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
   volumes:
+    - ./backend/app:/opt/airflow/pipeline/app:ro
     - ./pipeline/config:/opt/airflow/pipeline/config:ro
     - ./pipeline/dags:/opt/airflow/pipeline/dags:ro
     - ./pipeline/tasks:/opt/airflow/pipeline/tasks:ro

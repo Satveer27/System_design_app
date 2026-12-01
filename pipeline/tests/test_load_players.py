@@ -262,7 +262,7 @@ async def test_a_player_list_with_no_players_changes_nothing(
     await load_players(db_session, store)
     save_changed_player_list(store, monkeypatch, player_list() | {"elements": []})
 
-    with pytest.raises(FplShapeError, match="no players"):
+    with pytest.raises(FplShapeError, match="0 of 569"):
         await load_players(db_session, store)
 
     assert await stored_players(db_session) == expected_players(

@@ -92,13 +92,20 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy .
-      - run: uv run bandit -r dags tasks
+      - run: uv run bandit -r dags tasks scripts
       - run: |
           uv sync --locked
           uv run python -m scripts.create_db
           uv run alembic upgrade head
         working-directory: backend
       - run: uv run pytest
+      - run: >-
+          docker compose --profile airflow run --rm --no-deps
+          -v ./pipeline/scripts:/scripts:ro airflow-scheduler
+          python /scripts/check_dags.py
+        working-directory: .
+        env:
+          REDIS_PORT: 6379
 
   frontend:
     runs-on: ubuntu-latest
