@@ -5,7 +5,7 @@ from datetime import datetime
 from itertools import batched
 from typing import Any
 
-from app.fpl.bootstrap import parse_bootstrap
+from app.fpl.bootstrap import Bootstrap, parse_bootstrap
 from app.fpl.errors import FplShapeError
 from app.models import Club, Fixture, Gameweek, Player
 from sqlalchemy.dialects.postgresql import insert
@@ -21,13 +21,7 @@ UPSERT_BATCH_SIZE = 1000
 async def load_clubs_gameweeks(session: AsyncSession, store: RawStore) -> None:
     """Inserts or updates every club and gameweek, then commits."""
     response = store.read_latest(BOOTSTRAP_ENDPOINT)
-    bootstrap = parse_bootstrap(response.body)
-    if len(bootstrap.clubs) != CLUB_COUNT:
-        raise FplShapeError(
-            f"FPL player list has {len(bootstrap.clubs)} clubs, expected {CLUB_COUNT}"
-        )
-    if not bootstrap.gameweeks:
-        raise FplShapeError("FPL player list has no gameweeks")
+    bootstrap = check_player_list(response.body)
     await upsert(
         session,
         Club,
@@ -41,6 +35,20 @@ async def load_clubs_gameweeks(session: AsyncSession, store: RawStore) -> None:
         response.fetched_at,
     )
     await session.commit()
+
+
+def check_player_list(body: bytes) -> Bootstrap:
+    """Parses the player list and rejects one without 20 clubs, gameweeks or players."""
+    bootstrap = parse_bootstrap(body)
+    if len(bootstrap.clubs) != CLUB_COUNT:
+        raise FplShapeError(
+            f"FPL player list has {len(bootstrap.clubs)} clubs, expected {CLUB_COUNT}"
+        )
+    if not bootstrap.gameweeks:
+        raise FplShapeError("FPL player list has no gameweeks")
+    if not bootstrap.players:
+        raise FplShapeError("FPL player list has no players")
+    return bootstrap
 
 
 async def upsert(
