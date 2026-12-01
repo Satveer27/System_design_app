@@ -104,6 +104,8 @@ jobs:
           -v ./pipeline/scripts:/scripts:ro airflow-scheduler
           python /scripts/check_dags.py
         working-directory: .
+        env:
+          REDIS_PORT: 6379
 
   frontend:
     runs-on: ubuntu-latest
