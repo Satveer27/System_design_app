@@ -1,6 +1,5 @@
 import json
-from datetime import UTC, datetime, timedelta
-from pathlib import Path
+from datetime import datetime
 from typing import Any
 
 import pytest
@@ -8,33 +7,20 @@ from app.fpl.errors import FplShapeError
 from app.models import Club, Gameweek
 from botocore.client import BaseClient
 from conftest import BUCKET
+from saved_player_list import (
+    FETCHED_AT,
+    FIXTURE,
+    LATER,
+    player_list,
+    save_player_list,
+)
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tasks import raw_store
 from tasks.load_clubs_gameweeks import load_clubs_gameweeks
 from tasks.raw_store import RawStore, RawStoreError
 
-FIXTURE = Path(__file__).parents[2] / "backend/tests/fixtures/bootstrap_static.json"
-FETCHED_AT = datetime(2026, 11, 30, 12, 0, tzinfo=UTC)
-LATER = FETCHED_AT + timedelta(days=1)
-
 Row = dict[str, Any]
-
-
-def player_list() -> dict[str, Any]:
-    response: dict[str, Any] = json.loads(FIXTURE.read_bytes())
-    return response
-
-
-def save_player_list(
-    store: RawStore,
-    monkeypatch: pytest.MonkeyPatch,
-    body: bytes,
-    fetched_at: datetime = FETCHED_AT,
-) -> None:
-    monkeypatch.setattr(raw_store, "utc_now", lambda: fetched_at)
-    store.save("bootstrap-static", body)
 
 
 async def stored_rows(session: AsyncSession, model: type[Club | Gameweek]) -> list[Row]:
