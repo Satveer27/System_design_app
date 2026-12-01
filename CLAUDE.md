@@ -80,6 +80,21 @@ size, test coverage), measure it before and after with the same method (for exam
 put the same figures and the method in the PR description. Only record numbers you measured in
 this session.
 
+## Recording design decisions
+This project is a portfolio piece, so design decisions are kept for interviews. When a change makes
+a real design choice (a data model, an index, a cache, a library, an API shape, an error policy), write it
+down in the same PR; a one-line change with no alternative needs no record.
+- **Where:** an entry in `design_decision.md` at the repo root, newest last, headed by the issue number
+  and title. A decision big enough to need its own page may also get an ADR in `docs/adr/`.
+- **Classify each decision:**
+  - **Trade-off:** at least two real options, and choosing one gives something up. Name the options,
+    what each costs, why this one won, and what is given up.
+  - **No trade-off:** one clearly better or required option (a library constraint, a rule from an
+    ADR, a bug). Say so in one line; do not invent alternatives.
+- Only record alternatives you actually considered and facts you checked. Numbers follow the
+  "Measuring improvements" rule. Reasons go here and in ADRs, never in code comments.
+- Read the existing ADRs first and do not contradict one without saying so.
+
 ## Honesty rules
 - Only report output from commands you actually ran in this session. Paste it
   verbatim. If you didn't run something, write "not run".

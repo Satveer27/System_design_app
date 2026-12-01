@@ -1,0 +1,40 @@
+# Design decisions
+
+Choices made while building, kept for interviews. Each is marked **Trade-off** (real alternatives,
+something given up) or **No trade-off** (one clear or required option). See `CLAUDE.md`.
+
+## #24 Fixtures API: difficulty grid and gameweek fixtures
+
+### Missing gameweek returns 404 (Trade-off)
+- **Options:** return `404 {"detail": "Gameweek not found"}`, or return `200` with empty data.
+- **Chosen:** 404 for `GET /api/fixtures` when the requested gameweek, or the next gameweek, is not
+  stored.
+- **Given up:** the frontend must handle an error before the first sync instead of drawing an empty page.
+- **Why:** an empty `200` cannot be told apart from a gameweek that really has no fixtures.
+
+### Grid with an unstored `from_gameweek` returns an empty 200 (Trade-off)
+- **Options:** check `from_gameweek` against stored gameweeks and return 404, or build the cells without
+  checking.
+- **Chosen:** no check. An unsynced database gives a grid of empty cells.
+- **Given up:** the two endpoints answer differently for the same case, and the grid cannot say "not synced".
+- **Why:** it saves a query, and an empty grid is acceptable before the first sync.
+
+### Difficulty is FPL's own value, not calculated (Trade-off)
+- **Options:** copy `team_h_difficulty` and `team_a_difficulty` from FPL's fixtures, or calculate our own
+  rating from form and results.
+- **Chosen:** copy FPL's values; each club gets its own side's value.
+- **Given up:** control over how difficulty is defined.
+- **Why:** it matches what FPL managers already see, and needs no model.
+
+### `data_updated_at` is nullable (Trade-off)
+- **Options:** `str` as the contract says, or `datetime | None`.
+- **Chosen:** `datetime | None`, null only when no fixtures are stored, the same as the players API.
+- **Given up:** the generated frontend type is `string | null`, so it must handle null.
+- **Why:** a strict `str` would need a made-up timestamp or an error for an empty table.
+
+### Grid stops at gameweek 38 (No trade-off)
+`from_gameweek` and `count` are each limited to 1–38 by the contract, and the grid is cut at 38 so a
+request such as `from_gameweek=37&count=5` returns gameweeks 37 and 38.
+
+### One cell per club per gameweek (No trade-off)
+Required by the contract: a blank gameweek is an empty cell and a double is two fixtures in one cell.

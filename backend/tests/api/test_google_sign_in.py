@@ -254,7 +254,7 @@ async def test_losing_a_race_to_create_the_user_is_rejected(
     "path", ["/api/auth/google/start", "/api/auth/google/callback"]
 )
 async def test_google_routes_are_limited_per_ip(
-    browser: AsyncClient, google: FakeGoogle, path: str
+    browser: AsyncClient, google: FakeGoogle, client_ip: str, path: str
 ) -> None:
     allowed = [await browser.get(path) for _ in range(10)]
 
@@ -264,7 +264,7 @@ async def test_google_routes_are_limited_per_ip(
     assert refused.status_code == 429
     assert refused.json() == {"detail": "Too many requests, try again later"}
     assert google.requests == []
-    assert 0 < await redis_client.ttl(f"rate:{path}:127.0.0.1") <= 60
+    assert 0 < await redis_client.ttl(f"rate:{path}:{client_ip}") <= 60
     transport = ASGITransport(app=app, client=("10.0.0.2", 50000))
     async with AsyncClient(transport=transport, base_url="https://test") as other:
         assert (await other.get(path)).status_code != 429

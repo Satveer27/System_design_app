@@ -1,10 +1,11 @@
 import logging
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response, status
 from fastapi.responses import RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.errors import error_responses
 from app.auth.dependencies import (
     SESSION_COOKIE,
     VISITOR_COOKIE,
@@ -24,7 +25,6 @@ from app.auth.rate_limit import limit_google_requests
 from app.config import AuthSettings
 from app.db import get_db_session
 from app.schemas.auth import SessionResponse, User
-from app.schemas.error import ErrorResponse
 from app.services.google_sign_in import finish_sign_in, start_sign_in
 from app.services.visitors import read_browser_state
 
@@ -34,10 +34,6 @@ router = APIRouter()
 GoogleDependency = Annotated[GoogleClient, Depends(get_google_client)]
 DbDependency = Annotated[AsyncSession, Depends(get_db_session)]
 SettingsDependency = Annotated[AuthSettings, Depends(get_auth_settings)]
-
-
-def error_responses(*status_codes: int) -> dict[int | str, dict[str, Any]]:
-    return {code: {"model": ErrorResponse} for code in status_codes}
 
 
 def redirect_to_site(settings: AuthSettings, path: str) -> RedirectResponse:
