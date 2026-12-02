@@ -210,3 +210,20 @@ added in this issue migration, not nullable, because no rows exist yet. Past gam
 
 ### Expected points total uses the gameweek's snapshot (No trade-off)
 `expected_points` from the Plan gameweek's snapshot is used when it exists, else `players.fpl_expected_points_next`.
+
+## #20 Players API: player detail and history
+
+### Blank gameweeks in `upcoming` are empty entries (Trade-off)
+- **Options:** list only the fixtures that exist, or list the next five gameweeks with an entry for each.
+- **Chosen:** the next five gameweeks from the next one. A blank gameweek is one entry with only `gameweek` set; a double is two entries.
+- **Given up:** a client cannot tell "fewer fixtures than five" from "blank gameweek" by length, and must read the null `opponent`.
+- **Why:** the issue asks for blank gameweeks to be shown, which a list of existing fixtures cannot do. The range stops at gameweek 38, and `upcoming` is empty when no gameweek is marked next.
+
+### One entry per fixture; matches not played are listed but never best or worst (No trade-off)
+`gameweeks` has one entry per stored `player_fixture_stats` row, so a double gameweek gives two entries and a match with 0 minutes is listed (`minutes: 0` marks it). Sat decided that `best_match` and `worst_match` ignore 0-minute matches and are null for a player who never played. On equal points the later fixture wins. Season totals come from the player row, not summed from the entries.
+
+### Opponent and home/away come from the player's current club (Trade-off)
+- **Options:** derive them from the player's current `club_id`, or store the opponent and `was_home` on each stats row.
+- **Chosen:** the current club, because storing them needs a migration this issue does not have.
+- **Given up:** a player who changed club mid-season shows wrong opponents for fixtures with the old club.
+- **Why:** Sat asked for a follow-up issue to store them per row.

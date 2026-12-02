@@ -24,3 +24,10 @@ class UnknownPlayersError(Exception):
 
     def __init__(self) -> None:
         super().__init__("Unknown players")
+
+
+class PlayerNotFoundError(Exception):
+    """No stored player matches the request."""
+
+    def __init__(self) -> None:
+        super().__init__("Player not found")
