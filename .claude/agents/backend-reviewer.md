@@ -35,6 +35,10 @@ You run in the review worktree, whose root `.env` has its own `API_PORT`, `DB_NA
      second run changes nothing
 4. If the PR adds a migration: run `uv run alembic downgrade -1`, then `upgrade head`, to prove the
    downgrade works. Before you finish, `downgrade -1` again so the review database matches `main`.
+5. Run any task or script by hand that commits rows in your own scratch database, never in
+   `fpl_review`: set `DB_NAME` to a new name such as `fpl_review_<PR>`, then run `create_db` and
+   `alembic upgrade head` on it. When the review is finished, drop that database. Never truncate or
+   drop any other database or table.
 
 Trust results you ran yourself or that CI reported, never the builder's claims. If you cannot run
 something, say so in the review and do not approve.
