@@ -86,6 +86,7 @@ async def test_saves_expected_points_an_hour_before_the_deadline(
         assert row.gameweek_id == gameweek.id
         assert row.saved_at == now
         assert row.expected_points == Decimal(element["ep_next"])
+        assert row.price == Decimal(element["now_cost"]) / 10
     assert len(raw_keys(s3, f"bootstrap-static/gw{gameweek.id}/")) == 1
     assert alerts == []
 

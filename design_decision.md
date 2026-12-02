@@ -168,3 +168,10 @@ callback. This is from reading the code.
   `element-summary` requests is 0.5 seconds.
 - **Why:** every task is its own process and the jobs do not run in parallel, so a memory pause is lost between runs and a
   database pause only matters when `Retry-After` is longer than the hour to the next run.
+
+## #15 addendum: price in the snapshot
+
+### The price is stored with the expected points, in this migration (No trade-off)
+Sat asked for each player price to be saved at the same time as the expected points, so the site can graph price per gameweek.
+`expected_points_snapshots.price` (£m) is filled from the same player list response, with no extra request. The column is
+added in this issue migration, not nullable, because no rows exist yet. Past gameweeks have no price.

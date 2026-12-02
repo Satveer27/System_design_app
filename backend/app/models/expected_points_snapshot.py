@@ -8,7 +8,7 @@ from app.db import Base
 
 
 class ExpectedPointsSnapshot(Base):
-    """FPL's expected points for a player in a gameweek, saved before its deadline."""
+    """FPL's expected points and the price of a player, saved before a deadline."""
 
     __tablename__ = "expected_points_snapshots"
 
@@ -17,4 +17,5 @@ class ExpectedPointsSnapshot(Base):
     )
     player_id: Mapped[int] = mapped_column(ForeignKey("players.id"), primary_key=True)
     expected_points: Mapped[Decimal | None] = mapped_column(Numeric(4, 1))
+    price: Mapped[Decimal] = mapped_column(Numeric(4, 1))  # £m
     saved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

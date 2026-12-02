@@ -1,4 +1,4 @@
-"""player fixture stats
+"""player fixture stats and snapshot price
 
 Revision ID: 28a18d0f81fe
 Revises: 94252e1753d6
@@ -18,6 +18,10 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
+    op.add_column(
+        "expected_points_snapshots",
+        sa.Column("price", sa.Numeric(precision=4, scale=1), nullable=False),
+    )
     op.create_table(
         "player_fixture_stats",
         sa.Column("player_id", sa.Integer(), nullable=False),
@@ -67,6 +71,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.drop_column("expected_points_snapshots", "price")
     op.drop_column("fixtures", "stats_complete")
     op.drop_index(
         op.f("ix_player_fixture_stats_gameweek_id"), table_name="player_fixture_stats"
