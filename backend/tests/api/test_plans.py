@@ -1,3 +1,4 @@
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -6,7 +7,14 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.fpl.bootstrap import Position
-from app.models import Club, Gameweek, Plan, Player, User
+from app.models import (
+    Club,
+    ExpectedPointsSnapshot,
+    Gameweek,
+    Plan,
+    Player,
+    User,
+)
 from tests.api.test_players import BOOTSTRAP, FETCHED_AT, player_row
 from tests.fake_google import sign_in
 
@@ -362,3 +370,60 @@ async def test_changes_need_the_csrf_token(signed_in: AsyncClient) -> None:
     )
 
     assert response.status_code == 403
+
+
+async def save_valid_plan(
+    client: AsyncClient, players: list[Player], gameweek: int
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    plan_id = (await create_plan(client, gameweek=gameweek)).json()["id"]
+    body = valid_body(players)
+    return (await save(client, plan_id, body)).json(), body
+
+
+async def snapshot_prices(
+    db_session: AsyncSession,
+    gameweek: int,
+    players: list[Player],
+    price: Decimal,
+    expected_points: Decimal,
+) -> None:
+    db_session.add_all(
+        ExpectedPointsSnapshot(
+            gameweek_id=gameweek,
+            player_id=player.id,
+            expected_points=expected_points,
+            price=price,
+            saved_at=FETCHED_AT,
+        )
+        for player in players
+    )
+    await db_session.flush()
+
+
+async def test_a_plan_is_priced_from_its_gameweeks_snapshot(
+    signed_in: AsyncClient, stored_players: list[Player], db_session: AsyncSession
+) -> None:
+    saved, body = await save_valid_plan(signed_in, stored_players, gameweek=10)
+    assert saved["validation"]["valid"] is True
+    await snapshot_prices(
+        db_session, 10, stored_players, Decimal("7.0"), Decimal("2.0")
+    )
+
+    plan = (await signed_in.get(f"/api/plans/{saved['id']}")).json()
+
+    assert plan["validation"]["budget_remaining"] == pytest.approx(100 - 15 * 7)
+    assert [p["code"] for p in plan["validation"]["problems"]] == ["over_budget"]
+    assert plan["fpl_expected_points_total"] == 12 * 2.0
+
+
+async def test_another_gameweeks_snapshot_does_not_change_a_plan(
+    signed_in: AsyncClient, stored_players: list[Player], db_session: AsyncSession
+) -> None:
+    saved, _ = await save_valid_plan(signed_in, stored_players, gameweek=10)
+    await snapshot_prices(
+        db_session, 11, stored_players, Decimal("9.0"), Decimal("2.0")
+    )
+
+    plan = (await signed_in.get(f"/api/plans/{saved['id']}")).json()
+
+    assert plan["validation"] == saved["validation"]

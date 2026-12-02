@@ -180,11 +180,18 @@ added in this issue migration, not nullable, because no rows exist yet. Past gam
 
 ## #36 Plans API: storage and squad rules
 
-### Squad rules are checked when a Plan is read, not stored (Trade-off)
-- **Options:** store a `valid` flag and the problems when saving, or run the pure rules each time a Plan is returned.
-- **Chosen:** run `rules/squad.py` on every response, using current player prices and clubs.
-- **Given up:** a little work per read (at most five Plans per user per gameweek).
-- **Why:** budget is judged at current prices, so a stored result would go stale when prices change.
+### Squad rules are checked when a Plan is read, using that gameweek's prices (Trade-off)
+- **Options:** store a `valid` flag and the problems when saving; run the pure rules on every read with current
+  `players.price`; or run them on every read with the price saved in `expected_points_snapshots` for the Plan's gameweek.
+- **Chosen:** run on every read, taking each player's price from the snapshot for the Plan's gameweek, and from
+  `players.price` when that gameweek has no snapshot yet (a future gameweek).
+- **Given up:** a little work per read (at most five Plans per user per gameweek), and one extra query per list. Plans
+  for gameweeks saved before snapshots stored a price (no past rows) fall back to the current price.
+- **Why:** current prices made an old Plan turn invalid when a player's price rose later. A stored result would also go
+  stale. Changed after review at Sat's request.
+- **Not checked:** injuries, suspensions and players leaving are not squad rules, so they never make a Plan invalid.
+  Club and position still come from the current player row, so a player who changes club would change the club-limit
+  check of old Plans.
 
 ### Plan players are rows in `plan_players` (Trade-off)
 - **Options:** a JSON column on the Plan, or one row per player with foreign keys to `players`.
@@ -199,5 +206,5 @@ added in this issue migration, not nullable, because no rows exist yet. Past gam
 - **Given up:** two simultaneous creates could both pass and leave six Plans.
 - **Why:** a user creating Plans in parallel is unlikely, and the lock or counter adds a query or a column to every create.
 
-### Expected points total uses `players.fpl_expected_points_next` (No trade-off)
-It is the only FPL expected points stored for every player now. The saved pre-deadline snapshots are not used.
+### Expected points total uses the gameweek's snapshot (No trade-off)
+`expected_points` from the Plan gameweek's snapshot is used when it exists, else `players.fpl_expected_points_next`.

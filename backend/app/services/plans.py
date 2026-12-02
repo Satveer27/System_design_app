@@ -4,7 +4,7 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Gameweek, Player, User
+from app.models import ExpectedPointsSnapshot, Gameweek, Player, User
 from app.models import Plan as PlanRow
 from app.models import PlanPlayer as PlanPlayerRow
 from app.rules.squad import Slot, SquadPlayer, check_squad
@@ -115,19 +115,41 @@ async def plan_responses(session: AsyncSession, rows: list[PlanRow]) -> list[Pla
             select(Player).where(Player.id.in_(player_ids))
         )
     }
+    snapshots = {
+        (snapshot.gameweek_id, snapshot.player_id): snapshot
+        for snapshot in await session.scalars(
+            select(ExpectedPointsSnapshot).where(
+                ExpectedPointsSnapshot.gameweek_id.in_({r.gameweek_id for r in rows}),
+                ExpectedPointsSnapshot.player_id.in_(player_ids),
+            )
+        )
+    }
     updated = await data_updated_at(session)
-    return [plan_response(row, stored, updated) for row in rows]
+    return [plan_response(row, stored, snapshots, updated) for row in rows]
 
 
 def plan_response(
-    row: PlanRow, stored: dict[int, Player], updated: datetime | None
+    row: PlanRow,
+    stored: dict[int, Player],
+    snapshots: dict[tuple[int, int], ExpectedPointsSnapshot],
+    updated: datetime | None,
 ) -> Plan:
+    """Prices and expected points come from the gameweek's snapshot, else the player."""
+    prices: dict[int, Decimal] = {}
+    expected: dict[int, Decimal | None] = {}
+    for p in row.players:
+        snapshot = snapshots.get((row.gameweek_id, p.player_id))
+        player = stored[p.player_id]
+        prices[p.player_id] = snapshot.price if snapshot else player.price
+        expected[p.player_id] = (
+            snapshot.expected_points if snapshot else player.fpl_expected_points_next
+        )
     squad = [
         SquadPlayer(
             p.player_id,
             stored[p.player_id].position,
             stored[p.player_id].club_id,
-            stored[p.player_id].price,
+            prices[p.player_id],
             p.slot,
             p.bench_order,
         )
@@ -151,11 +173,7 @@ def plan_response(
                 PlanProblem(code=p.code, message=p.message) for p in check.problems
             ],
         ),
-        fpl_expected_points_total=float(
-            expected_points_total(
-                row, {i: s.fpl_expected_points_next for i, s in stored.items()}
-            )
-        ),
+        fpl_expected_points_total=float(expected_points_total(row, expected)),
         data_updated_at=updated,
         created_at=row.created_at,
         updated_at=row.updated_at,
