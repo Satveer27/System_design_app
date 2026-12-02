@@ -74,7 +74,7 @@ async def test_the_token_is_stored_hashed(
 async def test_an_invalid_email_still_returns_202_without_sending(
     browser: AsyncClient, email_sender: FakeEmailSender
 ) -> None:
-    response = await request_link(browser, "not-an-email")
+    response = await request_link(browser, f"not-an-email-{uuid4().hex}")
 
     assert response.status_code == 202
     assert email_sender.sent == []
@@ -98,7 +98,7 @@ async def test_only_a_single_plain_address_is_sent_or_stored(
     db_session: AsyncSession,
     address: str,
 ) -> None:
-    response = await request_link(browser, address)
+    response = await request_link(browser, address.replace("a@", f"{uuid4().hex}@"))
 
     assert response.status_code == 202
     assert email_sender.sent == []
@@ -112,7 +112,7 @@ async def test_the_link_ignores_the_host_header(
 
     await browser.post(
         "/api/auth/email-link",
-        json={"email": "a@example.com", "return_to": "/"},
+        json={"email": new_email(), "return_to": "/"},
         headers={"X-CSRF-Token": csrf_token, "Host": "attacker.example.net"},
     )
 
@@ -291,10 +291,10 @@ async def test_requests_from_one_ip_are_rate_limited(
     browser: AsyncClient, email_sender: FakeEmailSender
 ) -> None:
     statuses = [
-        (await request_link(browser, new_email())).status_code for number in range(11)
+        (await request_link(browser, new_email())).status_code for _ in range(11)
     ]
 
     assert statuses == [202] * 10 + [429]
-    assert (await request_link(browser, "user0@example.com")).json() == {
+    assert (await request_link(browser)).json() == {
         "detail": "Too many requests, try again later"
     }
