@@ -11,7 +11,7 @@ from app.fpl.client import fetch_element_summary, fetch_live
 from app.fpl.errors import FplShapeError
 from app.fpl.live import LivePlayer, MatchStats, parse_element_summary, parse_live
 from app.models import Fixture, Player, PlayerFixtureStats
-from sqlalchemy import select, update
+from sqlalchemy import ColumnElement, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -34,12 +34,18 @@ async def run_post_gameweek(session: AsyncSession, store: RawStore) -> None:
     stats are not complete, one gameweek at a time."""
     save_fixtures(store)
     await load_fixtures(session, store)
+    await store_pending_gameweeks(
+        session, store, Fixture.started.is_(True), Fixture.stats_complete.is_(False)
+    )
+
+
+async def store_pending_gameweeks(
+    session: AsyncSession, store: RawStore, *conditions: ColumnElement[bool]
+) -> None:
+    """Stores the stats of the fixtures matching the conditions, one gameweek at a
+    time."""
     pending = list(
-        await session.scalars(
-            select(Fixture)
-            .where(Fixture.started.is_(True), Fixture.stats_complete.is_(False))
-            .order_by(Fixture.id)
-        )
+        await session.scalars(select(Fixture).where(*conditions).order_by(Fixture.id))
     )
     gameweek_ids = {
         fixture.gameweek_id for fixture in pending if fixture.gameweek_id is not None

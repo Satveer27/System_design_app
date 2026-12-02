@@ -177,3 +177,7 @@ callback. This is from reading the code.
 Sat asked for each player price to be saved at the same time as the expected points, so the site can graph price per gameweek.
 `expected_points_snapshots.price` (£m) is filled from the same player list response, with no extra request. The column is
 added in this issue migration, not nullable, because no rows exist yet. Past gameweeks have no price.
+
+## #16 Backfill this season's gameweeks
+
+**No trade-off.** The backfill reuses the post-gameweek loader through `store_pending_gameweeks`; it differs only in selecting finished fixtures whose stats are not complete. Each gameweek's `live` response is saved before parsing and a finished fixture is flagged complete, so a second run fetches nothing.
