@@ -30,6 +30,8 @@ CLUB_3_PLAYERS = [57, 58]
 CLUB_9_PLAYERS = [209, 21]
 DOUBLE_PLAYERS = CLUB_3_PLAYERS + CLUB_9_PLAYERS
 SINGLE_PLAYERS = [1, 2, 3, 4, 5, 100, 200, 300, 400, 500]
+# Played fixture 3 in gameweek 1 for a club they have since left.
+CHANGED_CLUB_PLAYER = 237
 STAT_FIELDS = [
     "minutes",
     "goals_scored",
@@ -115,7 +117,7 @@ async def players_loaded(
     save_player_list(store, monkeypatch, FIXTURE.read_bytes())
     await load_clubs_gameweeks(db_session, store)
     await load_players(db_session, store)
-    kept = SINGLE_PLAYERS + DOUBLE_PLAYERS
+    kept = SINGLE_PLAYERS + DOUBLE_PLAYERS + [CHANGED_CLUB_PLAYER]
     await db_session.execute(delete(Player).where(Player.id.not_in(kept)))
 
 
@@ -161,12 +163,20 @@ def stop_after_gameweek_1(fpl: Fpl) -> None:
             item["finished"] = False
 
 
-def play_moved_fixture_in_gameweek_1(fpl: Fpl) -> None:
-    """Fixture 12 is rescheduled into gameweek 1, where clubs 3 and 9 already play."""
+def move_fixture_into_gameweek_1(fpl: Fpl, started: bool, finished: bool) -> None:
+    """Fixture 12 is rescheduled into gameweek 1, where clubs 3 and 9 already play,
+    and `live` explains it for their players."""
     moved = fixture_in(fpl.fixtures, MOVED_FIXTURE)
     moved["event"] = 1
-    moved["started"] = True
-    moved["finished"] = True
+    moved["started"] = started
+    moved["finished"] = finished
+    for element in fpl.live["elements"]:
+        if element["id"] in DOUBLE_PLAYERS:
+            element["explain"].append({"fixture": MOVED_FIXTURE, "stats": []})
+
+
+def play_moved_fixture_in_gameweek_1(fpl: Fpl) -> None:
+    move_fixture_into_gameweek_1(fpl, started=True, finished=True)
 
 
 async def test_single_fixture_players_get_the_stats_from_live(
@@ -233,7 +243,6 @@ async def test_double_gameweek_rows_do_not_use_the_combined_live_stats(
     for element in fpl.live["elements"]:
         if element["id"] == 57:
             element["stats"]["total_points"] = 99
-            element["explain"].append({"fixture": MOVED_FIXTURE, "stats": []})
 
     await run_post_gameweek(db_session, store)
 
@@ -245,10 +254,7 @@ async def test_only_started_fixtures_of_a_double_gameweek_are_stored(
     db_session: AsyncSession, store: RawStore, fpl: Fpl
 ) -> None:
     stop_after_gameweek_1(fpl)
-    moved = fixture_in(fpl.fixtures, MOVED_FIXTURE)
-    moved["event"] = 1
-    moved["started"] = False
-    moved["finished"] = False
+    move_fixture_into_gameweek_1(fpl, started=False, finished=False)
 
     await run_post_gameweek(db_session, store)
 
@@ -273,11 +279,7 @@ async def test_a_double_gameweek_in_the_stored_fixtures_is_found_before_it_is_pl
     db_session: AsyncSession, store: RawStore, fpl: Fpl
 ) -> None:
     stop_after_gameweek_1(fpl)
-    play_moved_fixture_in_gameweek_1(fpl)
-    for item in fpl.fixtures:
-        if item["id"] == MOVED_FIXTURE:
-            item["started"] = False
-            item["finished"] = False
+    move_fixture_into_gameweek_1(fpl, started=False, finished=False)
 
     await run_post_gameweek(db_session, store)
 
@@ -383,7 +385,6 @@ async def test_fixtures_are_refreshed_with_scores_and_status(
     db_session: AsyncSession,
     store: RawStore,
     fpl: Fpl,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     stop_after_gameweek_1(fpl)
     await run_post_gameweek(db_session, store)
@@ -465,14 +466,61 @@ async def test_a_player_who_is_not_stored_fails_the_run(
     assert await row_count(db_session) == 0
 
 
-async def test_a_player_in_a_fixture_their_club_does_not_play_fails_the_run(
+async def test_a_player_who_changed_club_keeps_the_fixture_they_played(
     db_session: AsyncSession, store: RawStore, fpl: Fpl
 ) -> None:
     stop_after_gameweek_1(fpl)
-    fixture_in(fpl.fixtures, CLUB_3_FIXTURE)["event"] = None
-    await db_session.execute(update(Player).where(Player.id == 1).values(club_id=3))
+    fpl.live = live_of([CHANGED_CLUB_PLAYER])
+    element = fpl.live["elements"][0]
+    (explained,) = element["explain"]
 
-    with pytest.raises(FplError, match="Player 1"):
-        await run_post_gameweek(db_session, store)
+    await run_post_gameweek(db_session, store)
 
-    assert await row_count(db_session) == 0
+    assert await stats_of(db_session, CHANGED_CLUB_PLAYER) == {
+        explained["fixture"]: expected_stats(element["stats"], 1)
+    }
+    assert fpl.element_summary_requests == []
+
+
+async def test_a_player_who_changed_club_does_not_fail_when_their_club_has_no_fixture(
+    db_session: AsyncSession, store: RawStore, fpl: Fpl
+) -> None:
+    stop_after_gameweek_1(fpl)
+    fpl.live = live_of([CHANGED_CLUB_PLAYER])
+    club_fixture = fixture_in(fpl.fixtures, CLUB_3_FIXTURE)
+    club_fixture["event"] = None
+    await db_session.execute(
+        update(Player).where(Player.id == CHANGED_CLUB_PLAYER).values(club_id=3)
+    )
+
+    await run_post_gameweek(db_session, store)
+
+    assert len(await stats_of(db_session, CHANGED_CLUB_PLAYER)) == 1
+
+
+async def test_a_missing_history_row_of_an_unfinished_fixture_is_skipped(
+    db_session: AsyncSession,
+    store: RawStore,
+    fpl: Fpl,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    stop_after_gameweek_1(fpl)
+    move_fixture_into_gameweek_1(fpl, started=True, finished=False)
+    summary = saved_element_summary(57)
+    summary["history"] = [
+        h for h in summary["history"] if h["fixture"] != MOVED_FIXTURE
+    ]
+    monkeypatch.setattr(
+        post_gameweek,
+        "fetch_element_summary",
+        lambda player_id: (
+            json.dumps(summary).encode()
+            if player_id == 57
+            else (SAVED / "element_summary" / f"{player_id}.json").read_bytes()
+        ),
+    )
+
+    await run_post_gameweek(db_session, store)
+
+    assert list(await stats_of(db_session, 57)) == [CLUB_3_FIXTURE]
+    assert list(await stats_of(db_session, 58)) == [CLUB_3_FIXTURE, MOVED_FIXTURE]

@@ -74,8 +74,8 @@ pipeline/
 - Check the shape of each response. If fields are missing or renamed, fail the task and alert on
   Discord. Never save partial or guessed data.
 - Every task is safe to rerun: running it twice gives the same result and no duplicates.
-- Jobs read deadlines and gameweek status from the database, not fixed times. Results are read
-  only after FPL marks the gameweek finished and checked.
+- Jobs read deadlines and gameweek status from the database, not fixed times. Fixture stats are
+  stored hourly from kickoff until FPL marks the fixture finished.
 - Handle double and blank gameweeks: a player may have two fixtures or none.
 - FPL's expected points (`ep_next`) are saved before every deadline from phase 1 onwards.
 - Failures, shape changes and missed pre-deadline jobs alert on the Discord webhook.

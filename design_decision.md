@@ -100,3 +100,20 @@ real `element-summary` responses for four players of the two clubs. Only the fix
 ### Upsert updates only the columns it is given (No trade-off)
 `upsert` listed every non-key column in its update, which would reset `stats_complete` to false on each fixtures load.
 It now updates the columns present in the rows.
+
+### The fixture of a row comes from `explain`, not the player's club (No trade-off)
+A player's current club is not the club they played for in an old gameweek, so a row placed by club lands on the wrong
+fixture after a transfer. The fixture is taken from the fixtures the player is explained in. A player is sent to
+`element-summary` when their club, or both clubs of their fixture if they have left it, has two fixtures in the gameweek.
+
+### A fixture without a history row yet is skipped until finished (Trade-off)
+- **Options:** fail the run when `element-summary` has no row for a started fixture, or skip it until the fixture finishes.
+- **Chosen:** skip while unfinished, fail once finished.
+- **Given up:** a lagging history row is stored on a later hourly run, not on the first.
+- **Why:** failing every hour, with an alert each time, over a row FPL has not published yet.
+
+### A live player who is not stored fails the run (Trade-off)
+- **Options:** skip players missing from `players`, or fail until the daily sync stores them.
+- **Chosen:** fail.
+- **Given up:** results for the whole gameweek can wait up to a day after FPL adds a player.
+- **Why:** a skipped player's row is lost for good once the fixture is flagged complete.
