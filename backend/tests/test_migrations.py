@@ -144,7 +144,9 @@ def test_player_fixture_stats_table_is_created_and_removed(
     command.upgrade(config, "head")
     indexes = asyncio.run(current_indexes())
     assert indexes["player_fixture_stats"] == {("gameweek_id",)}
+    assert "fpl_request_pause" in indexes
     command.check(config)
 
     command.downgrade(config, "94252e1753d6")
     assert "player_fixture_stats" not in asyncio.run(current_indexes())
+    assert "fpl_request_pause" not in asyncio.run(current_indexes())

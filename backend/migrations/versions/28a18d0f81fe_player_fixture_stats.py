@@ -1,4 +1,4 @@
-"""player fixture stats
+"""player fixture stats and fpl request pause
 
 Revision ID: 28a18d0f81fe
 Revises: 94252e1753d6
@@ -18,6 +18,12 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
+    op.create_table(
+        "fpl_request_pause",
+        sa.Column("id", sa.Integer(), autoincrement=False, nullable=False),
+        sa.Column("paused_until", sa.DateTime(timezone=True), nullable=False),
+        sa.PrimaryKeyConstraint("id"),
+    )
     op.create_table(
         "player_fixture_stats",
         sa.Column("player_id", sa.Integer(), nullable=False),
@@ -67,6 +73,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.drop_table("fpl_request_pause")
     op.drop_column("fixtures", "stats_complete")
     op.drop_index(
         op.f("ix_player_fixture_stats_gameweek_id"), table_name="player_fixture_stats"

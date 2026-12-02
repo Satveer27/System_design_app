@@ -1,10 +1,11 @@
 import json
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
 import pytest
-from app.fpl.errors import FplShapeError
-from app.models import Fixture, Player, PlayerFixtureStats
+from app.fpl.errors import FplRateLimitError, FplShapeError
+from app.models import Fixture, FplRequestPause, Player, PlayerFixtureStats
 from botocore.client import BaseClient
 from conftest import BUCKET
 from saved_player_list import FIXTURE, LATER, save_player_list
@@ -12,6 +13,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tasks import post_gameweek
+from tasks.fpl_pause import pause_until
 from tasks.load_clubs_gameweeks import load_clubs_gameweeks
 from tasks.load_fixtures import load_fixtures
 from tasks.load_players import load_players
@@ -91,8 +93,7 @@ class Fpl:
             post_gameweek, "fetch_element_summary", self.fetch_element_summary
         )
         monkeypatch.setattr(
-            "tasks.load_fixtures.fetch_fixtures",
-            lambda: json.dumps(self.fixtures).encode(),
+            post_gameweek, "fetch_fixtures", lambda: json.dumps(self.fixtures).encode()
         )
 
     def fetch_live(self, gameweek: int) -> bytes:
@@ -539,3 +540,57 @@ async def test_a_missing_history_row_of_an_unfinished_fixture_is_skipped(
 
     assert list(await stats_of(db_session, 57)) == [CLUB_3_FIXTURE]
     assert list(await stats_of(db_session, 58)) == [CLUB_3_FIXTURE, MOVED_FIXTURE]
+
+
+async def test_a_run_while_requests_are_paused_sends_nothing_and_does_not_fail(
+    db_session: AsyncSession, store: RawStore, fpl: Fpl
+) -> None:
+    stop_after_gameweek_1(fpl)
+    await pause_until(db_session, datetime.now(UTC) + timedelta(hours=1))
+
+    await run_post_gameweek(db_session, store)
+
+    assert fpl.live_requests == []
+    assert await row_count(db_session) == 0
+
+
+async def test_a_429_on_the_fixtures_request_starts_a_pause(
+    db_session: AsyncSession,
+    store: RawStore,
+    fpl: Fpl,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def limited() -> bytes:
+        raise FplRateLimitError("429", timedelta(minutes=10))
+
+    monkeypatch.setattr(post_gameweek, "fetch_fixtures", limited)
+
+    with pytest.raises(FplRateLimitError):
+        await run_post_gameweek(db_session, store)
+
+    assert await db_session.scalar(select(func.count(FplRequestPause.id))) == 1
+    assert fpl.live_requests == []
+
+
+async def test_a_429_stops_the_element_summary_requests(
+    db_session: AsyncSession,
+    store: RawStore,
+    fpl: Fpl,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    stop_after_gameweek_1(fpl)
+    play_moved_fixture_in_gameweek_1(fpl)
+    requests: list[int] = []
+
+    def limited(player_id: int) -> bytes:
+        requests.append(player_id)
+        raise FplRateLimitError("429", timedelta(minutes=10))
+
+    monkeypatch.setattr(post_gameweek, "fetch_element_summary", limited)
+
+    with pytest.raises(FplRateLimitError):
+        await run_post_gameweek(db_session, store)
+
+    assert len(requests) == 1
+    assert await row_count(db_session) == 0
+    assert await db_session.scalar(select(func.count(FplRequestPause.id))) == 1

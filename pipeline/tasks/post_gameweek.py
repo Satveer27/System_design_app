@@ -7,7 +7,7 @@ from collections.abc import Iterable
 from itertools import batched
 from typing import Any
 
-from app.fpl.client import fetch_element_summary, fetch_live
+from app.fpl.client import fetch_element_summary, fetch_fixtures, fetch_live
 from app.fpl.errors import FplShapeError
 from app.fpl.live import LivePlayer, MatchStats, parse_element_summary, parse_live
 from app.models import Fixture, Player, PlayerFixtureStats
@@ -16,7 +16,8 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tasks.daily_sync import run_with_session
-from tasks.load_fixtures import load_fixtures, save_fixtures
+from tasks.fpl_pause import FplPausedError, call_fpl
+from tasks.load_fixtures import FIXTURES_ENDPOINT, check_fixtures, load_fixtures
 from tasks.raw_store import RawStore
 
 log = logging.getLogger(__name__)
@@ -30,10 +31,17 @@ StatsRow = dict[str, Any]
 
 
 async def run_post_gameweek(session: AsyncSession, store: RawStore) -> None:
+    """Does nothing while FPL requests are paused."""
+    try:
+        await store_started_fixtures(session, store)
+    except FplPausedError as error:
+        log.warning("%s, skipping this run", error)
+
+
+async def store_started_fixtures(session: AsyncSession, store: RawStore) -> None:
     """Refreshes the fixtures, then stores the stats of every started fixture whose
     stats are not complete, one gameweek at a time."""
-    save_fixtures(store)
-    await load_fixtures(session, store)
+    await refresh_fixtures(session, store)
     pending = list(
         await session.scalars(
             select(Fixture)
@@ -49,6 +57,13 @@ async def run_post_gameweek(session: AsyncSession, store: RawStore) -> None:
         await store_gameweek(session, store, gameweek_id, in_gameweek)
 
 
+async def refresh_fixtures(session: AsyncSession, store: RawStore) -> None:
+    body = await call_fpl(session, fetch_fixtures)
+    store.save(FIXTURES_ENDPOINT, body)
+    check_fixtures(body)
+    await load_fixtures(session, store)
+
+
 async def store_gameweek(
     session: AsyncSession,
     store: RawStore,
@@ -58,7 +73,7 @@ async def store_gameweek(
     """Saves the gameweek's live response, stores the rows of the pending fixtures,
     flags the finished ones as complete, then commits. Players not yet stored are
     skipped and no fixture is flagged complete until they are stored."""
-    body = fetch_live(gameweek_id)
+    body = await call_fpl(session, fetch_live, gameweek_id)
     store.save(LIVE_ENDPOINT, body, gameweek_id)
     live = parse_live(body)
     double_clubs = await clubs_playing_twice(session, gameweek_id)
@@ -81,7 +96,7 @@ async def store_gameweek(
         fixtures = [pending_by_id[fixture] for fixture in fixture_ids]
         if plays_twice(player_clubs[player.id], fixtures, double_clubs):
             rows += await double_gameweek_rows(
-                store, gameweek_id, player.id, fixture_ids, finished_ids
+                session, store, gameweek_id, player.id, fixture_ids, finished_ids
             )
         else:
             rows.append(single_fixture_row(gameweek_id, player, fixture_ids))
@@ -130,6 +145,7 @@ def single_fixture_row(
 
 
 async def double_gameweek_rows(
+    session: AsyncSession,
     store: RawStore,
     gameweek_id: int,
     player_id: int,
@@ -139,7 +155,7 @@ async def double_gameweek_rows(
     """Returns one row per fixture from the player's `element-summary` history. A
     fixture missing from it fails the run if the fixture is finished."""
     await asyncio.sleep(ELEMENT_SUMMARY_DELAY_SECONDS)
-    body = fetch_element_summary(player_id)
+    body = await call_fpl(session, fetch_element_summary, player_id)
     store.save(f"{ELEMENT_SUMMARY_ENDPOINT}/{player_id}", body, gameweek_id)
     history = {row.fixture: row for row in parse_element_summary(body).history}
     missing = [fixture for fixture in fixture_ids if fixture not in history]

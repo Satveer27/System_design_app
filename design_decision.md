@@ -142,18 +142,35 @@ reads `live` stats, so a tag column adds nothing the rules do not already guaran
 
 ## #14 addendum: where the deadline comes from
 
-### The deadline is read from the stored gameweeks (Trade-off)
-- **Options:** read `deadline_time` from the `gameweeks` table, loaded once a day by `daily_sync`, or refresh the
-  gameweeks from FPL on every hourly run. Only the first is built.
-- **Chosen:** the stored deadline. `pre_deadline` fetches a fresh player list only when it takes the snapshot, and it does
-  not update the `gameweeks` table.
-- **Given up:** the deadline can be up to a day old. If FPL moves a deadline earlier after the last sync, the job can run
-  after the real deadline and miss the snapshot. The job checks that FPL's next gameweek matches the stored one, so a
-  snapshot taken after the deadline fails and saves nothing.
-- **Why:** deadlines move rarely, and refreshing them every hour costs a request an hour for a few moves a season.
+### The deadline is refreshed from FPL every hour (Trade-off)
+- **Options:** read `deadline_time` from the `gameweeks` table, loaded once a day by `daily_sync`, or fetch the player
+  list on every hourly run and refresh the gameweeks from it before reading the deadline.
+- **Chosen:** fetch every hour. The response is saved to S3 and the gameweeks are upserted, so a deadline FPL moved is
+  used within the hour. The snapshot reuses that response and makes no second request.
+- **Given up:** 24 requests a day instead of at most one per gameweek, and 24 saved copies of the player list a day.
+  Sat chose this after the stored deadline was found to be up to a day old.
+- **Why:** a deadline moved earlier after the daily sync could pass before the job acted, and the snapshot cannot be
+  taken after the deadline.
 
 ### How a missed snapshot is alerted (No trade-off)
-Two things alert Discord. A deadline that passed in the last hour with no snapshot rows sends a message from the job. A task
-that raises, for example the gameweek mismatch check when FPL's next gameweek differs from the stored one, alerts through
-the failure callback. The first check also uses the stored deadline, so it can stay quiet when a deadline was moved
-earlier. This is from reading the code; the moved deadline case has not been run.
+Two things alert Discord. A deadline that passed in the last hour with no snapshot rows sends a message from the job, now
+using the refreshed deadline. A task that raises, for example the gameweek mismatch check, alerts through the failure
+callback. This is from reading the code.
+
+## #15 addendum: pausing requests after a 429
+
+### A 429 pauses requests through a row in the database (Trade-off)
+- **Options:** keep the pause in Redis, in Airflow's own variables, or in a one-row table.
+- **Chosen:** the table `fpl_request_pause`. A 429 stores `paused_until` from `Retry-After`, or 15 minutes if the header has no
+  number of seconds. Until then `post_gameweek` skips its run without failing or alerting. The 429 itself fails the task, so
+  it alerts once.
+- **Given up:** the tasks need a session to check it, so `daily_sync` (two requests a day) does not use it. A paused run
+  waits for the next hourly run and does not retry sooner.
+- **Why:** the pipeline already uses the database, Redis is not set up in the Airflow containers, and Airflow variables
+  cannot be used in tests without Airflow.
+
+### The pre-deadline job ignores the pause (Trade-off)
+- **Options:** respect the pause like the other jobs, or send its one request anyway.
+- **Chosen:** send it, and still record a 429 as a pause.
+- **Given up:** one request an hour can be sent during a pause.
+- **Why:** the snapshot cannot be taken after the deadline.

@@ -1,6 +1,8 @@
+from datetime import timedelta
+
 import httpx
 
-from app.fpl.errors import FplRequestError
+from app.fpl.errors import FplRateLimitError, FplRequestError
 
 BOOTSTRAP_URL = "https://fantasy.premierleague.com/api/bootstrap-static/"
 FIXTURES_URL = "https://fantasy.premierleague.com/api/fixtures/"
@@ -10,6 +12,7 @@ USER_AGENT = (
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 )
 TIMEOUT_SECONDS = 30.0
+DEFAULT_RETRY_AFTER = timedelta(minutes=15)
 
 
 def fetch_bootstrap(transport: httpx.BaseTransport | None = None) -> bytes:
@@ -44,6 +47,14 @@ def fetch(url: str, transport: httpx.BaseTransport | None) -> bytes:
             response = client.get(url)
     except httpx.HTTPError as error:
         raise FplRequestError(f"Request to {url} failed: {error}") from error
+    if response.status_code == httpx.codes.TOO_MANY_REQUESTS:
+        raise FplRateLimitError(f"{url} returned 429", retry_after(response))
     if response.status_code != httpx.codes.OK:
         raise FplRequestError(f"{url} returned {response.status_code}")
     return response.content
+
+
+def retry_after(response: httpx.Response) -> timedelta:
+    """The seconds in the Retry-After header, or the default if it has none."""
+    seconds = response.headers.get("Retry-After", "")
+    return timedelta(seconds=int(seconds)) if seconds.isdigit() else DEFAULT_RETRY_AFTER
