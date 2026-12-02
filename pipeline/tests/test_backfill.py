@@ -38,7 +38,7 @@ async def test_loads_every_finished_gameweek_not_yet_stored(
     stored = (await stored_fixtures(db_session)).values()
     for fixture in stored:
         assert fixture.stats_complete == (fixture.gameweek_id in FINISHED_GAMEWEEKS)
-    played = [e for e in fpl.live["elements"] if e["id"] == SAMPLE_PLAYER][0]
+    played = next(e for e in fpl.live["elements"] if e["id"] == SAMPLE_PLAYER)
     assert list(await stats_of(db_session, SAMPLE_PLAYER)) == [
         played["explain"][0]["fixture"]
     ]
