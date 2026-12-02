@@ -33,3 +33,8 @@ class CsrfError(AuthError):
 class RateLimitError(AuthError):
     def __init__(self) -> None:
         super().__init__("Too many requests, try again later")
+
+
+class NotSignedInError(AuthError):
+    def __init__(self) -> None:
+        super().__init__("Sign in to continue")

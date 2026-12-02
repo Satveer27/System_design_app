@@ -7,15 +7,31 @@ from app.auth.errors import (
     AuthError,
     CsrfError,
     InvalidReturnToError,
+    NotSignedInError,
     RateLimitError,
 )
 from app.schemas.error import ErrorResponse
-from app.services.errors import NotFoundError
+from app.services.errors import (
+    GameweekNotFoundError,
+    PlanLimitError,
+    PlanNotFoundError,
+    PlayerNotFoundError,
+    UnknownPlayersError,
+)
 
 STATUS_CODES: dict[type[AuthError], int] = {
     InvalidReturnToError: status.HTTP_400_BAD_REQUEST,
     CsrfError: status.HTTP_403_FORBIDDEN,
+    NotSignedInError: status.HTTP_401_UNAUTHORIZED,
     RateLimitError: status.HTTP_429_TOO_MANY_REQUESTS,
+}
+
+SERVICE_STATUS_CODES: dict[type[Exception], int] = {
+    GameweekNotFoundError: status.HTTP_404_NOT_FOUND,
+    PlanNotFoundError: status.HTTP_404_NOT_FOUND,
+    PlayerNotFoundError: status.HTTP_404_NOT_FOUND,
+    PlanLimitError: status.HTTP_409_CONFLICT,
+    UnknownPlayersError: status.HTTP_422_UNPROCESSABLE_CONTENT,
 }
 
 
@@ -30,8 +46,8 @@ async def handle_auth_error(request: Request, error: AuthError) -> JSONResponse:
     )
 
 
-async def handle_not_found(request: Request, error: NotFoundError) -> JSONResponse:
+async def handle_service_error(request: Request, error: Exception) -> JSONResponse:
     return JSONResponse(
         ErrorResponse(detail=str(error)).model_dump(),
-        status_code=status.HTTP_404_NOT_FOUND,
+        status_code=SERVICE_STATUS_CODES[type(error)],
     )
