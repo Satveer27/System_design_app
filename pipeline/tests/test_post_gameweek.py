@@ -459,12 +459,14 @@ async def test_a_player_who_is_not_stored_is_skipped_and_stored_once_they_are(
     store: RawStore,
     fpl: Fpl,
     monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     stop_after_gameweek_1(fpl)
     await db_session.execute(delete(Player).where(Player.id == 1))
 
     await run_post_gameweek(db_session, store)
 
+    assert "Players not stored, skipped: [1]" in caplog.text
     assert await stats_of(db_session, 1) == {}
     assert len(await stats_of(db_session, 2)) == 1
     fixtures = await stored_fixtures(db_session)

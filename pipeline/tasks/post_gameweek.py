@@ -1,6 +1,7 @@
 """Stores player stats for each started fixture every hour until it finishes."""
 
 import asyncio
+import logging
 from collections import Counter
 from collections.abc import Iterable
 from itertools import batched
@@ -17,6 +18,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from tasks.daily_sync import run_with_session
 from tasks.load_fixtures import load_fixtures, save_fixtures
 from tasks.raw_store import RawStore
+
+log = logging.getLogger(__name__)
 
 LIVE_ENDPOINT = "live"
 ELEMENT_SUMMARY_ENDPOINT = "element-summary"
@@ -84,6 +87,8 @@ async def store_gameweek(
             rows.append(single_fixture_row(gameweek_id, player, fixture_ids))
 
     await store_rows(session, rows)
+    if unstored_players:
+        log.warning("Players not stored, skipped: %s", unstored_players)
     complete_ids = [] if unstored_players else finished_ids
     await session.execute(
         update(Fixture).where(Fixture.id.in_(complete_ids)).values(stats_complete=True)
@@ -103,7 +108,7 @@ async def clubs_playing_twice(session: AsyncSession, gameweek_id: int) -> set[in
 
 
 def plays_twice(club_id: int, fixtures: list[Fixture], double_clubs: set[int]) -> bool:
-    """Whether the player's club, or both clubs of the fixtures if the player's club
+    """Whether the player's club, or either club of the fixtures if the player's club
     is not in them, has two fixtures in the gameweek."""
     clubs = {
         club for item in fixtures for club in (item.home_club_id, item.away_club_id)
@@ -131,7 +136,7 @@ async def double_gameweek_rows(
     fixture_ids: list[int],
     finished_ids: set[int],
 ) -> list[StatsRow]:
-    """Stores one row per fixture from the player's `element-summary` history. A
+    """Returns one row per fixture from the player's `element-summary` history. A
     fixture missing from it fails the run if the fixture is finished."""
     await asyncio.sleep(ELEMENT_SUMMARY_DELAY_SECONDS)
     body = fetch_element_summary(player_id)
