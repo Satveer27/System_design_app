@@ -7,7 +7,7 @@ from itertools import batched
 from typing import Any
 
 from app.fpl.client import fetch_element_summary, fetch_live
-from app.fpl.errors import FplError, FplShapeError
+from app.fpl.errors import FplShapeError
 from app.fpl.live import LivePlayer, MatchStats, parse_element_summary, parse_live
 from app.models import Fixture, Player, PlayerFixtureStats
 from sqlalchemy import select, update
@@ -53,7 +53,8 @@ async def store_gameweek(
     pending: list[Fixture],
 ) -> None:
     """Saves the gameweek's live response, stores the rows of the pending fixtures,
-    flags the finished ones as complete, then commits."""
+    flags the finished ones as complete, then commits. Players not yet stored are
+    skipped and no fixture is flagged complete until they are stored."""
     body = fetch_live(gameweek_id)
     store.save(LIVE_ENDPOINT, body, gameweek_id)
     live = parse_live(body)
@@ -65,13 +66,15 @@ async def store_gameweek(
     finished_ids = {fixture.id for fixture in pending if fixture.finished}
 
     rows: list[StatsRow] = []
+    unstored_players: list[int] = []
     for player in live.elements:
         explained = [item.fixture for item in player.explain]
         fixture_ids = [fixture for fixture in explained if fixture in pending_by_id]
         if not fixture_ids:
             continue
         if player.id not in player_clubs:
-            raise FplError(f"Player {player.id} is not stored")
+            unstored_players.append(player.id)
+            continue
         fixtures = [pending_by_id[fixture] for fixture in fixture_ids]
         if plays_twice(player_clubs[player.id], fixtures, double_clubs):
             rows += await double_gameweek_rows(
@@ -81,8 +84,9 @@ async def store_gameweek(
             rows.append(single_fixture_row(gameweek_id, player, fixture_ids))
 
     await store_rows(session, rows)
+    complete_ids = [] if unstored_players else finished_ids
     await session.execute(
-        update(Fixture).where(Fixture.id.in_(finished_ids)).values(stats_complete=True)
+        update(Fixture).where(Fixture.id.in_(complete_ids)).values(stats_complete=True)
     )
     await session.commit()
 

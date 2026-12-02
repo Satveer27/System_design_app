@@ -3,11 +3,11 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
-from app.fpl.errors import FplError, FplShapeError
+from app.fpl.errors import FplShapeError
 from app.models import Fixture, Player, PlayerFixtureStats
 from botocore.client import BaseClient
 from conftest import BUCKET
-from saved_player_list import FIXTURE, save_player_list
+from saved_player_list import FIXTURE, LATER, save_player_list
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -454,16 +454,29 @@ async def test_an_element_summary_without_the_fixture_stores_nothing(
     assert await row_count(db_session) == 0
 
 
-async def test_a_player_who_is_not_stored_fails_the_run(
-    db_session: AsyncSession, store: RawStore, fpl: Fpl
+async def test_a_player_who_is_not_stored_is_skipped_and_stored_once_they_are(
+    db_session: AsyncSession,
+    store: RawStore,
+    fpl: Fpl,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     stop_after_gameweek_1(fpl)
     await db_session.execute(delete(Player).where(Player.id == 1))
 
-    with pytest.raises(FplError, match="Player 1 is not stored"):
-        await run_post_gameweek(db_session, store)
+    await run_post_gameweek(db_session, store)
 
-    assert await row_count(db_session) == 0
+    assert await stats_of(db_session, 1) == {}
+    assert len(await stats_of(db_session, 2)) == 1
+    fixtures = await stored_fixtures(db_session)
+    assert not any(fixture.stats_complete for fixture in fixtures.values())
+
+    save_player_list(store, monkeypatch, FIXTURE.read_bytes(), LATER)
+    await load_players(db_session, store)
+    await run_post_gameweek(db_session, store)
+
+    assert len(await stats_of(db_session, 1)) == 1
+    fixtures = await stored_fixtures(db_session)
+    assert fixtures[CLUB_3_FIXTURE].stats_complete is True
 
 
 async def test_a_player_who_changed_club_keeps_the_fixture_they_played(
