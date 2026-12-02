@@ -163,11 +163,13 @@ callback. This is from reading the code.
 - **Options:** a shared pause (a row in the database, checked before every request), a pause held in memory, or none.
   The shared pause was built first and removed at Sat's request.
 - **Chosen:** none. A 429 raises the existing request error, which stops the run, so the rest of an `element-summary`
-  loop is not sent. The task fails, alerts once, and Airflow retries twice, five minutes apart.
-- **Given up:** the next hourly run asks FPL again even if the 429 carried a longer `Retry-After`. The delay between
+  loop is not sent. Airflow retries the task twice, five minutes apart, and alerts only if the third try also fails. A 429
+  that clears before then sends no alert.
+- **Given up:** the next hourly run asks FPL again even if the 429 carried a longer `Retry-After`. The two hourly jobs
+  (`pre_deadline` and `post_gameweek`) can run at the same time, so a 429 in one does not stop the other. The delay between
   `element-summary` requests is 0.5 seconds.
-- **Why:** every task is its own process and the jobs do not run in parallel, so a memory pause is lost between runs and a
-  database pause only matters when `Retry-After` is longer than the hour to the next run.
+- **Why:** a pause held in memory is lost between task processes, and a database pause only matters when `Retry-After` is
+  longer than the hour to the next run. Sat asked for no pause.
 
 ## #15 addendum: price in the snapshot
 
