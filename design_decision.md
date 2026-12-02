@@ -229,6 +229,13 @@ added in this issue migration, not nullable, because no rows exist yet. Past gam
 ### `owner_username` can be null (No trade-off)
 `users.username` is nullable, so the shared view returns `null` for an owner who has not chosen one.
 
+### Tier lists are capped at twenty per user (Trade-off)
+- **Options:** cap the number of tier lists and return them all, or leave them unlimited and paginate `GET /api/tier-lists`.
+- **Chosen:** a cap of twenty, counted in the service before the insert, with a 409 like the Plans limit.
+- **Given up:** a user who wants a twenty-first must delete one, and two simultaneous creates could both pass the count.
+- **Why:** the list stays small (at most 20 tier lists of at most 1000 players), so the contract's `{"items": [...]}` needs no
+  paging parameters. Twenty is my choice; the issue sets no number.
+
 ## #20 Players API: player detail and history
 
 ### Blank gameweeks in `upcoming` are empty entries (Trade-off)
@@ -245,10 +252,3 @@ added in this issue migration, not nullable, because no rows exist yet. Past gam
 - **Chosen:** the current club, because storing them needs a migration this issue does not have.
 - **Given up:** a player who changed club mid-season shows wrong opponents for fixtures with the old club.
 - **Why:** Sat asked for a follow-up issue to store them per row.
-
-### Tier lists are capped at twenty per user (Trade-off)
-- **Options:** cap the number of tier lists and return them all, or leave them unlimited and paginate `GET /api/tier-lists`.
-- **Chosen:** a cap of twenty, counted in the service before the insert, with a 409 like the Plans limit.
-- **Given up:** a user who wants a twenty-first must delete one, and two simultaneous creates could both pass the count.
-- **Why:** the list stays small (at most 20 tier lists of at most 1000 players), so the contract's `{"items": [...]}` needs no
-  paging parameters. Twenty is my choice; the issue sets no number.
