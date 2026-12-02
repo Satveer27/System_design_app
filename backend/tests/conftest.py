@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import get_auth_settings, get_google_client
 from app.auth.google import GoogleClient
+from app.auth.sessions import Session, SessionData, SessionStore, session_key
 from app.config import Settings
 from app.db import engine, get_db_session
 from app.main import app
@@ -71,8 +72,26 @@ def client_ip() -> str:
 
 
 @pytest.fixture
+def created_session_ids(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Ids of the sessions the test creates, which are deleted after it."""
+    ids: list[str] = []
+    create = SessionStore.create
+
+    async def record_create(self: SessionStore, data: SessionData) -> Session:
+        session = await create(self, data)
+        ids.append(session.id)
+        return session
+
+    monkeypatch.setattr(SessionStore, "create", record_create)
+    return ids
+
+
+@pytest.fixture
 async def browser(
-    google: FakeGoogle, db_session: AsyncSession, client_ip: str
+    google: FakeGoogle,
+    db_session: AsyncSession,
+    client_ip: str,
+    created_session_ids: list[str],
 ) -> AsyncIterator[AsyncClient]:
     """HTTPS client with a cookie jar, faked Google and a rolled-back database."""
     app.dependency_overrides = {
@@ -86,7 +105,8 @@ async def browser(
     async with AsyncClient(transport=transport, base_url="https://test") as client:
         yield client
     app.dependency_overrides = {}
-    await delete_keys("session:*")
+    for session_id in created_session_ids:
+        await redis_client.delete(session_key(session_id))
 
 
 @pytest.fixture
