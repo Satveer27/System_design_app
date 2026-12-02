@@ -71,3 +71,32 @@ The gameweek comes first because the job and phase 2 read by gameweek.
 ### Gameweek must match FPL's `is_next` (No trade-off)
 The expected points in the response belong to FPL's next gameweek. If it differs from the gameweek read from the database
 (a deadline moved since the daily sync), the task fails and nothing is saved.
+
+
+## #15 Gameweek results
+
+### Stats are stored per started fixture, not once per gameweek (Trade-off)
+- **Options:** act once after FPL marks the gameweek finished and data checked (the issue text), or every hour
+  store the fixtures that have started until each is finished.
+- **Chosen:** hourly, per fixture. A new `fixtures.stats_complete` flag stops a finished fixture being fetched again.
+- **Given up:** stored numbers for an unfinished fixture can change on the next run, and the job needs a fresh
+  `fixtures` response (one extra request) every hour.
+- **Why:** waiting for the whole gameweek leaves results days old on the site. The gameweek to fetch comes from the
+  started fixtures in our own table, so no schedule or `is_current` flag is needed.
+
+### Double gameweek players come from `element-summary` (Trade-off)
+- **Options:** leave the stats FPL only gives as gameweek totals empty for these rows, copy the totals onto both
+  rows, or fetch `element-summary/{id}/` for the players of clubs with two fixtures.
+- **Chosen:** `element-summary`, about 50 to 100 requests in a double gameweek and none otherwise. Those players'
+  rows never use `live` stats, so a later `live` run cannot overwrite them.
+- **Given up:** the "few requests per run" pipeline rule, which now has this one exception.
+- **Why:** NULLs or doubled totals would leave the table less accurate than FPL's own app. A club with two fixtures
+  is read from the fixtures table, so it is known before the second match is played.
+
+### Double gameweek test data (No trade-off)
+No real double gameweek exists yet. The test moves real fixture 12 into gameweek 1 in the fixtures response and uses
+real `element-summary` responses for four players of the two clubs. Only the fixture's gameweek is changed.
+
+### Upsert updates only the columns it is given (No trade-off)
+`upsert` listed every non-key column in its update, which would reset `stats_complete` to false on each fixtures load.
+It now updates the columns present in the rows.

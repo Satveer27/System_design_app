@@ -56,7 +56,8 @@ def expected_fixture(item: Row, fetched_at: datetime) -> Row:
 
 
 async def stored_fixtures(session: AsyncSession) -> dict[int, Row]:
-    result = await session.execute(select(*Fixture.__table__.columns))
+    columns = [c for c in Fixture.__table__.columns if c.name != "stats_complete"]
+    result = await session.execute(select(*columns))
     return {row["id"]: dict(row) for row in result.mappings()}
 
 

@@ -57,16 +57,11 @@ async def upsert(
     rows: Sequence[dict[str, Any]],
     fetched_at: datetime,
 ) -> None:
-    """Inserts or updates the rows in batches, without committing."""
+    """Inserts or updates the columns in the rows, in batches. Does not commit."""
     for batch in batched(rows, UPSERT_BATCH_SIZE, strict=False):
-        statement = insert(model).values(
-            [row | {"fetched_at": fetched_at} for row in batch]
-        )
-        updated = {
-            column.name: statement.excluded[column.name]
-            for column in model.__table__.columns
-            if not column.primary_key
-        }
+        values = [row | {"fetched_at": fetched_at} for row in batch]
+        statement = insert(model).values(values)
+        updated = {name: statement.excluded[name] for name in values[0] if name != "id"}
         await session.execute(
             statement.on_conflict_do_update(index_elements=[model.id], set_=updated)
         )

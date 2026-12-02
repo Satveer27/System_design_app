@@ -133,3 +133,18 @@ def test_fixture_started_and_finished_are_nullable_and_downgrade_restores_not_nu
 
     command.upgrade(config, "head")
     assert {"started", "finished"} <= asyncio.run(fixture_nullable_columns())
+
+
+def test_player_fixture_stats_table_is_created_and_removed(
+    existing_temporary_database: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DB_NAME", existing_temporary_database)
+    config = Config("alembic.ini")
+
+    command.upgrade(config, "head")
+    indexes = asyncio.run(current_indexes())
+    assert indexes["player_fixture_stats"] == {("gameweek_id",)}
+    command.check(config)
+
+    command.downgrade(config, "94252e1753d6")
+    assert "player_fixture_stats" not in asyncio.run(current_indexes())

@@ -68,6 +68,8 @@ pipeline/
 ## Pipeline rules
 - Call FPL only from `fpl/`, with a browser-style User-Agent and a few requests per run. Use
   `/event/{gw}/live/` for gameweek stats, not one request per player.
+  The one exception: a player whose club has two fixtures in the gameweek also gets
+  `/element-summary/{id}/`, because `live` adds the fixtures together.
 - Save every FPL response unchanged to S3 before parsing it. Clean tables are rebuilt from S3.
 - Check the shape of each response. If fields are missing or renamed, fail the task and alert on
   Discord. Never save partial or guessed data.
