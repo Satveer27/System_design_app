@@ -1,11 +1,11 @@
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 import pytest
 from app.fpl.bootstrap import parse_bootstrap
-from app.fpl.errors import FplError, FplRateLimitError, FplShapeError
-from app.models import ExpectedPointsSnapshot, FplRequestPause, Gameweek, Player
+from app.fpl.errors import FplError, FplShapeError
+from app.models import ExpectedPointsSnapshot, Gameweek, Player
 from botocore.client import BaseClient
 from conftest import BUCKET
 from saved_player_list import FETCHED_AT, FIXTURE, LATER, save_player_list
@@ -307,34 +307,3 @@ async def test_a_deadline_moved_earlier_is_used_before_the_next_daily_sync(
     await run_pre_deadline(db_session, store, now)
 
     assert len(await snapshots(db_session)) == len(response["elements"])
-
-
-async def test_a_rate_limited_request_starts_a_pause_and_fails_the_run(
-    db_session: AsyncSession,
-    store: RawStore,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    def limited() -> bytes:
-        raise FplRateLimitError("429", timedelta(minutes=10))
-
-    monkeypatch.setattr(pre_deadline, "fetch_bootstrap", limited)
-    gameweek = await next_gameweek(db_session)
-
-    with pytest.raises(FplRateLimitError):
-        await run_pre_deadline(db_session, store, gameweek.deadline_time - ONE_HOUR)
-
-    assert await db_session.scalar(select(func.count(FplRequestPause.id))) == 1
-
-
-async def test_runs_while_requests_are_paused(
-    db_session: AsyncSession, store: RawStore, fetches: list[bytes]
-) -> None:
-    db_session.add(
-        FplRequestPause(id=1, paused_until=datetime.now(UTC) + timedelta(days=30))
-    )
-    gameweek = await next_gameweek(db_session)
-
-    await run_pre_deadline(db_session, store, gameweek.deadline_time - ONE_HOUR)
-
-    assert len(fetches) == 1
-    assert len(await snapshots(db_session)) > 0

@@ -157,20 +157,14 @@ Two things alert Discord. A deadline that passed in the last hour with no snapsh
 using the refreshed deadline. A task that raises, for example the gameweek mismatch check, alerts through the failure
 callback. This is from reading the code.
 
-## #15 addendum: pausing requests after a 429
+## #15 addendum: requests after a 429
 
-### A 429 pauses requests through a row in the database (Trade-off)
-- **Options:** keep the pause in Redis, in Airflow's own variables, or in a one-row table.
-- **Chosen:** the table `fpl_request_pause`. A 429 stores `paused_until` from `Retry-After`, or 15 minutes if the header has no
-  number of seconds. Until then `post_gameweek` skips its run without failing or alerting. The 429 itself fails the task, so
-  it alerts once.
-- **Given up:** the tasks need a session to check it, so `daily_sync` (two requests a day) does not use it. A paused run
-  waits for the next hourly run and does not retry sooner.
-- **Why:** the pipeline already uses the database, Redis is not set up in the Airflow containers, and Airflow variables
-  cannot be used in tests without Airflow.
-
-### The pre-deadline job ignores the pause (Trade-off)
-- **Options:** respect the pause like the other jobs, or send its one request anyway.
-- **Chosen:** send it, and still record a 429 as a pause.
-- **Given up:** one request an hour can be sent during a pause.
-- **Why:** the snapshot cannot be taken after the deadline.
+### A 429 fails the task and nothing remembers it (Trade-off)
+- **Options:** a shared pause (a row in the database, checked before every request), a pause held in memory, or none.
+  The shared pause was built first and removed at Sat's request.
+- **Chosen:** none. A 429 raises the existing request error, which stops the run, so the rest of an `element-summary`
+  loop is not sent. The task fails, alerts once, and Airflow retries twice, five minutes apart.
+- **Given up:** the next hourly run asks FPL again even if the 429 carried a longer `Retry-After`. The delay between
+  `element-summary` requests is 0.5 seconds.
+- **Why:** every task is its own process and the jobs do not run in parallel, so a memory pause is lost between runs and a
+  database pause only matters when `Retry-After` is longer than the hour to the next run.

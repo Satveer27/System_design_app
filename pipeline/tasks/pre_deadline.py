@@ -14,7 +14,6 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tasks.alerts import send_alert
-from tasks.fpl_pause import call_fpl_ignoring_pause
 from tasks.load_clubs_gameweeks import (
     BOOTSTRAP_ENDPOINT,
     check_player_list,
@@ -33,7 +32,7 @@ async def run_pre_deadline(
     """Saves the player list and refreshes the stored gameweeks from it. Saves the
     snapshot if the next deadline is within an hour and none exists yet, and alerts
     for a deadline that passed since the last hourly check without one."""
-    body = await call_fpl_ignoring_pause(session, fetch_bootstrap)
+    body = fetch_bootstrap()
     store.save(BOOTSTRAP_ENDPOINT, body)
     bootstrap = check_player_list(body)
     await upsert(

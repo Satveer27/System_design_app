@@ -70,7 +70,6 @@ pipeline/
   `/event/{gw}/live/` for gameweek stats, not one request per player.
   The one exception: a player whose club has two fixtures in the gameweek also gets
   `/element-summary/{id}/`, because `live` adds the fixtures together.
-- A 429 from FPL pauses further requests until its `Retry-After` time (`tasks/fpl_pause.py`).
 - Save every FPL response unchanged to S3 before parsing it. Clean tables are rebuilt from S3.
 - Check the shape of each response. If fields are missing or renamed, fail the task and alert on
   Discord. Never save partial or guessed data.
