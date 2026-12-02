@@ -9,7 +9,7 @@ from app.fpl.bootstrap import Position
 from app.fpl.errors import FplShapeError
 from app.models import Player
 from botocore.client import BaseClient
-from conftest import BUCKET
+from post_gameweek_helpers import BUCKET
 from saved_player_list import (
     FETCHED_AT,
     FIXTURE,

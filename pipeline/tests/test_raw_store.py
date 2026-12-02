@@ -5,7 +5,8 @@ import pytest
 from app.config import S3Settings
 from botocore.client import BaseClient
 from botocore.exceptions import EndpointConnectionError
-from conftest import BUCKET, REGION, SETTING_VALUES
+from conftest import REGION, SETTING_VALUES
+from post_gameweek_helpers import BUCKET
 from pydantic import ValidationError
 
 from tasks import raw_store

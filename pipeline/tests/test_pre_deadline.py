@@ -7,7 +7,7 @@ from app.fpl.bootstrap import parse_bootstrap
 from app.fpl.errors import FplError, FplShapeError
 from app.models import ExpectedPointsSnapshot, Gameweek, Player
 from botocore.client import BaseClient
-from conftest import BUCKET
+from post_gameweek_helpers import BUCKET
 from saved_player_list import FETCHED_AT, FIXTURE, LATER, save_player_list
 from sqlalchemy import Row, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession

@@ -4,13 +4,24 @@ import boto3
 import pytest
 from app.config import S3Settings
 from app.db import engine
+from app.models import Player
 from botocore.client import BaseClient
 from moto import mock_aws
+from post_gameweek_helpers import (
+    BUCKET,
+    CHANGED_CLUB_PLAYER,
+    DOUBLE_PLAYERS,
+    SINGLE_PLAYERS,
+    Fpl,
+)
+from saved_player_list import FIXTURE, save_player_list
+from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from tasks.load_clubs_gameweeks import load_clubs_gameweeks
+from tasks.load_players import load_players
 from tasks.raw_store import RawStore
 
-BUCKET = "test-raw-bucket"
 REGION = "eu-west-2"
 SETTING_VALUES = {
     "S3_BUCKET": BUCKET,
@@ -49,7 +60,26 @@ async def db_session() -> AsyncIterator[AsyncSession]:
     async with engine.connect() as connection:
         transaction = await connection.begin()
         async with AsyncSession(
-            bind=connection, join_transaction_mode="create_savepoint"
+            bind=connection,
+            join_transaction_mode="create_savepoint",
+            expire_on_commit=False,
         ) as session:
             yield session
         await transaction.rollback()
+
+
+@pytest.fixture
+def fpl(monkeypatch: pytest.MonkeyPatch) -> Fpl:
+    return Fpl(monkeypatch)
+
+
+@pytest.fixture
+async def players_loaded(
+    db_session: AsyncSession, store: RawStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Clubs, gameweeks and the players used in the pipeline tests are stored."""
+    save_player_list(store, monkeypatch, FIXTURE.read_bytes())
+    await load_clubs_gameweeks(db_session, store)
+    await load_players(db_session, store)
+    kept = SINGLE_PLAYERS + DOUBLE_PLAYERS + [CHANGED_CLUB_PLAYER]
+    await db_session.execute(delete(Player).where(Player.id.not_in(kept)))

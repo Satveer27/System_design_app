@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 from app.fpl.errors import FplRequestError, FplShapeError
 from app.models import Fixture
-from conftest import BUCKET
+from post_gameweek_helpers import BUCKET
 from saved_player_list import FETCHED_AT, FIXTURE, LATER, save_player_list
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
