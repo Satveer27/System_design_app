@@ -3,20 +3,17 @@ from typing import Any
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.fpl.bootstrap import Position
 from app.models import (
-    Club,
     ExpectedPointsSnapshot,
-    Gameweek,
     Plan,
     Player,
     User,
 )
-from tests.api.test_players import BOOTSTRAP, FETCHED_AT, player_row
-from tests.fake_google import sign_in
+from tests.api.test_players import FETCHED_AT
 
 SQUAD_SHAPE = {
     Position.GOALKEEPER: 2,
@@ -30,25 +27,6 @@ STARTERS = {
     Position.MIDFIELDER: 4,
     Position.FORWARD: 2,
 }
-
-
-@pytest.fixture
-async def stored_players(db_session: AsyncSession) -> list[Player]:
-    await db_session.execute(delete(Player))
-    await db_session.execute(delete(Club))
-    await db_session.execute(delete(Gameweek))
-    db_session.add_all(
-        Club(**club.model_dump(), fetched_at=FETCHED_AT) for club in BOOTSTRAP.clubs
-    )
-    db_session.add_all(
-        Gameweek(**gameweek.model_dump(), fetched_at=FETCHED_AT)
-        for gameweek in BOOTSTRAP.gameweeks
-    )
-    await db_session.flush()
-    players = [player_row(source) for source in BOOTSTRAP.players]
-    db_session.add_all(players)
-    await db_session.flush()
-    return players
 
 
 def cheapest_squad(players: list[Player]) -> list[dict[str, Any]]:
@@ -84,12 +62,6 @@ def starters_of(squad: list[dict[str, Any]], count: int) -> list[int]:
 async def csrf_headers(browser: AsyncClient) -> dict[str, str]:
     token = (await browser.get("/api/session")).json()["csrf_token"]
     return {"X-CSRF-Token": token}
-
-
-@pytest.fixture
-async def signed_in(browser: AsyncClient, stored_players: list[Player]) -> AsyncClient:
-    await sign_in(browser)
-    return browser
 
 
 async def create_plan(

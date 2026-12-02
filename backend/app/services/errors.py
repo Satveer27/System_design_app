@@ -26,8 +26,29 @@ class UnknownPlayersError(Exception):
         super().__init__("Unknown players")
 
 
+class TierListNotFoundError(Exception):
+    """No tier list of the current user matches the request."""
+
+    def __init__(self) -> None:
+        super().__init__("Tier list not found")
+
+
+class SharedTierListNotFoundError(Exception):
+    """No tier list is shared under the token."""
+
+    def __init__(self) -> None:
+        super().__init__("Shared tier list not found")
+
+
 class PlayerNotFoundError(Exception):
     """No stored player matches the request."""
 
     def __init__(self) -> None:
         super().__init__("Player not found")
+
+
+class TierListLimitError(Exception):
+    """The user already has the most tier lists allowed."""
+
+    def __init__(self) -> None:
+        super().__init__("You already have twenty tier lists")
