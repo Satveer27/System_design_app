@@ -8,13 +8,8 @@ from sqlalchemy import delete, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Fixture, Player, PlayerFixtureStats
-from tests.api.test_fixtures import (
-    BOOTSTRAP,
-    FIXTURES,
-    fixtures_client,  # noqa: F401
-    get_json,
-    stored_fixtures,  # noqa: F401
-)
+from tests.api.conftest import BOOTSTRAP, FIXTURES
+from tests.api.test_fixtures import get_json
 from tests.api.test_players import player_row
 
 ROW_KEYS = {
@@ -57,9 +52,9 @@ async def finish_only(
 
 
 async def test_table_returns_the_contract_shape(
-    fixtures_client: AsyncClient,  # noqa: F811
+    fixtures_client: AsyncClient,
     db_session: AsyncSession,
-    stored_fixtures: list[Fixture],  # noqa: F811
+    stored_fixtures: list[Fixture],
 ) -> None:
     await finish_only(db_session, stored_fixtures, (1,))
     first = min(keep_gameweeks(stored_fixtures, (1,)), key=lambda f: f.id)
@@ -72,8 +67,9 @@ async def test_table_returns_the_contract_shape(
     assert body["data_updated_at"] == "2026-11-30T12:00:00Z"
     assert len(body["rows"]) == len(BOOTSTRAP.clubs)
     assert set(body["rows"][0]) == ROW_KEYS
-    assert row_of(body, club.id) == {
-        "position": row_of(body, club.id)["position"],
+    row = row_of(body, club.id)
+    assert row["position"] <= len(keep_gameweeks(stored_fixtures, (1,)))
+    assert {k: v for k, v in row.items() if k != "position"} == {
         "previous_position": None,
         "movement": 0,
         "club": {"id": club.id, "name": club.name, "short_name": club.short_name},
@@ -92,8 +88,8 @@ async def test_table_returns_the_contract_shape(
 
 
 async def test_table_matches_every_stored_real_result(
-    fixtures_client: AsyncClient,  # noqa: F811
-    stored_fixtures: list[Fixture],  # noqa: F811
+    fixtures_client: AsyncClient,
+    stored_fixtures: list[Fixture],
 ) -> None:
     points: dict[int, int] = defaultdict(int)
     goals_for: dict[int, int] = defaultdict(int)
@@ -127,10 +123,10 @@ async def test_table_matches_every_stored_real_result(
     )
 
 
-async def test_clubs_level_on_points_are_split_by_goal_difference_then_goals_for(
-    fixtures_client: AsyncClient,  # noqa: F811
+async def test_clubs_level_on_points_and_goal_difference_are_split_by_goals_for(
+    fixtures_client: AsyncClient,
     db_session: AsyncSession,
-    stored_fixtures: list[Fixture],  # noqa: F811
+    stored_fixtures: list[Fixture],
 ) -> None:
     gameweek_one = sorted(keep_gameweeks(stored_fixtures, (1,)), key=lambda f: f.id)
     await finish_only(db_session, stored_fixtures, (1,))
@@ -152,10 +148,28 @@ async def test_clubs_level_on_points_are_split_by_goal_difference_then_goals_for
     assert [r["goals_for"] for r in leaders[:3]] == [4, 3, 1]
 
 
-async def test_movement_compares_with_the_table_before_the_latest_gameweek(
-    fixtures_client: AsyncClient,  # noqa: F811
+async def test_clubs_level_on_points_are_split_by_goal_difference(
+    fixtures_client: AsyncClient,
     db_session: AsyncSession,
-    stored_fixtures: list[Fixture],  # noqa: F811
+    stored_fixtures: list[Fixture],
+) -> None:
+    gameweek_one = sorted(keep_gameweeks(stored_fixtures, (1,)), key=lambda f: f.id)
+    await finish_only(db_session, stored_fixtures, (1,))
+    narrow, wide = gameweek_one[:2]
+    narrow.home_score, narrow.away_score = 1, 0
+    wide.home_score, wide.away_score = 5, 0
+    await db_session.flush()
+
+    body = await get_json(fixtures_client, "/api/clubs/table")
+
+    leaders = [r["club"]["id"] for r in body["rows"] if r["points"] == 3]
+    assert leaders.index(wide.home_club_id) < leaders.index(narrow.home_club_id)
+
+
+async def test_movement_compares_with_the_table_before_the_latest_gameweek(
+    fixtures_client: AsyncClient,
+    db_session: AsyncSession,
+    stored_fixtures: list[Fixture],
 ) -> None:
     await finish_only(db_session, stored_fixtures, FIRST_GAMEWEEKS)
     gameweek_two = sorted(keep_gameweeks(stored_fixtures, (2,)), key=lambda f: f.id)
@@ -179,8 +193,8 @@ async def test_movement_compares_with_the_table_before_the_latest_gameweek(
 
 
 async def test_form_is_the_last_five_results_oldest_first(
-    fixtures_client: AsyncClient,  # noqa: F811
-    stored_fixtures: list[Fixture],  # noqa: F811
+    fixtures_client: AsyncClient,
+    stored_fixtures: list[Fixture],
 ) -> None:
     body = await get_json(fixtures_client, "/api/clubs/table")
 
@@ -203,9 +217,9 @@ async def test_form_is_the_last_five_results_oldest_first(
 
 
 async def test_expected_goals_sum_player_stats_for_and_against(
-    fixtures_client: AsyncClient,  # noqa: F811
+    fixtures_client: AsyncClient,
     db_session: AsyncSession,
-    stored_fixtures: list[Fixture],  # noqa: F811
+    stored_fixtures: list[Fixture],
 ) -> None:
     await finish_only(db_session, stored_fixtures, (1,))
     fixture = min(keep_gameweeks(stored_fixtures, (1,)), key=lambda f: f.id)
@@ -248,9 +262,9 @@ async def test_expected_goals_sum_player_stats_for_and_against(
 
 @pytest.mark.parametrize("remove", ["fixtures", "unfinished"])
 async def test_table_without_finished_fixtures_is_not_found(
-    fixtures_client: AsyncClient,  # noqa: F811
+    fixtures_client: AsyncClient,
     db_session: AsyncSession,
-    stored_fixtures: list[Fixture],  # noqa: F811
+    stored_fixtures: list[Fixture],
     remove: str,
 ) -> None:
     await db_session.execute(delete(Player))
