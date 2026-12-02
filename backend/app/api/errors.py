@@ -10,7 +10,7 @@ from app.auth.errors import (
     RateLimitError,
 )
 from app.schemas.error import ErrorResponse
-from app.services.errors import GameweekNotFoundError
+from app.services.errors import NotFoundError
 
 STATUS_CODES: dict[type[AuthError], int] = {
     InvalidReturnToError: status.HTTP_400_BAD_REQUEST,
@@ -30,9 +30,7 @@ async def handle_auth_error(request: Request, error: AuthError) -> JSONResponse:
     )
 
 
-async def handle_gameweek_not_found(
-    request: Request, error: GameweekNotFoundError
-) -> JSONResponse:
+async def handle_not_found(request: Request, error: NotFoundError) -> JSONResponse:
     return JSONResponse(
         ErrorResponse(detail=str(error)).model_dump(),
         status_code=status.HTTP_404_NOT_FOUND,

@@ -177,3 +177,17 @@ callback. This is from reading the code.
 Sat asked for each player price to be saved at the same time as the expected points, so the site can graph price per gameweek.
 `expected_points_snapshots.price` (£m) is filled from the same player list response, with no extra request. The column is
 added in this issue migration, not nullable, because no rows exist yet. Past gameweeks have no price.
+
+## #20 Players API: player detail and history
+
+### Blank gameweeks in `upcoming` are empty entries (Trade-off)
+- **Options:** list only the fixtures that exist, or list the next five gameweeks with an entry for each.
+- **Chosen:** the next five gameweeks from the next one. A blank gameweek is one entry with only `gameweek` set; a double is two entries.
+- **Given up:** a client cannot tell "fewer fixtures than five" from "blank gameweek" by length, and must read the null `opponent`.
+- **Why:** the issue asks for blank gameweeks to be shown, which a list of existing fixtures cannot do. The range stops at gameweek 38, and `upcoming` is empty when no gameweek is marked next.
+
+### One entry per fixture, ties go to the latest match (No trade-off)
+`gameweeks` has one entry per stored `player_fixture_stats` row, so a double gameweek gives two entries and a match with 0 minutes is listed. Best and worst match are taken from that list; on equal points the later fixture wins. Season totals come from the player row, not summed from the entries.
+
+### One 404 handler for every missing record (No trade-off)
+`PlayerNotFoundError` and `GameweekNotFoundError` share a `NotFoundError` base, so a single handler returns the 404.
