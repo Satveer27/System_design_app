@@ -71,7 +71,7 @@ async def save_snapshot(
     now: datetime,
 ) -> None:
     """Saves the player list for the gameweek, loads its clubs and players, stores
-    each player's expected points and price, then commits."""
+    each player's expected points, price, club and position, then commits."""
     store.save(BOOTSTRAP_ENDPOINT, body, gameweek_id)
     check_next_gameweek(bootstrap, gameweek_id)
     players = [player_row(player) for player in bootstrap.players]
@@ -83,6 +83,8 @@ async def save_snapshot(
             "gameweek_id": gameweek_id,
             "expected_points": player["fpl_expected_points_next"],
             "price": player["price"],
+            "club_id": player["club_id"],
+            "position": player["position"],
             "saved_at": now,
         }
         for player in players

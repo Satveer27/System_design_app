@@ -177,3 +177,36 @@ callback. This is from reading the code.
 Sat asked for each player price to be saved at the same time as the expected points, so the site can graph price per gameweek.
 `expected_points_snapshots.price` (£m) is filled from the same player list response, with no extra request. The column is
 added in this issue migration, not nullable, because no rows exist yet. Past gameweeks have no price.
+
+## #36 Plans API: storage and squad rules
+
+### Squad rules are checked when a Plan is read, using that gameweek's prices (Trade-off)
+- **Options:** store a `valid` flag and the problems when saving; run the pure rules on every read with current
+  `players.price`; or run them on every read with the price saved in `expected_points_snapshots` for the Plan's gameweek.
+- **Chosen:** run on every read, taking each player's price from the snapshot for the Plan's gameweek, and from
+  `players.price` when that gameweek has no snapshot yet (a future gameweek).
+- **Given up:** a little work per read (at most five Plans per user per gameweek), and one extra query per list. Plans
+  for gameweeks saved before snapshots stored a price (no past rows) fall back to the current price.
+- **Why:** current prices made an old Plan turn invalid when a player's price rose later. A stored result would also go
+  stale. Changed after review at Sat's request.
+- **Also from the snapshot:** club and position, saved by the pre-deadline job in the same row (`club_id`, `position`, added
+  in this issue migration and backfilled from `players`). A player moving club later does not change the club limit of an
+  old Plan.
+- **Not checked:** injuries, suspensions and players leaving are not squad rules, so they never make a Plan invalid. A
+  player missing from FPL's list is marked unavailable, never deleted.
+
+### Plan players are rows in `plan_players` (Trade-off)
+- **Options:** a JSON column on the Plan, or one row per player with foreign keys to `players`.
+- **Chosen:** rows, with the primary key `(plan_id, player_id)`, which also stops a player appearing twice.
+- **Given up:** replacing the squad on a save rewrites up to 15 rows.
+- **Why:** the database refuses players that do not exist and deleting a user or Plan removes its rows.
+
+### The five-Plan limit is counted in the service (Trade-off)
+- **Options:** count the user's Plans before the insert, or lock the user row (`SELECT ... FOR UPDATE`) first, or keep a
+  counter column with a constraint.
+- **Chosen:** count before the insert.
+- **Given up:** two simultaneous creates could both pass and leave six Plans.
+- **Why:** a user creating Plans in parallel is unlikely, and the lock or counter adds a query or a column to every create.
+
+### Expected points total uses the gameweek's snapshot (No trade-off)
+`expected_points` from the Plan gameweek's snapshot is used when it exists, else `players.fpl_expected_points_next`.
