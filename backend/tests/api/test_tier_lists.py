@@ -135,27 +135,55 @@ async def test_another_users_tier_list_returns_404(
 
 
 @pytest.mark.parametrize(
-    "tiers",
+    ("tiers", "problem"),
     [
-        [{"label": "S", "player_ids": [999999]}],
-        [{"label": "", "player_ids": []}],
-        [{"label": "x" * 31, "player_ids": []}],
-        [{"label": "S", "player_ids": [1]}, {"label": "A", "player_ids": [1]}],
-        [{"label": str(n), "player_ids": []} for n in range(11)],
+        ([{"label": "S", "player_ids": [999999]}], "Unknown players"),
+        ([{"label": "S", "player_ids": [9999999999]}], "less than or equal"),
+        ([{"label": "S", "player_ids": [0]}], "greater than or equal"),
+        ([{"label": "", "player_ids": []}], "at least 1 character"),
+        ([{"label": "   ", "player_ids": []}], "at least 1 character"),
+        ([{"label": "x" * 31, "player_ids": []}], "at most 30 characters"),
+        (
+            [{"label": "S", "player_ids": [1]}, {"label": "A", "player_ids": [1]}],
+            "A player can only appear once",
+        ),
+        ([{"label": str(n), "player_ids": []} for n in range(11)], "at most 10 items"),
+        (
+            [{"label": "S", "player_ids": list(range(1, 1002))}],
+            "Too many players",
+        ),
     ],
 )
 async def test_invalid_tiers_are_rejected(
-    signed_in: AsyncClient, tiers: list[dict[str, Any]]
+    signed_in: AsyncClient, tiers: list[dict[str, Any]], problem: str
 ) -> None:
     response = await create(signed_in, {"name": "Bad", "tiers": tiers})
 
     assert response.status_code == 422
+    assert problem in str(response.json()["detail"])
 
 
-async def test_an_empty_name_is_rejected(signed_in: AsyncClient) -> None:
-    response = await create(signed_in, {"name": "", "tiers": []})
+@pytest.mark.parametrize("name", ["", "   ", "x" * 51])
+async def test_an_invalid_name_is_rejected(signed_in: AsyncClient, name: str) -> None:
+    response = await create(signed_in, {"name": name, "tiers": []})
 
     assert response.status_code == 422
+
+
+async def test_a_tier_only_update_advances_updated_at(
+    signed_in: AsyncClient, stored_players: list[Player]
+) -> None:
+    created = (await create(signed_in, body(stored_players))).json()
+    update = body(stored_players)
+    update["tiers"] = [{"label": "S", "player_ids": [stored_players[0].id]}]
+
+    response = await signed_in.put(
+        f"/api/tier-lists/{created['id']}",
+        json=update,
+        headers=await csrf_headers(signed_in),
+    )
+
+    assert response.json()["updated_at"] > created["updated_at"]
 
 
 async def test_changes_need_a_csrf_token(

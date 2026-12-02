@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -63,6 +65,7 @@ async def update_tier_list(
     row = await owned_tier_list(session, user, tier_list_id)
     await require_known_players(session, request)
     row.name = request.name
+    row.updated_at = datetime.now(UTC)
     row.tiers = tier_rows(request)
     await session.commit()
     await session.refresh(row)

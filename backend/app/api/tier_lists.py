@@ -8,6 +8,7 @@ from app.auth.dependencies import SignedInUser, get_auth_settings
 from app.config import AuthSettings
 from app.db import get_db_session
 from app.schemas.tier_lists import (
+    MAX_INTEGER,
     SharedTierList,
     ShareLink,
     TierList,
@@ -20,7 +21,6 @@ router = APIRouter(tags=["tier lists"])
 
 Session = Annotated[AsyncSession, Depends(get_db_session)]
 Settings = Annotated[AuthSettings, Depends(get_auth_settings)]
-MAX_INTEGER = 2**31 - 1
 TierListId = Annotated[int, Path(ge=1, le=MAX_INTEGER)]
 signed_in = error_responses(401)
 

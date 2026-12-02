@@ -1,19 +1,25 @@
 from datetime import datetime
 from typing import Annotated, Self
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from app.schemas.players import PlayerSummary
 
-TierListName = Annotated[str, Field(min_length=1, max_length=50)]
-TierLabel = Annotated[str, Field(min_length=1, max_length=30)]
+MAX_INTEGER = 2**31 - 1
+TierListName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)
+]
+TierLabel = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)
+]
+PlayerId = Annotated[int, Field(ge=1, le=MAX_INTEGER)]
 MAX_TIERS = 10
 MAX_PLAYERS = 1000
 
 
 class TierRequest(BaseModel):
     label: TierLabel
-    player_ids: list[int]
+    player_ids: list[PlayerId]
 
 
 class Tier(BaseModel):
