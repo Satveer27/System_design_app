@@ -20,4 +20,20 @@ The UI is at `http://127.0.0.1:8088` (`AIRFLOW_PORT`). Trigger the DAGs there, o
 
     docker compose exec airflow-scheduler airflow dags trigger sample
 
+To run the DAGs without touching the slot's database or a real S3 bucket, add the local file. It points
+the DAGs at the database `<DB_NAME>_airflow` and at a local S3 emulator:
+
+    docker compose up -d --wait db
+    cd backend
+    DB_NAME=<DB_NAME>_airflow uv run python -m scripts.create_db
+    DB_NAME=<DB_NAME>_airflow uv run alembic upgrade head
+    cd ..
+    docker compose -f docker-compose.yml -f docker-compose.airflow-local.yml --profile airflow up -d --wait
+
+Create the bucket once with
+`docker compose exec airflow-scheduler python -c "import boto3; boto3.client('s3', region_name='eu-west-2').create_bucket(Bucket='local-raw-bucket', CreateBucketConfiguration={'LocationConstraint': 'eu-west-2'})"`.
+Stop only Airflow with
+`docker compose -f docker-compose.yml -f docker-compose.airflow-local.yml --profile airflow stop moto airflow-apiserver airflow-scheduler airflow-dag-processor airflow-db`.
+A plain `docker compose stop` also stops the database and Redis.
+
 The `failing` DAG always fails, to check the Discord alert set by `DISCORD_WEBHOOK_URL`.

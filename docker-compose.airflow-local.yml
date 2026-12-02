@@ -1,0 +1,25 @@
+# Airflow against its own database and a local S3 emulator. See README.md.
+x-local: &local
+  DB_NAME: ${DB_NAME:?}_airflow
+  AWS_ENDPOINT_URL: http://moto:5000
+  S3_BUCKET: local-raw-bucket
+  AWS_REGION: eu-west-2
+  AWS_ACCESS_KEY_ID: local
+  AWS_SECRET_ACCESS_KEY: local
+
+services:
+  moto:
+    image: motoserver/moto:latest
+    profiles: [airflow]
+    command: ["-H", "0.0.0.0", "-p", "5000"]
+  airflow-init:
+    environment: *local
+  airflow-apiserver:
+    environment: *local
+  airflow-dag-processor:
+    environment: *local
+  airflow-scheduler:
+    environment: *local
+    depends_on:
+      moto:
+        condition: service_started
