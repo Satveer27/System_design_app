@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import Depends, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.email import EmailSender, SmtpEmailSender
+from app.auth.email import EmailSender
 from app.auth.errors import CsrfError, NotSignedInError
 from app.auth.google import GoogleClient
 from app.auth.sessions import SESSION_LIFETIME_SECONDS, Session, SessionStore
@@ -33,7 +33,7 @@ def get_google_client(
 
 
 def get_email_sender() -> EmailSender:
-    return SmtpEmailSender(EmailSettings())
+    return EmailSender(EmailSettings())
 
 
 def get_session_store() -> SessionStore:

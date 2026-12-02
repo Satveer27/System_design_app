@@ -1,41 +1,39 @@
-import asyncio
-import smtplib
-from email.message import EmailMessage
-from typing import Protocol
+import httpx
 
 from app.config import EmailSettings
 
-SMTP_TIMEOUT_SECONDS = 10
+RESEND_URL = "https://api.resend.com/emails"
+TIMEOUT_SECONDS = 10.0
 
 
-class EmailSender(Protocol):
-    async def send_sign_in_link(self, email: str, link: str) -> None: ...
+class EmailSender:
+    """Sends sign-in links through the Resend API. `transport` replaces the network."""
 
-
-class SmtpEmailSender:
-    def __init__(self, settings: EmailSettings) -> None:
+    def __init__(
+        self,
+        settings: EmailSettings,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
         self.settings = settings
+        self.transport = transport
 
     async def send_sign_in_link(self, email: str, link: str) -> None:
-        await asyncio.to_thread(self.send, email, link)
-
-    def send(self, email: str, link: str) -> None:
-        message = EmailMessage()
-        message["From"] = self.settings.email_from
-        message["To"] = email
-        message["Subject"] = "Your sign-in link"
-        message.set_content(
+        api_key = self.settings.resend_api_key.get_secret_value()
+        text = (
             "Use this link to sign in. It works once and expires in 15 minutes.\n\n"
             f"{link}\n"
         )
-        with smtplib.SMTP(
-            self.settings.smtp_host,
-            self.settings.smtp_port,
-            timeout=SMTP_TIMEOUT_SECONDS,
-        ) as server:
-            server.starttls()
-            server.login(
-                self.settings.smtp_username,
-                self.settings.smtp_password.get_secret_value(),
+        async with httpx.AsyncClient(
+            timeout=TIMEOUT_SECONDS, transport=self.transport
+        ) as client:
+            response = await client.post(
+                RESEND_URL,
+                headers={"Authorization": f"Bearer {api_key}"},
+                json={
+                    "from": self.settings.email_from,
+                    "to": [email],
+                    "subject": "Your sign-in link",
+                    "text": text,
+                },
             )
-            server.send_message(message)
+            response.raise_for_status()

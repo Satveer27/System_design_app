@@ -257,11 +257,11 @@ added in this issue migration, not nullable, because no rows exist yet. Past gam
 
 - **Claiming a token (trade-off):** one `UPDATE ... WHERE used_at IS NULL AND expires_at > now() RETURNING` marks the token used and reads it in one statement, so two simultaneous clicks cannot both succeed. A select-then-update would need a row lock. Given up: used rows stay in the table (no cleanup job yet).
 - **Token storage (no trade-off):** tokens are 256-bit random values, so a plain SHA-256 hash is enough; no salt or slow hash is needed.
-- **Rate limits (trade-off):** per IP (10/min) and per email (3/min) counters in Redis, the email key is hashed so no addresses sit in Redis. Given up: a fixed window lets a burst straddle two windows.
+- **Rate limits (trade-off):** per IP, 10 requests a minute, and one link per address every 2 minutes, both kept in Redis with the address hashed so none sit in Redis. Given up: the IP limit is a fixed window, so a burst can straddle two windows, and a person who lost the email waits 2 minutes.
 - **Always 202 (no trade-off):** the email is sent in a background task and addresses without an "@" are accepted but not sent to, so the response never differs.
-- **Sender (no trade-off):** SMTP through the standard library, run in a thread; no new dependency.
+- **Sender (trade-off):** the Resend HTTP API through `httpx`, already a dependency, instead of SMTP. Given up: tied to one provider and its verified sending domain. The send runs in a FastAPI background task, so no queue or Celery is needed. Given up: a send that fails after the 202 is logged, not retried.
 - **Link host (no trade-off):** the link is built from the configured `API_URL`, never the request's `Host` header, which a client controls.
 - **Address check (no trade-off):** exactly one plain address is sent to or stored; anything else (lists, display names) still gets 202, so the response does not differ.
-- **Per-email count (trade-off):** the address is counted only after the IP check passes, so refused requests cannot lock an address out. Given up: one IP can still use up an address's 3 requests a minute.
+- **Cooldown order (trade-off):** the address cooldown starts only after the IP check passes, so refused requests cannot lock an address out. Given up: one IP can still start any address's cooldown.
 - **Cleanup (trade-off):** expired tokens are deleted when a new link is requested, so no job is needed. Given up: rows stay until the next request, and account deletion does not remove unused tokens, which expire in 15 minutes.
 - **Login CSRF (accepted):** the verify GET signs the browser into the token's account, as in every magic-link design.

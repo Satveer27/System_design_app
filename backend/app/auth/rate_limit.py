@@ -7,7 +7,7 @@ from app.redis_client import redis_client
 
 GOOGLE_REQUESTS_PER_WINDOW = 10
 EMAIL_LINKS_PER_IP_PER_WINDOW = 10
-EMAIL_LINKS_PER_EMAIL_PER_WINDOW = 3
+EMAIL_LINK_COOLDOWN_SECONDS = 120
 WINDOW_SECONDS = 60
 
 
@@ -33,12 +33,14 @@ async def limit_google_requests(request: Request) -> None:
 
 
 async def limit_email_link_requests(request: Request, email: str) -> None:
-    """Counts requests for each client IP, then for each email address.
+    """Counts requests for each client IP, then allows one per address per cooldown.
 
-    Requests refused for their IP are not counted against the address."""
+    Requests refused for their IP do not start the address's cooldown."""
     ip_key = f"rate:email-link:ip:{client_ip_of(request)}"
     email_key = f"rate:email-link:email:{hash_token(email)}"
     if await count_request(redis_client, ip_key) > EMAIL_LINKS_PER_IP_PER_WINDOW:
         raise RateLimitError
-    if await count_request(redis_client, email_key) > EMAIL_LINKS_PER_EMAIL_PER_WINDOW:
+    if not await redis_client.set(
+        email_key, 1, ex=EMAIL_LINK_COOLDOWN_SECONDS, nx=True
+    ):
         raise RateLimitError

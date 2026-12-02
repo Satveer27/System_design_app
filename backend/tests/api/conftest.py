@@ -36,6 +36,8 @@ async def signed_in(browser: AsyncClient, stored_players: list[Player]) -> Async
 
 
 class FakeEmailSender:
+    """Stands in for the EmailSender class."""
+
     def __init__(self) -> None:
         self.sent: list[tuple[str, str]] = []
 

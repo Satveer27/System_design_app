@@ -64,14 +64,11 @@ class AuthSettings(BaseSettings):
 
 
 class EmailSettings(BaseSettings):
-    """The SMTP server that sends sign-in links."""
+    """The Resend account that sends sign-in links."""
 
     model_config = SettingsConfigDict(env_file=ROOT_ENV_FILE, extra="ignore")
 
-    smtp_host: str = Field(min_length=1)
-    smtp_port: int
-    smtp_username: str = Field(min_length=1)
-    smtp_password: SecretStr = Field(min_length=1)
+    resend_api_key: SecretStr = Field(min_length=1)
     email_from: str = Field(min_length=1)
 
 

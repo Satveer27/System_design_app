@@ -7,8 +7,10 @@ from httpx import AsyncClient, Response
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.rate_limit import EMAIL_LINK_COOLDOWN_SECONDS
 from app.auth.tokens import hash_token
 from app.models import EmailSignInToken, User
+from app.redis_client import redis_client
 from tests.api.conftest import FakeEmailSender
 from tests.conftest import delete_keys
 from tests.fake_google import API_URL, SITE_URL, FakeGoogle, sign_in
@@ -266,14 +268,23 @@ async def test_a_missing_token_is_refused(browser: AsyncClient) -> None:
     assert response.headers["location"] == LINK_INVALID
 
 
-async def test_requests_for_one_email_are_rate_limited(
+async def test_an_address_can_ask_again_only_after_the_cooldown(
     browser: AsyncClient, email_sender: FakeEmailSender
 ) -> None:
     same = new_email()
-    statuses = [(await request_link(browser, same)).status_code for _ in range(4)]
+    first = await request_link(browser, same)
+    second = await request_link(browser, same)
 
-    assert statuses == [202, 202, 202, 429]
-    assert len(email_sender.sent) == 3
+    assert (first.status_code, second.status_code) == (202, 429)
+    assert second.json() == {"detail": "Too many requests, try again later"}
+    assert len(email_sender.sent) == 1
+    key = f"rate:email-link:email:{hash_token(same)}"
+    assert 0 < await redis_client.ttl(key) <= EMAIL_LINK_COOLDOWN_SECONDS
+
+    await redis_client.delete(key)
+
+    assert (await request_link(browser, same)).status_code == 202
+    assert len(email_sender.sent) == 2
 
 
 async def test_requests_from_one_ip_are_rate_limited(
