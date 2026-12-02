@@ -235,6 +235,6 @@ Clubs are ordered by points, goal difference, goals for, then club id. The table
 
 ### Club expected goals sum player stats by the player's current club (Trade-off)
 - **Options:** sum `player_fixture_stats.expected_goals` by the player's current `club_id`, or store the club on each stats row.
-- **Chosen:** the current club, as in the player detail endpoint, because storing it needs a migration.
+- **Chosen:** the current club, as in the player detail endpoint.
 - **Given up:** a player who changed club mid-season has his old-club xG grouped under his new club. It is lost, or counted on the wrong side when the new club was that fixture's opponent.
 - **Why:** storing the club per stats row needs a migration, which this issue does not have.

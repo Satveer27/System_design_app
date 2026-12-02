@@ -6,7 +6,7 @@ from sqlalchemy import delete, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Fixture, Gameweek
-from tests.api.conftest import BOOTSTRAP, FIXTURES, NEXT_GAMEWEEK
+from tests.api.stored_responses import BOOTSTRAP, FIXTURES, NEXT_GAMEWEEK
 
 
 async def get_json(client: AsyncClient, url: str, **params: Any) -> dict[str, Any]:

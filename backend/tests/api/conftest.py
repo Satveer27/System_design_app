@@ -1,6 +1,4 @@
 from collections.abc import AsyncIterator
-from datetime import UTC, datetime
-from pathlib import Path
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -8,16 +6,9 @@ from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_db_session
-from app.fpl.bootstrap import parse_bootstrap
-from app.fpl.fixtures import parse_fixtures
 from app.main import app
 from app.models import Club, Fixture, Gameweek, Player
-
-FIXTURES_DIR = Path(__file__).parents[1] / "fixtures"
-BOOTSTRAP = parse_bootstrap((FIXTURES_DIR / "bootstrap_static.json").read_bytes())
-FIXTURES = parse_fixtures((FIXTURES_DIR / "fixtures.json").read_bytes())
-FETCHED_AT = datetime(2026, 11, 30, 12, 0, tzinfo=UTC)
-NEXT_GAMEWEEK = next(gameweek for gameweek in BOOTSTRAP.gameweeks if gameweek.is_next)
+from tests.api.stored_responses import BOOTSTRAP, FETCHED_AT, FIXTURES
 
 
 @pytest.fixture

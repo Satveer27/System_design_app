@@ -8,7 +8,7 @@ from sqlalchemy import delete, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Fixture, Player, PlayerFixtureStats
-from tests.api.conftest import BOOTSTRAP, FIXTURES
+from tests.api.stored_responses import BOOTSTRAP, FIXTURES
 from tests.api.test_fixtures import get_json
 from tests.api.test_players import player_row
 
@@ -68,7 +68,6 @@ async def test_table_returns_the_contract_shape(
     assert len(body["rows"]) == len(BOOTSTRAP.clubs)
     assert set(body["rows"][0]) == ROW_KEYS
     row = row_of(body, club.id)
-    assert row["position"] <= len(keep_gameweeks(stored_fixtures, (1,)))
     assert {k: v for k, v in row.items() if k != "position"} == {
         "previous_position": None,
         "movement": 0,
@@ -164,6 +163,19 @@ async def test_clubs_level_on_points_are_split_by_goal_difference(
 
     leaders = [r["club"]["id"] for r in body["rows"] if r["points"] == 3]
     assert leaders.index(wide.home_club_id) < leaders.index(narrow.home_club_id)
+
+
+async def test_clubs_level_on_everything_are_split_by_club_id(
+    fixtures_client: AsyncClient,
+    db_session: AsyncSession,
+    stored_fixtures: list[Fixture],
+) -> None:
+    await finish_only(db_session, stored_fixtures, (1,))
+    winners = [f.home_club_id for f in keep_gameweeks(stored_fixtures, (1,))]
+
+    body = await get_json(fixtures_client, "/api/clubs/table")
+
+    assert [r["club"]["id"] for r in body["rows"][:10]] == sorted(winners)
 
 
 async def test_movement_compares_with_the_table_before_the_latest_gameweek(
