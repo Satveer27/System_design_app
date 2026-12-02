@@ -134,27 +134,26 @@ def plan_response(
     snapshots: dict[tuple[int, int], ExpectedPointsSnapshot],
     updated: datetime | None,
 ) -> Plan:
-    """Prices and expected points come from the gameweek's snapshot, else the player."""
-    prices: dict[int, Decimal] = {}
+    """Figures come from the gameweek's snapshot, else from the player."""
+    squad = []
     expected: dict[int, Decimal | None] = {}
     for p in row.players:
         snapshot = snapshots.get((row.gameweek_id, p.player_id))
         player = stored[p.player_id]
-        prices[p.player_id] = snapshot.price if snapshot else player.price
+        figures = snapshot or player
+        squad.append(
+            SquadPlayer(
+                p.player_id,
+                figures.position,
+                figures.club_id,
+                figures.price,
+                p.slot,
+                p.bench_order,
+            )
+        )
         expected[p.player_id] = (
             snapshot.expected_points if snapshot else player.fpl_expected_points_next
         )
-    squad = [
-        SquadPlayer(
-            p.player_id,
-            stored[p.player_id].position,
-            stored[p.player_id].club_id,
-            prices[p.player_id],
-            p.slot,
-            p.bench_order,
-        )
-        for p in row.players
-    ]
     check = check_squad(squad, row.captain_id, row.vice_captain_id)
     return Plan(
         id=row.id,

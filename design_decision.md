@@ -189,9 +189,11 @@ added in this issue migration, not nullable, because no rows exist yet. Past gam
   for gameweeks saved before snapshots stored a price (no past rows) fall back to the current price.
 - **Why:** current prices made an old Plan turn invalid when a player's price rose later. A stored result would also go
   stale. Changed after review at Sat's request.
-- **Not checked:** injuries, suspensions and players leaving are not squad rules, so they never make a Plan invalid.
-  Club and position still come from the current player row, so a player who changes club would change the club-limit
-  check of old Plans.
+- **Also from the snapshot:** club and position, saved by the pre-deadline job in the same row (`club_id`, `position`, added
+  in this issue migration and backfilled from `players`). A player moving club later does not change the club limit of an
+  old Plan.
+- **Not checked:** injuries, suspensions and players leaving are not squad rules, so they never make a Plan invalid. A
+  player missing from FPL's list is marked unavailable, never deleted.
 
 ### Plan players are rows in `plan_players` (Trade-off)
 - **Options:** a JSON column on the Plan, or one row per player with foreign keys to `players`.

@@ -393,6 +393,8 @@ async def snapshot_prices(
             player_id=player.id,
             expected_points=expected_points,
             price=price,
+            club_id=player.club_id,
+            position=player.position,
             saved_at=FETCHED_AT,
         )
         for player in players
@@ -427,3 +429,22 @@ async def test_another_gameweeks_snapshot_does_not_change_a_plan(
     plan = (await signed_in.get(f"/api/plans/{saved['id']}")).json()
 
     assert plan["validation"] == saved["validation"]
+
+
+async def test_a_plan_keeps_the_clubs_its_players_had_that_gameweek(
+    signed_in: AsyncClient, stored_players: list[Player], db_session: AsyncSession
+) -> None:
+    saved, body = await save_valid_plan(signed_in, stored_players, gameweek=10)
+    await snapshot_prices(
+        db_session, 10, stored_players, Decimal("5.0"), Decimal("2.0")
+    )
+    moved = [
+        p for p in stored_players if p.id in {x["player_id"] for x in body["players"]}
+    ]
+    for player in moved:
+        player.club_id = moved[0].club_id
+    await db_session.flush()
+
+    plan = (await signed_in.get(f"/api/plans/{saved['id']}")).json()
+
+    assert plan["validation"]["problems"] == []

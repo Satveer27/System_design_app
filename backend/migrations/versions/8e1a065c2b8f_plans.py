@@ -18,6 +18,38 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
+    op.add_column(
+        "expected_points_snapshots", sa.Column("club_id", sa.Integer(), nullable=True)
+    )
+    op.add_column(
+        "expected_points_snapshots",
+        sa.Column(
+            "position",
+            sa.Enum(
+                "GOALKEEPER",
+                "DEFENDER",
+                "MIDFIELDER",
+                "FORWARD",
+                name="position",
+                native_enum=False,
+            ),
+            nullable=True,
+        ),
+    )
+    op.execute(
+        "UPDATE expected_points_snapshots SET club_id = players.club_id,"
+        " position = players.position FROM players"
+        " WHERE players.id = expected_points_snapshots.player_id"
+    )
+    op.alter_column("expected_points_snapshots", "club_id", nullable=False)
+    op.alter_column("expected_points_snapshots", "position", nullable=False)
+    op.create_foreign_key(
+        "expected_points_snapshots_club_id_fkey",
+        "expected_points_snapshots",
+        "clubs",
+        ["club_id"],
+        ["id"],
+    )
     op.create_table(
         "plans",
         sa.Column("id", sa.Integer(), nullable=False),
@@ -74,6 +106,13 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.drop_constraint(
+        "expected_points_snapshots_club_id_fkey",
+        "expected_points_snapshots",
+        type_="foreignkey",
+    )
+    op.drop_column("expected_points_snapshots", "position")
+    op.drop_column("expected_points_snapshots", "club_id")
     op.drop_table("plan_players")
     op.drop_index(op.f("ix_plans_user_id"), table_name="plans")
     op.drop_table("plans")
