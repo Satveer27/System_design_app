@@ -1,25 +1,29 @@
 from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qs, urlsplit
+from uuid import uuid4
 
 import pytest
 from httpx import AsyncClient, Response
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.dependencies import get_email_sender
 from app.auth.tokens import hash_token
-from app.main import app
 from app.models import EmailSignInToken, User
 from tests.api.conftest import FakeEmailSender
 from tests.conftest import delete_keys
-from tests.fake_google import API_URL, SITE_URL, sign_in
+from tests.fake_google import API_URL, SITE_URL, FakeGoogle, sign_in
 
 LINK_INVALID = f"{SITE_URL}/sign-in?error=link_invalid"
 
 
+def new_email() -> str:
+    return f"{uuid4().hex}@example.com"
+
+
 async def request_link(
-    browser: AsyncClient, email: str = "new@example.com", return_to: str = "/plans"
+    browser: AsyncClient, email: str | None = None, return_to: str = "/plans"
 ) -> Response:
+    email = email or new_email()
     csrf_token = (await browser.get("/api/session")).json()["csrf_token"]
     return await browser.post(
         "/api/auth/email-link",
@@ -42,11 +46,13 @@ async def sent_token(
 async def test_requesting_a_link_returns_202_and_sends_the_email(
     browser: AsyncClient, email_sender: FakeEmailSender
 ) -> None:
-    response = await request_link(browser, " New@Example.com ")
+    address = new_email()
+
+    response = await request_link(browser, f" {address.upper()} ")
 
     assert response.status_code == 202
     [(email, link)] = email_sender.sent
-    assert email == "new@example.com"
+    assert email == address
     assert link.startswith(f"{API_URL}/api/auth/email-link/verify?token=")
 
 
@@ -132,17 +138,17 @@ async def test_requesting_a_link_deletes_expired_tokens(
 
 
 async def test_an_ip_refused_request_does_not_count_against_the_address(
-    browser: AsyncClient, email_sender: FakeEmailSender
+    browser: AsyncClient, email_sender: FakeEmailSender, client_ip: str
 ) -> None:
-    for number in range(10):
-        await request_link(browser, f"user{number}@example.com")
+    victim = new_email()
+    for _ in range(10):
+        await request_link(browser)
     for _ in range(3):
-        assert (await request_link(browser, "victim@example.com")).status_code == 429
+        assert (await request_link(browser, victim)).status_code == 429
 
-    app.dependency_overrides[get_email_sender] = lambda: email_sender
-    await delete_keys("rate:email-link:ip:*")
+    await delete_keys(f"rate:email-link:ip:{client_ip}")
 
-    assert (await request_link(browser, "victim@example.com")).status_code == 202
+    assert (await request_link(browser, victim)).status_code == 202
 
 
 async def test_an_invalid_return_to_is_refused(
@@ -167,10 +173,11 @@ async def test_requesting_without_a_csrf_token_is_refused(
 async def test_an_existing_account_gets_the_same_response(
     browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
 ) -> None:
-    db_session.add(User(email="known@example.com"))
+    known = new_email()
+    db_session.add(User(email=known))
     await db_session.flush()
 
-    response = await request_link(browser, "known@example.com")
+    response = await request_link(browser, known)
 
     assert response.status_code == 202
     assert response.content == b""
@@ -180,24 +187,29 @@ async def test_an_existing_account_gets_the_same_response(
 async def test_using_a_link_creates_the_user_and_signs_in(
     browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
 ) -> None:
-    token = await sent_token(browser, email_sender)
+    address = new_email()
+    token = await sent_token(browser, email_sender, email=address)
 
     response = await browser.get("/api/auth/email-link/verify", params={"token": token})
 
     assert response.status_code == 302
     assert response.headers["location"] == f"{SITE_URL}/plans"
     [user] = await db_session.scalars(select(User))
-    assert user.email == "new@example.com"
+    assert user.email == address
     signed_in = (await browser.get("/api/session")).json()["user"]
-    assert signed_in["email"] == "new@example.com"
+    assert signed_in["email"] == address
 
 
 async def test_using_a_link_signs_in_an_existing_google_account(
-    browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
+    browser: AsyncClient,
+    email_sender: FakeEmailSender,
+    db_session: AsyncSession,
+    google: FakeGoogle,
 ) -> None:
+    google.profile["email"] = new_email()
     await sign_in(browser)
     browser.cookies.clear()
-    token = await sent_token(browser, email_sender, email="manager@example.com")
+    token = await sent_token(browser, email_sender, email=str(google.profile["email"]))
 
     await browser.get("/api/auth/email-link/verify", params={"token": token})
 
@@ -257,9 +269,8 @@ async def test_a_missing_token_is_refused(browser: AsyncClient) -> None:
 async def test_requests_for_one_email_are_rate_limited(
     browser: AsyncClient, email_sender: FakeEmailSender
 ) -> None:
-    statuses = [
-        (await request_link(browser, "same@example.com")).status_code for _ in range(4)
-    ]
+    same = new_email()
+    statuses = [(await request_link(browser, same)).status_code for _ in range(4)]
 
     assert statuses == [202, 202, 202, 429]
     assert len(email_sender.sent) == 3
@@ -269,8 +280,7 @@ async def test_requests_from_one_ip_are_rate_limited(
     browser: AsyncClient, email_sender: FakeEmailSender
 ) -> None:
     statuses = [
-        (await request_link(browser, f"user{number}@example.com")).status_code
-        for number in range(11)
+        (await request_link(browser, new_email())).status_code for number in range(11)
     ]
 
     assert statuses == [202] * 10 + [429]
