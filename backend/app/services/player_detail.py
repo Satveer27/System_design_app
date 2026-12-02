@@ -28,14 +28,16 @@ async def get_player_detail(session: AsyncSession, player_id: int) -> PlayerDeta
     if row is None:
         raise PlayerNotFoundError
     player, club = row
-    matches = await player_matches(session, player)
+    clubs = {club.id: club_ref(club) for club in await session.scalars(select(Club))}
+    matches = await player_matches(session, player, clubs)
+    played = [match for match in reversed(matches) if match.minutes > 0]
     return PlayerDetail(
         **players.player_summary(player, club).model_dump(),
         season=season_totals(player),
         gameweeks=matches,
-        best_match=max(reversed(matches), key=lambda m: m.total_points, default=None),
-        worst_match=min(reversed(matches), key=lambda m: m.total_points, default=None),
-        upcoming=await upcoming_fixtures(session, player.club_id),
+        best_match=max(played, key=lambda m: m.total_points, default=None),
+        worst_match=min(played, key=lambda m: m.total_points, default=None),
+        upcoming=await upcoming_fixtures(session, player.club_id, clubs),
         data_updated_at=await players.data_updated_at(session),
     )
 
@@ -54,9 +56,10 @@ def season_totals(player: Player) -> SeasonTotals:
     )
 
 
-async def player_matches(session: AsyncSession, player: Player) -> list[PlayerMatch]:
+async def player_matches(
+    session: AsyncSession, player: Player, clubs: dict[int, ClubRef]
+) -> list[PlayerMatch]:
     """One entry per fixture the player has stats for, oldest first."""
-    clubs = {club.id: club_ref(club) for club in await session.scalars(select(Club))}
     rows = await session.execute(
         select(PlayerFixtureStats, Fixture)
         .join(Fixture, PlayerFixtureStats.fixture_id == Fixture.id)
@@ -67,11 +70,7 @@ async def player_matches(session: AsyncSession, player: Player) -> list[PlayerMa
         PlayerMatch(
             gameweek=stats.gameweek_id,
             fixture_id=stats.fixture_id,
-            opponent=clubs[
-                fixture.away_club_id
-                if fixture.home_club_id == player.club_id
-                else fixture.home_club_id
-            ],
+            opponent=clubs[opponent_id(fixture, player.club_id)],
             was_home=fixture.home_club_id == player.club_id,
             minutes=stats.minutes,
             total_points=stats.total_points,
@@ -86,7 +85,7 @@ async def player_matches(session: AsyncSession, player: Player) -> list[PlayerMa
 
 
 async def upcoming_fixtures(
-    session: AsyncSession, club_id: int
+    session: AsyncSession, club_id: int, clubs: dict[int, ClubRef]
 ) -> list[UpcomingFixture]:
     """The club's fixtures for five gameweeks from the next one, blank ones empty."""
     next_gameweek = await session.scalar(select(Gameweek.id).where(Gameweek.is_next))
@@ -95,7 +94,6 @@ async def upcoming_fixtures(
     gameweeks = range(
         next_gameweek, min(next_gameweek + UPCOMING_GAMEWEEKS, LAST_GAMEWEEK + 1)
     )
-    clubs = {club.id: club_ref(club) for club in await session.scalars(select(Club))}
     fixtures = list(
         await session.scalars(
             select(Fixture)
@@ -133,11 +131,7 @@ def upcoming_in(
     return [
         UpcomingFixture(
             gameweek=gameweek,
-            opponent=clubs[
-                fixture.away_club_id
-                if fixture.home_club_id == club_id
-                else fixture.home_club_id
-            ],
+            opponent=clubs[opponent_id(fixture, club_id)],
             was_home=fixture.home_club_id == club_id,
             difficulty=(
                 fixture.home_difficulty
@@ -148,3 +142,9 @@ def upcoming_in(
         )
         for fixture in own
     ]
+
+
+def opponent_id(fixture: Fixture, club_id: int) -> int:
+    if fixture.home_club_id == club_id:
+        return fixture.away_club_id
+    return fixture.home_club_id

@@ -1,6 +1,5 @@
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
-from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -12,44 +11,61 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db import get_db_session
 from app.fpl.bootstrap import parse_bootstrap
 from app.fpl.fixtures import parse_fixtures
+from app.fpl.live import HistoryRow, parse_element_summary
 from app.main import app
 from app.models import Club, Fixture, Gameweek, Player, PlayerFixtureStats
+from app.schemas.players import PlayerSummary
 from tests.api.test_players import player_row
 
 FIXTURES_DIR = Path(__file__).parents[1] / "fixtures"
 BOOTSTRAP = parse_bootstrap((FIXTURES_DIR / "bootstrap_static.json").read_bytes())
 FIXTURES = parse_fixtures((FIXTURES_DIR / "fixtures.json").read_bytes())
 FETCHED_AT = datetime(2026, 11, 30, 12, 0, tzinfo=UTC)
-PLAYER_ID = 1
-PLAYED = {1: 2, 20: 9, 29: 9, 36: 2}
-FIXTURE_ARSENAL_AWAY_IN_GW14 = 140
+PLAYER_ID = 57
+NEVER_PLAYED_ID = 58
+CLUB_ID = 3
+FIXTURE_IN_GW6 = 53
+FIXTURE_IN_GW7 = 61
+FIXTURE_IN_GW9 = 82
+FIXTURE_IN_GW14 = 132
+DETAIL_KEYS = set(PlayerSummary.model_fields) | {
+    "season",
+    "gameweeks",
+    "best_match",
+    "worst_match",
+    "upcoming",
+    "data_updated_at",
+}
+BLANK = {
+    "opponent": None,
+    "was_home": None,
+    "difficulty": None,
+    "kickoff_time": None,
+}
 
 
-def stats_row(player_id: int, fixture_id: int, points: int, minutes: int = 90) -> Any:
-    fixture = next(f for f in FIXTURES if f.id == fixture_id)
-    return PlayerFixtureStats(
-        player_id=player_id,
-        fixture_id=fixture_id,
-        gameweek_id=fixture.gameweek_id,
-        minutes=minutes,
-        goals_scored=1,
-        assists=2,
-        clean_sheets=0,
-        goals_conceded=1,
-        saves=3,
-        bonus=1,
-        bps=20 + points,
-        expected_goals=Decimal("0.45"),
-        expected_assists=Decimal("0.12"),
-        expected_goals_conceded=Decimal("0.9"),
-        defensive_contribution=0,
-        total_points=points,
-    )
+def history_of(player_id: int) -> list[HistoryRow]:
+    raw = (FIXTURES_DIR / "element_summary" / f"{player_id}.json").read_bytes()
+    return parse_element_summary(raw).history
+
+
+def stats_rows(player_id: int) -> list[PlayerFixtureStats]:
+    gameweeks = {fixture.id: fixture.gameweek_id for fixture in FIXTURES}
+    return [
+        PlayerFixtureStats(
+            player_id=player_id,
+            fixture_id=row.fixture,
+            gameweek_id=gameweeks[row.fixture],
+            **row.model_dump(exclude={"fixture"}),
+        )
+        for row in history_of(player_id)
+    ]
 
 
 @pytest.fixture
 async def stored_detail(db_session: AsyncSession) -> None:
-    """Every club, gameweek, fixture and player of the stored real responses."""
+    """The stored real clubs, gameweeks, fixtures and players, with the real match
+    history of players 57 and 58."""
     await db_session.execute(delete(PlayerFixtureStats))
     await db_session.execute(delete(Player))
     await db_session.execute(delete(Fixture))
@@ -68,10 +84,7 @@ async def stored_detail(db_session: AsyncSession) -> None:
     )
     db_session.add_all(player_row(source) for source in BOOTSTRAP.players)
     await db_session.flush()
-    db_session.add_all(
-        stats_row(PLAYER_ID, fixture_id, points)
-        for fixture_id, points in PLAYED.items()
-    )
+    db_session.add_all(stats_rows(PLAYER_ID) + stats_rows(NEVER_PLAYED_ID))
     await db_session.flush()
 
 
@@ -92,121 +105,140 @@ async def get_detail(client: AsyncClient, player_id: int = PLAYER_ID) -> dict[st
     return body
 
 
+def expected_match(
+    gameweek: int,
+    fixture_id: int,
+    opponent: tuple[int, str],
+    was_home: bool,
+    minutes: int,
+    points: int,
+    bps: int,
+) -> dict[str, Any]:
+    return {
+        "gameweek": gameweek,
+        "fixture_id": fixture_id,
+        "opponent": {"id": opponent[0], "short_name": opponent[1]},
+        "was_home": was_home,
+        "minutes": minutes,
+        "total_points": points,
+        "bps": bps,
+        "goals": 0,
+        "assists": 0,
+        "expected_goals": 0.0,
+        "expected_assists": 0.0,
+    }
+
+
 async def test_detail_returns_the_contract_shape(
     detail_client: AsyncClient, stored_detail: None
 ) -> None:
     body = await get_detail(detail_client)
 
-    assert body["web_name"] == "Raya"
-    assert body["club"] == {"id": 1, "name": "Arsenal", "short_name": "ARS"}
-    assert body["total_points"] == 63
+    assert set(body) == DETAIL_KEYS
+    assert body["web_name"] == "Petrović"
+    assert body["club"]["id"] == CLUB_ID
+    assert body["total_points"] == 38
     assert body["data_updated_at"] == "2026-11-30T12:00:00Z"
     assert body["season"] == {
-        "minutes": 1059,
+        "minutes": 1080,
         "goals": 0,
         "assists": 0,
-        "clean_sheets": 7,
-        "saves": 25,
-        "bonus": 6,
-        "bps": 249,
+        "clean_sheets": 4,
+        "saves": 20,
+        "bonus": 0,
+        "bps": 152,
         "expected_goals": 0.0,
-        "expected_assists": 0.01,
+        "expected_assists": 0.0,
     }
-    assert body["gameweeks"][0] == {
-        "gameweek": 1,
-        "fixture_id": 1,
-        "opponent": {"id": 7, "short_name": "COV"},
-        "was_home": True,
-        "minutes": 90,
-        "total_points": 2,
-        "bps": 22,
-        "goals": 1,
-        "assists": 2,
-        "expected_goals": 0.45,
-        "expected_assists": 0.12,
-    }
-    assert body["best_match"]["fixture_id"] == 29
-    assert body["worst_match"]["fixture_id"] == 36
+    assert body["gameweeks"][0] == expected_match(1, 8, (15, "MCI"), False, 90, 2, 13)
+    assert body["best_match"] == expected_match(8, 79, (16, "MUN"), False, 90, 7, 27)
+    assert body["worst_match"] == expected_match(6, 53, (6, "CHE"), False, 90, 0, -8)
     assert body["upcoming"][0] == {
         "gameweek": 13,
-        "opponent": {"id": 4, "short_name": "BRE"},
-        "was_home": False,
+        "opponent": {"id": 5, "short_name": "BHA"},
+        "was_home": True,
         "difficulty": 4,
-        "kickoff_time": body["upcoming"][0]["kickoff_time"],
+        "kickoff_time": "2026-12-02T20:15:00Z",
     }
-    assert set(body) >= {"season", "gameweeks", "best_match", "worst_match", "upcoming"}
 
 
-async def test_gameweeks_are_in_order_with_the_away_opponent(
+async def test_gameweeks_follow_the_real_history_in_order(
     detail_client: AsyncClient, stored_detail: None
 ) -> None:
     body = await get_detail(detail_client)
 
-    assert [g["gameweek"] for g in body["gameweeks"]] == [1, 2, 3, 4]
-    away = body["gameweeks"][1]
-    assert away["was_home"] is False
-    assert away["opponent"]["id"] == 2
+    expected = [(row.fixture, row.total_points) for row in history_of(PLAYER_ID)]
+    assert [(g["fixture_id"], g["total_points"]) for g in body["gameweeks"]] == expected
+    assert [g["gameweek"] for g in body["gameweeks"]] == list(range(1, 14))
+    assert body["gameweeks"][1]["was_home"] is True
 
 
 async def test_best_and_worst_match_prefer_the_most_recent_on_a_tie(
+    detail_client: AsyncClient, db_session: AsyncSession, stored_detail: None
+) -> None:
+    await db_session.execute(
+        update(PlayerFixtureStats)
+        .where(PlayerFixtureStats.fixture_id == FIXTURE_IN_GW9)
+        .values(total_points=7)
+    )
+    await db_session.execute(
+        update(PlayerFixtureStats)
+        .where(PlayerFixtureStats.fixture_id == FIXTURE_IN_GW7)
+        .values(total_points=0)
+    )
+    await db_session.flush()
+
+    body = await get_detail(detail_client)
+
+    assert body["best_match"]["gameweek"] == 9
+    assert body["worst_match"]["gameweek"] == 7
+
+
+async def test_a_match_the_player_did_not_play_is_listed_but_not_best_or_worst(
     detail_client: AsyncClient, stored_detail: None
 ) -> None:
     body = await get_detail(detail_client)
 
-    assert body["best_match"]["total_points"] == 9
-    assert body["best_match"]["gameweek"] == 3
-    assert body["worst_match"]["total_points"] == 2
-    assert body["worst_match"]["gameweek"] == 4
+    benched = body["gameweeks"][-1]
+    assert (benched["gameweek"], benched["minutes"], benched["total_points"]) == (
+        13,
+        0,
+        0,
+    )
+    assert body["worst_match"]["gameweek"] == 6
+
+
+async def test_a_player_who_never_played_has_matches_but_no_best_or_worst(
+    detail_client: AsyncClient, stored_detail: None
+) -> None:
+    body = await get_detail(detail_client, NEVER_PLAYED_ID)
+
+    assert len(body["gameweeks"]) == 13
+    assert {g["minutes"] for g in body["gameweeks"]} == {0}
+    assert body["best_match"] is None
+    assert body["worst_match"] is None
 
 
 async def test_a_double_gameweek_has_an_entry_for_each_fixture(
     detail_client: AsyncClient, db_session: AsyncSession, stored_detail: None
 ) -> None:
     await db_session.execute(
-        update(Fixture).where(Fixture.id == 36).values(gameweek_id=3)
+        update(Fixture).where(Fixture.id == FIXTURE_IN_GW6).values(gameweek_id=5)
     )
     await db_session.execute(
         update(PlayerFixtureStats)
-        .where(PlayerFixtureStats.fixture_id == 36)
-        .values(gameweek_id=3)
+        .where(PlayerFixtureStats.fixture_id == FIXTURE_IN_GW6)
+        .values(gameweek_id=5)
     )
     await db_session.flush()
 
     body = await get_detail(detail_client)
 
-    assert [(g["gameweek"], g["fixture_id"]) for g in body["gameweeks"]] == [
-        (1, 1),
-        (2, 20),
-        (3, 29),
-        (3, 36),
+    assert [(g["gameweek"], g["fixture_id"]) for g in body["gameweeks"]][3:6] == [
+        (4, 32),
+        (5, 49),
+        (5, 53),
     ]
-
-
-async def test_a_player_with_no_minutes_has_no_matches(
-    detail_client: AsyncClient, db_session: AsyncSession, stored_detail: None
-) -> None:
-    await db_session.execute(delete(PlayerFixtureStats))
-    await db_session.flush()
-
-    body = await get_detail(detail_client)
-
-    assert body["gameweeks"] == []
-    assert body["best_match"] is None
-    assert body["worst_match"] is None
-    assert len(body["upcoming"]) == 5
-
-
-async def test_a_match_without_minutes_is_listed_with_zero_points(
-    detail_client: AsyncClient, db_session: AsyncSession, stored_detail: None
-) -> None:
-    await db_session.execute(delete(PlayerFixtureStats))
-    db_session.add(stats_row(PLAYER_ID, 1, 0, minutes=0))
-    await db_session.flush()
-
-    body = await get_detail(detail_client)
-
-    assert [(g["minutes"], g["total_points"]) for g in body["gameweeks"]] == [(0, 0)]
-    assert body["best_match"] == body["worst_match"] == body["gameweeks"][0]
 
 
 async def test_upcoming_is_the_next_five_gameweeks(
@@ -215,30 +247,22 @@ async def test_upcoming_is_the_next_five_gameweeks(
     body = await get_detail(detail_client)
 
     assert [u["gameweek"] for u in body["upcoming"]] == [13, 14, 15, 16, 17]
-    assert [u["opponent"]["id"] for u in body["upcoming"]][:3] == [4, 19, 3]
-    assert [u["was_home"] for u in body["upcoming"]][:3] == [False, False, True]
-    assert [u["difficulty"] for u in body["upcoming"]][:3] == [4, 3, 3]
+    assert [u["opponent"]["id"] for u in body["upcoming"]][:4] == [5, 11, 1, 7]
+    assert [u["was_home"] for u in body["upcoming"]][:4] == [True, True, False, True]
+    assert [u["difficulty"] for u in body["upcoming"]][:4] == [4, 2, 5, 2]
 
 
 async def test_a_blank_gameweek_is_an_empty_entry(
     detail_client: AsyncClient, db_session: AsyncSession, stored_detail: None
 ) -> None:
     await db_session.execute(
-        update(Fixture)
-        .where(Fixture.id == FIXTURE_ARSENAL_AWAY_IN_GW14)
-        .values(gameweek_id=None)
+        update(Fixture).where(Fixture.id == FIXTURE_IN_GW14).values(gameweek_id=None)
     )
     await db_session.flush()
 
     body = await get_detail(detail_client)
 
-    assert body["upcoming"][1] == {
-        "gameweek": 14,
-        "opponent": None,
-        "was_home": None,
-        "difficulty": None,
-        "kickoff_time": None,
-    }
+    assert body["upcoming"][1] == {"gameweek": 14, **BLANK}
     assert len(body["upcoming"]) == 5
 
 
@@ -246,24 +270,17 @@ async def test_a_double_upcoming_gameweek_has_two_entries(
     detail_client: AsyncClient, db_session: AsyncSession, stored_detail: None
 ) -> None:
     await db_session.execute(
-        update(Fixture)
-        .where(Fixture.id == FIXTURE_ARSENAL_AWAY_IN_GW14)
-        .values(gameweek_id=13)
+        update(Fixture).where(Fixture.id == FIXTURE_IN_GW14).values(gameweek_id=13)
     )
     await db_session.flush()
 
     body = await get_detail(detail_client)
 
-    first_two = body["upcoming"][:2]
-    assert [u["gameweek"] for u in first_two] == [13, 13]
-    assert {u["opponent"]["id"] for u in first_two} == {4, 19}
-    assert body["upcoming"][2] == {
-        "gameweek": 14,
-        "opponent": None,
-        "was_home": None,
-        "difficulty": None,
-        "kickoff_time": None,
-    }
+    assert [(u["gameweek"], u["opponent"]["id"]) for u in body["upcoming"][:2]] == [
+        (13, 5),
+        (13, 11),
+    ]
+    assert body["upcoming"][2] == {"gameweek": 14, **BLANK}
 
 
 async def test_upcoming_stops_at_the_last_gameweek(
@@ -324,6 +341,4 @@ async def test_top_is_not_read_as_a_player_id(
 async def test_openapi_describes_the_player_detail(client: AsyncClient) -> None:
     schema = (await client.get("/openapi.json")).json()["components"]["schemas"]
 
-    assert {"season", "gameweeks", "best_match", "worst_match", "upcoming"} <= set(
-        schema["PlayerDetail"]["properties"]
-    )
+    assert set(schema["PlayerDetail"]["properties"]) == DETAIL_KEYS
