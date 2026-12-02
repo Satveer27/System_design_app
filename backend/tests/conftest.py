@@ -22,7 +22,8 @@ from scripts.create_db import (
 )
 from tests.fake_google import AUTH_SETTINGS, FakeGoogle
 
-os.environ.setdefault("SESSION_SECRET", "test-only-" * 4)
+if not os.environ.get("SESSION_SECRET"):
+    os.environ["SESSION_SECRET"] = "test-only-" * 4
 
 
 async def delete_keys(pattern: str) -> None:
