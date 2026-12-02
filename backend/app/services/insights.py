@@ -43,17 +43,24 @@ async def performance_insights(
     difference = stats.c.goal_involvements - stats.c.expected_goal_involvements
     return PerformanceInsights(
         window=window,
-        overperforming=await performance_gaps(session, stats, difference.desc()),
-        underperforming=await performance_gaps(session, stats, difference.asc()),
+        overperforming=await performance_gaps(
+            session, stats, difference > 0, difference.desc()
+        ),
+        underperforming=await performance_gaps(
+            session, stats, difference < 0, difference.asc()
+        ),
         popular_out_of_form=await popular_out_of_form(session, stats),
         data_updated_at=await data_updated_at(session),
     )
 
 
 async def performance_gaps(
-    session: AsyncSession, stats: Subquery, order: ColumnElement[Decimal]
+    session: AsyncSession,
+    stats: Subquery,
+    only: ColumnElement[bool],
+    order: ColumnElement[Decimal],
 ) -> list[PerformanceGap]:
-    """The players with at least `MIN_MINUTES` in the window, by gap to expectation."""
+    """The players matching `only` with at least `MIN_MINUTES` in the window, by gap."""
     query = (
         select(
             Player,
@@ -63,7 +70,7 @@ async def performance_gaps(
         )
         .join(Club, Player.club_id == Club.id)
         .join(stats, stats.c.player_id == Player.id)
-        .where(stats.c.minutes >= MIN_MINUTES)
+        .where(stats.c.minutes >= MIN_MINUTES, only)
         .order_by(order, Player.id)
         .limit(LIST_SIZE)
     )

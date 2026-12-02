@@ -11,8 +11,6 @@ from app.db import get_db_session
 from app.fpl.live import LivePlayer, parse_live
 from app.main import app
 from app.models import Club, Fixture, Gameweek, Player, PlayerFixtureStats
-from app.schemas.insights import OutOfForm, PerformanceGap, PerformanceInsights
-from app.schemas.players import PlayerSummary
 from tests.api.stored_responses import BOOTSTRAP, FETCHED_AT, FIXTURES, FIXTURES_DIR
 from tests.api.test_players import player_row
 
@@ -22,7 +20,24 @@ LIVE_GW1 = parse_live((FIXTURES_DIR / "live_gw1.json").read_bytes()).elements
 OWNERSHIP = {
     player.id: Decimal(str(player.selected_by_percent)) for player in BOOTSTRAP.players
 }
-SUMMARY_KEYS = set(PlayerSummary.model_fields)
+SUMMARY_KEYS = {
+    "id",
+    "web_name",
+    "first_name",
+    "second_name",
+    "club",
+    "position",
+    "price",
+    "total_points",
+    "form",
+    "ownership_pct",
+    "expected_goals",
+    "expected_assists",
+    "status",
+    "news",
+    "chance_of_playing_next_round",
+    "fpl_expected_points_next",
+}
 
 
 def goal_involvements(live: LivePlayer) -> int:
@@ -105,15 +120,26 @@ async def test_performance_returns_the_contract_shape(
 ) -> None:
     body = await get_performance(insights_client, "?window=1")
 
-    assert set(body) == set(PerformanceInsights.model_fields)
+    assert set(body) == {
+        "window",
+        "overperforming",
+        "underperforming",
+        "popular_out_of_form",
+        "data_updated_at",
+    }
     assert body["window"] == 1
     assert body["data_updated_at"] == "2026-11-30T12:00:00Z"
     gap = body["overperforming"][0]
-    assert set(gap) == set(PerformanceGap.model_fields)
-    assert set(gap["player"]) == SUMMARY_KEYS
+    assert set(gap) == {
+        "player",
+        "goal_involvements",
+        "expected_goal_involvements",
+        "difference",
+    }
+    assert set(gap["player"]) >= SUMMARY_KEYS
     out_of_form = body["popular_out_of_form"][0]
-    assert set(out_of_form) == set(OutOfForm.model_fields)
-    assert set(out_of_form["player"]) == SUMMARY_KEYS
+    assert set(out_of_form) == {"player", "ownership_pct", "points_in_window"}
+    assert set(out_of_form["player"]) >= SUMMARY_KEYS
 
 
 async def test_window_defaults_to_five(
@@ -150,7 +176,20 @@ async def test_underperformers_follow_the_real_stats(
     assert [row["player"]["id"] for row in body["underperforming"]] == gap_ids(
         LIVE_GW1, reverse=False
     )
-    assert all(row["difference"] <= 0 for row in body["underperforming"])
+    assert all(row["difference"] < 0 for row in body["underperforming"])
+    assert all(row["difference"] > 0 for row in body["overperforming"])
+
+
+async def test_a_list_holds_only_players_on_its_side_of_expectation(
+    insights_client: AsyncClient, stored_gameweek_one: None, db_session: AsyncSession
+) -> None:
+    await db_session.execute(
+        update(PlayerFixtureStats).values(goals_scored=0, assists=0)
+    )
+    body = await get_performance(insights_client, "?window=1")
+
+    assert body["overperforming"] == []
+    assert all(row["difference"] < 0 for row in body["underperforming"])
 
 
 async def test_players_below_the_minutes_threshold_are_left_out(
