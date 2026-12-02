@@ -31,10 +31,15 @@ async def test_the_link_is_posted_to_resend() -> None:
     assert "https://api.site.test/x?token=t" in body["text"]
 
 
-async def test_a_resend_error_is_raised() -> None:
+async def test_a_resend_error_is_logged_without_the_address_or_link(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     sender = EmailSender(
         SETTINGS, transport=httpx.MockTransport(lambda _: httpx.Response(403))
     )
 
-    with pytest.raises(httpx.HTTPStatusError):
-        await sender.send_sign_in_link("a@example.com", "link")
+    await sender.send_sign_in_link("a@example.com", "https://x.test/?token=secret")
+
+    assert "HTTPStatusError" in caplog.text
+    assert "a@example.com" not in caplog.text
+    assert "secret" not in caplog.text

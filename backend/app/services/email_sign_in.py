@@ -28,7 +28,7 @@ def is_single_address(email: str) -> bool:
 
 
 async def create_sign_in_token(db: AsyncSession, email: str, return_to: str) -> str:
-    """Stores a new single-use token for this address and returns it."""
+    """Stores a new single-use token for this normalised address and returns it."""
     token = new_token()
     await db.execute(
         delete(EmailSignInToken).where(EmailSignInToken.expires_at < datetime.now(UTC))
@@ -36,7 +36,7 @@ async def create_sign_in_token(db: AsyncSession, email: str, return_to: str) -> 
     db.add(
         EmailSignInToken(
             token_hash=hash_token(token),
-            email=normalise_email(email),
+            email=email,
             return_to=check_return_to(return_to),
             expires_at=datetime.now(UTC) + LINK_LIFETIME,
         )

@@ -1,7 +1,10 @@
+import logging
+
 import httpx
 
 from app.config import EmailSettings
 
+logger = logging.getLogger(__name__)
 RESEND_URL = "https://api.resend.com/emails"
 TIMEOUT_SECONDS = 10.0
 
@@ -18,6 +21,13 @@ class EmailSender:
         self.transport = transport
 
     async def send_sign_in_link(self, email: str, link: str) -> None:
+        """Sends the link. A failure is logged without the address or link."""
+        try:
+            await self.post_to_resend(email, link)
+        except httpx.HTTPError as error:
+            logger.warning("Sign-in email not sent: %s", type(error).__name__)
+
+    async def post_to_resend(self, email: str, link: str) -> None:
         api_key = self.settings.resend_api_key.get_secret_value()
         text = (
             "Use this link to sign in. It works once and expires in 15 minutes.\n\n"
