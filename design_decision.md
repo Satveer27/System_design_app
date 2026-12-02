@@ -253,6 +253,23 @@ added in this issue migration, not nullable, because no rows exist yet. Past gam
 - **Given up:** a player who changed club mid-season shows wrong opponents for fixtures with the old club.
 - **Why:** Sat asked for a follow-up issue to store them per row.
 
+## #23 Clubs API: league table with movement and form
+
+### Table order, movement and no-data policy (No trade-off)
+Clubs are ordered by points, goal difference, goals for, then club id. The table is as of the latest gameweek with a finished fixture; movement is previous position minus position, against the table built from finished fixtures of earlier gameweeks. With no earlier results `previous_position` is null and `movement` is 0. With no finished fixture the endpoint returns 404 "Gameweek not found". Form is the last five results, oldest first.
+
+### Club expected goals sum player stats by the player's current club (Trade-off)
+- **Options:** sum `player_fixture_stats.expected_goals` by the player's current `club_id`, or store the club on each stats row.
+- **Chosen:** the current club, as in the player detail endpoint.
+- **Given up:** a player who changed club mid-season has his old-club xG grouped under his new club. It is lost, or counted on the wrong side when the new club was that fixture's opponent.
+- **Why:** storing the club per stats row needs a migration, which this issue does not have.
+
+### Past tables come from an optional `gameweek` filter, not stored history (Trade-off)
+- **Options:** store a standings row per club per gameweek, or build the table on request from the finished fixtures up to `?gameweek=N`.
+- **Chosen:** the filter. The table is the same calculation with fewer fixtures, and `previous_position` and `movement` are measured against the table before the last gameweek counted.
+- **Given up:** each request re-reads every finished fixture up to that gameweek instead of one stored row per club.
+- **Why:** stored history would duplicate the fixtures table and need a migration. A gameweek after the latest finished one returns the latest finished table, and a gameweek before any finished fixture returns 404.
+
 ## #32 Accounts: email-link sign-in
 
 - **Claiming a token (trade-off):** one `UPDATE ... WHERE used_at IS NULL AND expires_at > now() RETURNING` marks the token used and reads it in one statement, so two simultaneous clicks cannot both succeed. A select-then-update would need a row lock. Given up: used rows stay in the table (no cleanup job yet).
