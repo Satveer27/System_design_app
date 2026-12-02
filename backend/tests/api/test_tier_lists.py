@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Any
 
 import pytest
@@ -163,11 +164,21 @@ async def test_invalid_tiers_are_rejected(
     assert problem in str(response.json()["detail"])
 
 
-@pytest.mark.parametrize("name", ["", "   ", "x" * 51])
-async def test_an_invalid_name_is_rejected(signed_in: AsyncClient, name: str) -> None:
+@pytest.mark.parametrize(
+    ("name", "problem"),
+    [
+        ("", "at least 1 character"),
+        ("   ", "at least 1 character"),
+        ("x" * 51, "at most 50 characters"),
+    ],
+)
+async def test_an_invalid_name_is_rejected(
+    signed_in: AsyncClient, name: str, problem: str
+) -> None:
     response = await create(signed_in, {"name": name, "tiers": []})
 
     assert response.status_code == 422
+    assert problem in str(response.json()["detail"])
 
 
 async def test_a_tier_only_update_advances_updated_at(
@@ -183,7 +194,9 @@ async def test_a_tier_only_update_advances_updated_at(
         headers=await csrf_headers(signed_in),
     )
 
-    assert response.json()["updated_at"] > created["updated_at"]
+    assert datetime.fromisoformat(
+        response.json()["updated_at"]
+    ) > datetime.fromisoformat(created["updated_at"])
 
 
 async def test_changes_need_a_csrf_token(
