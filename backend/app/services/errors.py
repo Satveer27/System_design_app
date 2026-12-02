@@ -24,3 +24,17 @@ class UnknownPlayersError(Exception):
 
     def __init__(self) -> None:
         super().__init__("Unknown players")
+
+
+class TierListNotFoundError(Exception):
+    """No tier list of the current user matches the request."""
+
+    def __init__(self) -> None:
+        super().__init__("Tier list not found")
+
+
+class SharedTierListNotFoundError(Exception):
+    """No tier list is shared under the token."""
+
+    def __init__(self) -> None:
+        super().__init__("Shared tier list not found")

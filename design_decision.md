@@ -210,3 +210,21 @@ added in this issue migration, not nullable, because no rows exist yet. Past gam
 
 ### Expected points total uses the gameweek's snapshot (No trade-off)
 `expected_points` from the Plan gameweek's snapshot is used when it exists, else `players.fpl_expected_points_next`.
+
+## #40 Tier lists API with share links
+
+### Tiers are rows in `tiers` and `tier_players` (Trade-off)
+- **Options:** a JSON column holding the tiers, or a `tiers` table and a `tier_players` table with a foreign key to `players`.
+- **Chosen:** tables, with the primary key `(tier_id, player_id)` and a `position` column for the order.
+- **Given up:** a save replaces every tier row, so tier ids change on each PUT.
+- **Why:** the database refuses players that do not exist and deleting a user or tier list removes its rows, as for Plans.
+
+### The share token is a nullable unique column on the tier list (Trade-off)
+- **Options:** a column on the tier list, or a separate `tier_list_shares` table.
+- **Chosen:** `share_token`, null when not shared, made with `secrets.token_urlsafe(32)`.
+- **Given up:** the token is stored in plain text, so a database leak exposes the shared links. They are public by design.
+- **Why:** turning sharing off sets the column to null, which invalidates the link. Sharing again makes a new token. Starting to
+  share a tier list that is already shared keeps its token.
+
+### `owner_username` can be null (No trade-off)
+`users.username` is nullable, so the shared view returns `null` for an owner who has not chosen one.

@@ -5,6 +5,7 @@ from app.models.gameweek import Gameweek
 from app.models.plan import Plan, PlanPlayer
 from app.models.player import Player
 from app.models.player_fixture_stats import PlayerFixtureStats
+from app.models.tier_list import Tier, TierList, TierPlayer
 from app.models.user import User
 
 __all__ = [
@@ -16,5 +17,8 @@ __all__ = [
     "PlanPlayer",
     "Player",
     "PlayerFixtureStats",
+    "Tier",
+    "TierList",
+    "TierPlayer",
     "User",
 ]
