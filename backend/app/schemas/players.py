@@ -129,7 +129,7 @@ class PlayerMatch(BaseModel):
 
 
 class UpcomingFixture(BaseModel):
-    """A blank gameweek has only `gameweek`."""
+    """A blank gameweek has only `gameweek` set; the other fields are null."""
 
     gameweek: int
     opponent: ClubRef | None

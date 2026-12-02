@@ -23,11 +23,13 @@ FIXTURES = parse_fixtures((FIXTURES_DIR / "fixtures.json").read_bytes())
 FETCHED_AT = datetime(2026, 11, 30, 12, 0, tzinfo=UTC)
 PLAYER_ID = 57
 NEVER_PLAYED_ID = 58
+BENCHED_ID = 21
 CLUB_ID = 3
 FIXTURE_IN_GW6 = 53
 FIXTURE_IN_GW7 = 61
 FIXTURE_IN_GW9 = 82
 FIXTURE_IN_GW14 = 132
+UNSTARTED_FIXTURE = 122
 DETAIL_KEYS = set(PlayerSummary.model_fields) | {
     "season",
     "gameweeks",
@@ -50,22 +52,23 @@ def history_of(player_id: int) -> list[HistoryRow]:
 
 
 def stats_rows(player_id: int) -> list[PlayerFixtureStats]:
-    gameweeks = {fixture.id: fixture.gameweek_id for fixture in FIXTURES}
+    started = {f.id: f.gameweek_id for f in FIXTURES if f.started}
     return [
         PlayerFixtureStats(
             player_id=player_id,
             fixture_id=row.fixture,
-            gameweek_id=gameweeks[row.fixture],
+            gameweek_id=started[row.fixture],
             **row.model_dump(exclude={"fixture"}),
         )
         for row in history_of(player_id)
+        if row.fixture in started
     ]
 
 
 @pytest.fixture
 async def stored_detail(db_session: AsyncSession) -> None:
     """The stored real clubs, gameweeks, fixtures and players, with the real match
-    history of players 57 and 58."""
+    history, up to the started fixtures, of players 57, 58 and 21."""
     await db_session.execute(delete(PlayerFixtureStats))
     await db_session.execute(delete(Player))
     await db_session.execute(delete(Fixture))
@@ -84,7 +87,9 @@ async def stored_detail(db_session: AsyncSession) -> None:
     )
     db_session.add_all(player_row(source) for source in BOOTSTRAP.players)
     await db_session.flush()
-    db_session.add_all(stats_rows(PLAYER_ID) + stats_rows(NEVER_PLAYED_ID))
+    db_session.add_all(
+        stats_rows(PLAYER_ID) + stats_rows(NEVER_PLAYED_ID) + stats_rows(BENCHED_ID)
+    )
     await db_session.flush()
 
 
@@ -167,9 +172,13 @@ async def test_gameweeks_follow_the_real_history_in_order(
 ) -> None:
     body = await get_detail(detail_client)
 
-    expected = [(row.fixture, row.total_points) for row in history_of(PLAYER_ID)]
+    expected = [
+        (row.fixture, row.total_points)
+        for row in history_of(PLAYER_ID)
+        if row.fixture != UNSTARTED_FIXTURE
+    ]
     assert [(g["fixture_id"], g["total_points"]) for g in body["gameweeks"]] == expected
-    assert [g["gameweek"] for g in body["gameweeks"]] == list(range(1, 14))
+    assert [g["gameweek"] for g in body["gameweeks"]] == list(range(1, 13))
     assert body["gameweeks"][1]["was_home"] is True
 
 
@@ -194,18 +203,14 @@ async def test_best_and_worst_match_prefer_the_most_recent_on_a_tie(
     assert body["worst_match"]["gameweek"] == 7
 
 
-async def test_a_match_the_player_did_not_play_is_listed_but_not_best_or_worst(
+async def test_matches_with_few_or_no_minutes_are_listed_and_only_played_ones_count(
     detail_client: AsyncClient, stored_detail: None
 ) -> None:
-    body = await get_detail(detail_client)
+    body = await get_detail(detail_client, BENCHED_ID)
 
-    benched = body["gameweeks"][-1]
-    assert (benched["gameweek"], benched["minutes"], benched["total_points"]) == (
-        13,
-        0,
-        0,
-    )
-    assert body["worst_match"]["gameweek"] == 6
+    assert [g["minutes"] for g in body["gameweeks"]].count(0) == 10
+    assert body["worst_match"]["gameweek"] == 7
+    assert body["best_match"]["gameweek"] == 11
 
 
 async def test_a_player_who_never_played_has_matches_but_no_best_or_worst(
@@ -213,7 +218,7 @@ async def test_a_player_who_never_played_has_matches_but_no_best_or_worst(
 ) -> None:
     body = await get_detail(detail_client, NEVER_PLAYED_ID)
 
-    assert len(body["gameweeks"]) == 13
+    assert len(body["gameweeks"]) == 12
     assert {g["minutes"] for g in body["gameweeks"]} == {0}
     assert body["best_match"] is None
     assert body["worst_match"] is None
@@ -335,7 +340,7 @@ async def test_top_is_not_read_as_a_player_id(
     response = await detail_client.get("/api/players/top")
 
     assert response.status_code == 200
-    assert "GK" in response.json()
+    assert set(response.json()) == {"GK", "DEF", "MID", "FWD", "data_updated_at"}
 
 
 async def test_openapi_describes_the_player_detail(client: AsyncClient) -> None:
