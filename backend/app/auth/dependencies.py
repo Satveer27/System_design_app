@@ -2,13 +2,16 @@ from functools import lru_cache
 from typing import Annotated
 
 from fastapi import Depends, Request, Response
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.errors import CsrfError
+from app.auth.errors import CsrfError, NotSignedInError
 from app.auth.google import GoogleClient
 from app.auth.sessions import SESSION_LIFETIME_SECONDS, Session, SessionStore
 from app.auth.tokens import tokens_match
 from app.auth.visitors import VISITOR_LIFETIME_SECONDS, VisitorData, VisitorSigner
 from app.config import AuthSettings, VisitorSettings
+from app.db import get_db_session
+from app.models import User
 from app.redis_client import redis_client
 
 SESSION_COOKIE = "session_id"
@@ -57,6 +60,18 @@ def get_current_visitor(
 
 CurrentSession = Annotated[Session | None, Depends(get_current_session)]
 CurrentVisitor = Annotated[VisitorData | None, Depends(get_current_visitor)]
+
+
+async def require_user(
+    session: CurrentSession, db: Annotated[AsyncSession, Depends(get_db_session)]
+) -> User:
+    user = await db.get(User, session.data.user_id) if session else None
+    if user is None:
+        raise NotSignedInError
+    return user
+
+
+SignedInUser = Annotated[User, Depends(require_user)]
 
 
 async def require_csrf_token(request: Request, store: SessionStoreDependency) -> None:

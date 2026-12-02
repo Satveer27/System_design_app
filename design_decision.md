@@ -177,3 +177,24 @@ callback. This is from reading the code.
 Sat asked for each player price to be saved at the same time as the expected points, so the site can graph price per gameweek.
 `expected_points_snapshots.price` (£m) is filled from the same player list response, with no extra request. The column is
 added in this issue migration, not nullable, because no rows exist yet. Past gameweeks have no price.
+
+## #36 Plans API: storage and squad rules
+
+### Squad rules are checked when a Plan is read, not stored (Trade-off)
+- **Options:** store a `valid` flag and the problems when saving, or run the pure rules each time a Plan is returned.
+- **Chosen:** run `rules/squad.py` on every response, using current player prices and clubs.
+- **Given up:** a little work per read (at most five Plans per user per gameweek).
+- **Why:** budget is judged at current prices, so a stored result would go stale when prices change.
+
+### Plan players are rows in `plan_players` (Trade-off)
+- **Options:** a JSON column on the Plan, or one row per player with foreign keys to `players`.
+- **Chosen:** rows, with the primary key `(plan_id, player_id)`, which also stops a player appearing twice.
+- **Given up:** replacing the squad on a save rewrites up to 15 rows.
+- **Why:** the database refuses players that do not exist and deleting a user or Plan removes its rows.
+
+### The five-Plan limit is counted in the service (No trade-off)
+Counted before the insert. Two simultaneous creates could both pass; a database constraint cannot express the limit
+without a counter column, so this is accepted.
+
+### Expected points total uses `players.fpl_expected_points_next` (No trade-off)
+It is the only FPL expected points stored for every player now. The saved pre-deadline snapshots are not used.
