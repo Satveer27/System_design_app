@@ -12,7 +12,11 @@ PROTECTED = {"main", "master"}
 SHELLS = {"bash", "sh", "zsh", "powershell", "pwsh"}
 OPERATORS = {";", "&", "&&", "|", "||", "(", ")"}
 HARMLESS_PROGRAMS = {"git", "gh", "grep", "rg", "echo", "cat"}
-GOLDEN_DIR = re.compile(r"tests[/\\]golden\b")
+SCRATCH_DATABASE = re.compile(r"fpl_review_\w+")
+DROP_DATABASE = re.compile(
+    r"\bdrop\s+database\b(?:\s+if\s+exists)?\s*[\"']?(\w*)", re.IGNORECASE
+)
+GOLDEN_DIR =re.compile(r"tests[/\\]golden\b")
 WRITES = re.compile(
     r">|\bsed\b[^|;&]*\s-i|\b(rm|mv|cp|tee|truncate|del|Set-Content|Out-File|Add-Content|"
     r"Remove-Item|Move-Item|Copy-Item)\b|\bgit\s+(rm|mv)\b|write_text"
@@ -122,12 +126,13 @@ def check_command(command: str, cwd: str) -> None:
                 raise Blocked("agents never merge pull requests")
             if args[:1] == ["api"] and re.search(r"/merges?\b|mergePullRequest", joined):
                 raise Blocked("agents never merge pull requests")
-        if program == "dropdb" or "dropdb" in args:
-            raise Blocked("dropping databases is not allowed")
+        names = dropped_databases(program, words, joined)
+        if not all(SCRATCH_DATABASE.fullmatch(name) for name in names):
+            raise Blocked("only databases named fpl_review_<name> can be dropped")
         if program not in HARMLESS_PROGRAMS and re.search(
-            r"\bdrop\s+(database|schema)\b", joined, re.IGNORECASE
+            r"\bdrop\s+schema\b", joined, re.IGNORECASE
         ):
-            raise Blocked("dropping databases is not allowed")
+            raise Blocked("dropping schemas is not allowed")
         if program in {"docker", "docker-compose"}:
             if "down" in args and {"-v", "--volumes"} & set(args):
                 raise Blocked("this would delete the database volume")
@@ -137,6 +142,14 @@ def check_command(command: str, cwd: str) -> None:
                 raise Blocked("this would delete database volumes")
         if "alembic" in joined and "downgrade" in words and "base" in words:
             raise Blocked("downgrading to base drops every table")
+
+
+def dropped_databases(program: str, words: list[str], joined: str) -> list[str]:
+    """Names of the databases a command drops with `dropdb` or a SQL drop statement."""
+    names = [words[-1]] if "dropdb" in words else []
+    if program not in HARMLESS_PROGRAMS:
+        names += DROP_DATABASE.findall(joined)
+    return names
 
 
 def check_file(path: str) -> None:
