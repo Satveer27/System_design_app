@@ -3,11 +3,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.errors import SignInError
 from app.auth.google import GoogleClient
 from app.auth.return_to import check_return_to
-from app.auth.sessions import Session, SessionData, SessionStore
+from app.auth.sessions import Session, SessionStore
 from app.auth.tokens import tokens_match
 from app.auth.visitors import PendingSignIn, VisitorData
-from app.models import User
 from app.services.accounts import find_or_create_google_user
+from app.services.sessions import start_session
 
 
 def start_sign_in(
@@ -24,15 +24,6 @@ def match_pending_sign_in(visitor: VisitorData | None, state: str) -> PendingSig
     if not pending or not tokens_match(state, pending.state):
         raise SignInError("Sign-in expired or invalid, try again")
     return pending
-
-
-async def start_session(
-    store: SessionStore, old_session: Session | None, user: User
-) -> Session:
-    """A new signed-in session for the user, replacing any old one."""
-    if old_session:
-        await store.delete(old_session.id)
-    return await store.create(SessionData(user_id=user.id))
 
 
 async def finish_sign_in(

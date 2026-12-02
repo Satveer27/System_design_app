@@ -1,6 +1,7 @@
+import re
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import update
+from sqlalchemy import delete, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.errors import InvalidLinkError
@@ -12,13 +13,26 @@ from app.services.accounts import find_or_create_email_user
 LINK_LIFETIME = timedelta(minutes=15)
 
 
+SINGLE_ADDRESS = re.compile(
+    r"[^@\s,;<>\"()\[\]\\:]+@[^@\s,;<>\"()\[\]\\:]+\.[^@\s,;<>\"()\[\]\\:]+"
+)
+
+
 def normalise_email(email: str) -> str:
     return email.strip().lower()
+
+
+def is_single_address(email: str) -> bool:
+    """True for one plain address: no list, display name or quoting."""
+    return SINGLE_ADDRESS.fullmatch(email) is not None
 
 
 async def create_sign_in_token(db: AsyncSession, email: str, return_to: str) -> str:
     """Stores a new single-use token for this address and returns it."""
     token = new_token()
+    await db.execute(
+        delete(EmailSignInToken).where(EmailSignInToken.expires_at < datetime.now(UTC))
+    )
     db.add(
         EmailSignInToken(
             token_hash=hash_token(token),

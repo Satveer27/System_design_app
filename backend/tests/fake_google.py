@@ -7,11 +7,13 @@ from app.auth.google import TOKEN_URL, USERINFO_URL
 from app.config import AuthSettings
 
 SITE_URL = "https://site.test"
+API_URL = "https://api.site.test"
 AUTH_SETTINGS = AuthSettings(
     google_client_id="test-client-id",
     google_client_secret="test-client-secret",
     google_redirect_uri="https://test/api/auth/google/callback",
     site_url=SITE_URL,
+    api_url=API_URL,
 )
 
 

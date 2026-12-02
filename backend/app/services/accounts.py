@@ -8,14 +8,14 @@ from app.models import User
 
 
 async def find_or_create_email_user(db: AsyncSession, email: str) -> User:
-    """The user with this email address, created on first sign-in."""
+    """The user with this email address, created on first sign-in. Does not commit."""
     user = await db.scalar(select(User).where(User.email == email))
     if user:
         return user
     user = User(email=email)
     db.add(user)
     try:
-        await db.commit()
+        await db.flush()
     except IntegrityError as error:
         await db.rollback()
         raise SignInError("Sign-in failed, try again") from error

@@ -33,13 +33,12 @@ async def limit_google_requests(request: Request) -> None:
 
 
 async def limit_email_link_requests(request: Request, email: str) -> None:
-    """Counts requests for each client IP and for each email address."""
+    """Counts requests for each client IP, then for each email address.
+
+    Requests refused for their IP are not counted against the address."""
     ip_key = f"rate:email-link:ip:{client_ip_of(request)}"
     email_key = f"rate:email-link:email:{hash_token(email)}"
-    ip_count = await count_request(redis_client, ip_key)
-    email_count = await count_request(redis_client, email_key)
-    if (
-        ip_count > EMAIL_LINKS_PER_IP_PER_WINDOW
-        or email_count > EMAIL_LINKS_PER_EMAIL_PER_WINDOW
-    ):
+    if await count_request(redis_client, ip_key) > EMAIL_LINKS_PER_IP_PER_WINDOW:
+        raise RateLimitError
+    if await count_request(redis_client, email_key) > EMAIL_LINKS_PER_EMAIL_PER_WINDOW:
         raise RateLimitError

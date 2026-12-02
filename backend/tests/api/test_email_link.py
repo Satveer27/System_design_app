@@ -1,14 +1,18 @@
 from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qs, urlsplit
 
+import pytest
 from httpx import AsyncClient, Response
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.dependencies import get_email_sender
 from app.auth.tokens import hash_token
+from app.main import app
 from app.models import EmailSignInToken, User
 from tests.api.conftest import FakeEmailSender
-from tests.fake_google import SITE_URL, sign_in
+from tests.conftest import delete_keys
+from tests.fake_google import API_URL, SITE_URL, sign_in
 
 LINK_INVALID = f"{SITE_URL}/sign-in?error=link_invalid"
 
@@ -43,7 +47,7 @@ async def test_requesting_a_link_returns_202_and_sends_the_email(
     assert response.status_code == 202
     [(email, link)] = email_sender.sent
     assert email == "new@example.com"
-    assert link.startswith("https://test/api/auth/email-link/verify?token=")
+    assert link.startswith(f"{API_URL}/api/auth/email-link/verify?token=")
 
 
 async def test_the_token_is_stored_hashed(
@@ -66,6 +70,79 @@ async def test_an_invalid_email_still_returns_202_without_sending(
 
     assert response.status_code == 202
     assert email_sender.sent == []
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "a@example.com, b@example.com",
+        "a@example.com;b@example.com",
+        "a@example.com b@example.com",
+        "Name <a@example.com>",
+        '"Name" a@example.com',
+        "a@b@example.com",
+        "a@localhost",
+    ],
+)
+async def test_only_a_single_plain_address_is_sent_or_stored(
+    browser: AsyncClient,
+    email_sender: FakeEmailSender,
+    db_session: AsyncSession,
+    address: str,
+) -> None:
+    response = await request_link(browser, address)
+
+    assert response.status_code == 202
+    assert email_sender.sent == []
+    assert list(await db_session.scalars(select(EmailSignInToken))) == []
+
+
+async def test_the_link_ignores_the_host_header(
+    browser: AsyncClient, email_sender: FakeEmailSender
+) -> None:
+    csrf_token = (await browser.get("/api/session")).json()["csrf_token"]
+
+    await browser.post(
+        "/api/auth/email-link",
+        json={"email": "a@example.com", "return_to": "/"},
+        headers={"X-CSRF-Token": csrf_token, "Host": "attacker.example.net"},
+    )
+
+    assert email_sender.sent[0][1].startswith(f"{API_URL}/")
+
+
+async def test_requesting_a_link_deletes_expired_tokens(
+    browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
+) -> None:
+    db_session.add(
+        EmailSignInToken(
+            token_hash="old",
+            email="old@example.com",
+            return_to="/",
+            expires_at=datetime.now(UTC) - timedelta(minutes=1),
+        )
+    )
+    await db_session.flush()
+
+    await request_link(browser)
+
+    hashes = list(await db_session.scalars(select(EmailSignInToken.token_hash)))
+    assert "old" not in hashes
+    assert len(hashes) == 1
+
+
+async def test_an_ip_refused_request_does_not_count_against_the_address(
+    browser: AsyncClient, email_sender: FakeEmailSender
+) -> None:
+    for number in range(10):
+        await request_link(browser, f"user{number}@example.com")
+    for _ in range(3):
+        assert (await request_link(browser, "victim@example.com")).status_code == 429
+
+    app.dependency_overrides[get_email_sender] = lambda: email_sender
+    await delete_keys("rate:email-link:ip:*")
+
+    assert (await request_link(browser, "victim@example.com")).status_code == 202
 
 
 async def test_an_invalid_return_to_is_refused(
@@ -119,7 +196,6 @@ async def test_using_a_link_signs_in_an_existing_google_account(
     browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
 ) -> None:
     await sign_in(browser)
-    await browser.post("/api/auth/sign-out", headers={"X-CSRF-Token": "x"})
     browser.cookies.clear()
     token = await sent_token(browser, email_sender, email="manager@example.com")
 

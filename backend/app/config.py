@@ -52,7 +52,7 @@ class RedisSettings(BaseSettings):
 
 
 class AuthSettings(BaseSettings):
-    """The Google OAuth client and the site users return to after signing in."""
+    """The Google OAuth client, the site users return to and the API's public URL."""
 
     model_config = SettingsConfigDict(env_file=ROOT_ENV_FILE, extra="ignore")
 
@@ -60,6 +60,7 @@ class AuthSettings(BaseSettings):
     google_client_secret: SecretStr = Field(min_length=1)
     google_redirect_uri: str = Field(min_length=1)
     site_url: str = Field(min_length=1)
+    api_url: str = Field(min_length=1)
 
 
 class EmailSettings(BaseSettings):

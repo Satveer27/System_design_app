@@ -5,6 +5,8 @@ from typing import Protocol
 
 from app.config import EmailSettings
 
+SMTP_TIMEOUT_SECONDS = 10
+
 
 class EmailSender(Protocol):
     async def send_sign_in_link(self, email: str, link: str) -> None: ...
@@ -26,7 +28,11 @@ class SmtpEmailSender:
             "Use this link to sign in. It works once and expires in 15 minutes.\n\n"
             f"{link}\n"
         )
-        with smtplib.SMTP(self.settings.smtp_host, self.settings.smtp_port) as server:
+        with smtplib.SMTP(
+            self.settings.smtp_host,
+            self.settings.smtp_port,
+            timeout=SMTP_TIMEOUT_SECONDS,
+        ) as server:
             server.starttls()
             server.login(
                 self.settings.smtp_username,

@@ -1,5 +1,6 @@
 import logging
 from typing import Annotated
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response, status
 from fastapi.responses import RedirectResponse
@@ -29,10 +30,12 @@ from app.db import get_db_session
 from app.schemas.auth import EmailLinkRequest, SessionResponse, User
 from app.services.email_sign_in import (
     create_sign_in_token,
+    is_single_address,
     normalise_email,
     use_sign_in_token,
 )
-from app.services.google_sign_in import finish_sign_in, start_session, start_sign_in
+from app.services.google_sign_in import finish_sign_in, start_sign_in
+from app.services.sessions import start_session
 from app.services.visitors import read_browser_state
 
 logger = logging.getLogger(__name__)
@@ -113,14 +116,17 @@ async def request_email_link(
     request: Request,
     background_tasks: BackgroundTasks,
     db: DbDependency,
+    settings: SettingsDependency,
     sender: EmailSenderDependency,
 ) -> None:
     email = normalise_email(body.email)
     await limit_email_link_requests(request, email)
-    if "@" not in email:
+    if not is_single_address(email):
         return
     token = await create_sign_in_token(db, email, body.return_to)
-    link = str(request.url_for("verify_email_link").include_query_params(token=token))
+    link = f"{settings.api_url.rstrip('/')}/api/auth/email-link/verify?" + urlencode(
+        {"token": token}
+    )
     background_tasks.add_task(sender.send_sign_in_link, email, link)
 
 

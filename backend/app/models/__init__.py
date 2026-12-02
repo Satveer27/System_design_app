@@ -10,8 +10,8 @@ from app.models.tier_list import Tier, TierList, TierPlayer
 from app.models.user import User
 
 __all__ = [
-    "EmailSignInToken",
     "Club",
+    "EmailSignInToken",
     "ExpectedPointsSnapshot",
     "Fixture",
     "Gameweek",
