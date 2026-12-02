@@ -71,3 +71,109 @@ The gameweek comes first because the job and phase 2 read by gameweek.
 ### Gameweek must match FPL's `is_next` (No trade-off)
 The expected points in the response belong to FPL's next gameweek. If it differs from the gameweek read from the database
 (a deadline moved since the daily sync), the task fails and nothing is saved.
+
+
+## #15 Gameweek results
+
+### Stats are stored per started fixture, not once per gameweek (Trade-off)
+- **Options:** act once after FPL marks the gameweek finished and data checked (the issue text), or every hour
+  store the fixtures that have started until each is finished.
+- **Chosen:** hourly, per fixture. A new `fixtures.stats_complete` flag stops a finished fixture being fetched again.
+- **Given up:** stored numbers for an unfinished fixture can change on the next run, and the job needs a fresh
+  `fixtures` response (one extra request) every hour.
+- **Why:** waiting for the whole gameweek leaves results days old on the site. The gameweek to fetch comes from the
+  started fixtures in our own table, so no schedule or `is_current` flag is needed.
+
+### Double gameweek players come from `element-summary` (Trade-off)
+- **Options:** leave the stats FPL only gives as gameweek totals empty for these rows, copy the totals onto both
+  rows, or fetch `element-summary/{id}/` for the players of clubs with two fixtures.
+- **Chosen:** `element-summary`, about 50 to 100 requests in a double gameweek and none otherwise. Those players'
+  rows never use `live` stats, so a later `live` run cannot overwrite them.
+- **Given up:** the "few requests per run" pipeline rule, which now has this one exception.
+- **Why:** NULLs or doubled totals would leave the table less accurate than FPL's own app. A club with two fixtures
+  is read from the fixtures table, so it is known before the second match is played.
+
+### Double gameweek test data (No trade-off)
+No real double gameweek exists yet. The test moves real fixture 12 into gameweek 1 in the fixtures response and uses
+real `element-summary` responses for four players of the two clubs. Only the fixture's gameweek is changed.
+
+### Upsert updates only the columns it is given (No trade-off)
+`upsert` listed every non-key column in its update, which would reset `stats_complete` to false on each fixtures load.
+It now updates the columns present in the rows.
+
+### The fixture of a row comes from `explain`, not the player's club (No trade-off)
+A player's current club is not the club they played for in an old gameweek, so a row placed by club lands on the wrong
+fixture after a transfer. The fixture is taken from the fixtures the player is explained in. A player is sent to
+`element-summary` when their club, or both clubs of their fixture if they have left it, has two fixtures in the gameweek.
+
+### A fixture without a history row yet is skipped until finished (Trade-off)
+- **Options:** fail the run when `element-summary` has no row for a started fixture, or skip it until the fixture finishes.
+- **Chosen:** skip while unfinished, fail once finished.
+- **Given up:** a lagging history row is stored on a later hourly run, not on the first.
+- **Why:** failing every hour, with an alert each time, over a row FPL has not published yet.
+
+### A live player who is not stored is skipped, not a failure (Trade-off)
+- **Options:** fail the run until the daily sync stores the player, or skip the player.
+- **Chosen:** skip. The rest of the gameweek is stored, and no fixture of that run is flagged complete, so the next hourly
+  run after the daily sync stores the missing rows.
+- **Given up:** until the sync runs, finished fixtures are fetched again every hour and the skipped player's rows are late.
+- **Why:** failing blocked every other player's results, for up to a day, because FPL added one player.
+
+### Double gameweek detection and the row's fixture (Trade-off)
+- **Options:** read the double gameweek from the live `explain` list, from the stored fixtures, or from the player's club.
+- **Chosen:** a club with two fixtures in the gameweek is read from the stored fixtures, refreshed every run, so it is known
+  before the second match is played. The row's fixture comes from the player's `explain`.
+- **Given up:** a player who left a club is checked against both clubs of their fixture, so some opposition players get an
+  extra `element-summary` request.
+- **Why:** the fixtures table lists both matches before the second is played, and the current club is wrong after a transfer.
+
+### No column recording where a row came from (No trade-off)
+Which source a player's rows come from follows from the fixtures table on every run, and a double gameweek player never
+reads `live` stats, so a tag column adds nothing the rules do not already guarantee.
+
+### `post_gameweek` and `daily_sync` share the fixtures refresh (Trade-off)
+- **Options:** `post_gameweek` reads the fixtures `daily_sync` stored, or fetches and loads them itself each run.
+- **Chosen:** it fetches and loads them each run with the same code, so scores and the `started` and `finished` flags are
+  current within the hour.
+- **Given up:** one extra request an hour, and two jobs write the same table.
+- **Why:** the flags up to a day old would delay stored results by up to a day. The two jobs otherwise differ:
+  `daily_sync` stores clubs, gameweeks and players with season totals (aggregated over the season, not per gameweek),
+  and `post_gameweek` stores each player's stats per fixture.
+
+## #14 addendum: where the deadline comes from
+
+### The deadline is refreshed from FPL every hour (Trade-off)
+- **Options:** read `deadline_time` from the `gameweeks` table, loaded once a day by `daily_sync`, or fetch the player
+  list on every hourly run and refresh the gameweeks from it before reading the deadline.
+- **Chosen:** fetch every hour. The response is saved to S3 and the gameweeks are upserted, so a deadline FPL moved is
+  used within the hour. The snapshot reuses that response and makes no second request.
+- **Given up:** 24 requests a day instead of at most one per gameweek, and 24 saved copies of the player list a day.
+  Sat chose this after the stored deadline was found to be up to a day old.
+- **Why:** a deadline moved earlier after the daily sync could pass before the job acted, and the snapshot cannot be
+  taken after the deadline.
+
+### How a missed snapshot is alerted (No trade-off)
+Two things alert Discord. A deadline that passed in the last hour with no snapshot rows sends a message from the job, now
+using the refreshed deadline. A task that raises, for example the gameweek mismatch check, alerts through the failure
+callback. This is from reading the code.
+
+## #15 addendum: requests after a 429
+
+### A 429 fails the task and nothing remembers it (Trade-off)
+- **Options:** a shared pause (a row in the database, checked before every request), a pause held in memory, or none.
+  The shared pause was built first and removed at Sat's request.
+- **Chosen:** none. A 429 raises the existing request error, which stops the run, so the rest of an `element-summary`
+  loop is not sent. Airflow retries the task twice, five minutes apart, and alerts only if the third try also fails. A 429
+  that clears before then sends no alert.
+- **Given up:** the next hourly run asks FPL again even if the 429 carried a longer `Retry-After`. The two hourly jobs
+  (`pre_deadline` and `post_gameweek`) can run at the same time, so a 429 in one does not stop the other. The delay between
+  `element-summary` requests is 0.5 seconds.
+- **Why:** a pause held in memory is lost between task processes, and a database pause only matters when `Retry-After` is
+  longer than the hour to the next run. Sat asked for no pause.
+
+## #15 addendum: price in the snapshot
+
+### The price is stored with the expected points, in this migration (No trade-off)
+Sat asked for each player price to be saved at the same time as the expected points, so the site can graph price per gameweek.
+`expected_points_snapshots.price` (£m) is filled from the same player list response, with no extra request. The column is
+added in this issue migration, not nullable, because no rows exist yet. Past gameweeks have no price.

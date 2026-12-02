@@ -133,3 +133,47 @@ def test_fixture_started_and_finished_are_nullable_and_downgrade_restores_not_nu
 
     command.upgrade(config, "head")
     assert {"started", "finished"} <= asyncio.run(fixture_nullable_columns())
+
+
+async def snapshot_price_is_nullable() -> bool | None:
+    """Whether the snapshot price allows NULL, or None if there is no such column."""
+    engine = create_async_engine(Settings().database_url)
+    async with engine.connect() as connection:
+        result = await connection.execute(
+            text(
+                "SELECT is_nullable = 'YES' FROM information_schema.columns "
+                "WHERE table_name = 'expected_points_snapshots' "
+                "AND column_name = 'price'"
+            )
+        )
+        nullable = result.scalar()
+    await engine.dispose()
+    return nullable
+
+
+def test_snapshot_price_is_added_not_null_and_removed(
+    existing_temporary_database: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DB_NAME", existing_temporary_database)
+    config = Config("alembic.ini")
+
+    command.upgrade(config, "head")
+    assert asyncio.run(snapshot_price_is_nullable()) is False
+
+    command.downgrade(config, "94252e1753d6")
+    assert asyncio.run(snapshot_price_is_nullable()) is None
+
+
+def test_player_fixture_stats_table_is_created_and_removed(
+    existing_temporary_database: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DB_NAME", existing_temporary_database)
+    config = Config("alembic.ini")
+
+    command.upgrade(config, "head")
+    indexes = asyncio.run(current_indexes())
+    assert indexes["player_fixture_stats"] == {("gameweek_id",)}
+    command.check(config)
+
+    command.downgrade(config, "94252e1753d6")
+    assert "player_fixture_stats" not in asyncio.run(current_indexes())

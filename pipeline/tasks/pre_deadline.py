@@ -29,8 +29,16 @@ CHECK_INTERVAL = timedelta(hours=1)
 async def run_pre_deadline(
     session: AsyncSession, store: RawStore, now: datetime
 ) -> None:
-    """Saves the snapshot if the next deadline is within an hour and none exists yet,
-    and alerts for a deadline that passed since the last hourly check without one."""
+    """Saves the player list and refreshes the stored gameweeks from it. Saves the
+    snapshot if the next deadline is within an hour and none exists yet, and alerts
+    for a deadline that passed since the last hourly check without one."""
+    body = fetch_bootstrap()
+    store.save(BOOTSTRAP_ENDPOINT, body)
+    bootstrap = check_player_list(body)
+    await upsert(
+        session, Gameweek, [item.model_dump() for item in bootstrap.gameweeks], now
+    )
+    await session.commit()
     upcoming = await session.scalar(
         select(Gameweek)
         .where(Gameweek.deadline_time > now)
@@ -42,7 +50,7 @@ async def run_pre_deadline(
         and upcoming.deadline_time - now <= SNAPSHOT_LEAD
         and not await has_snapshot(session, upcoming.id)
     ):
-        await save_snapshot(session, store, upcoming.id, now)
+        await save_snapshot(session, store, body, bootstrap, upcoming.id, now)
     await alert_missed_snapshots(session, now)
 
 
@@ -55,22 +63,26 @@ async def has_snapshot(session: AsyncSession, gameweek_id: int) -> bool:
 
 
 async def save_snapshot(
-    session: AsyncSession, store: RawStore, gameweek_id: int, now: datetime
+    session: AsyncSession,
+    store: RawStore,
+    body: bytes,
+    bootstrap: Bootstrap,
+    gameweek_id: int,
+    now: datetime,
 ) -> None:
-    """Saves a fresh player list, loads its clubs and players, stores each player's
-    expected points, then commits."""
-    body = fetch_bootstrap()
+    """Saves the player list for the gameweek, loads its clubs and players, stores
+    each player's expected points and price, then commits."""
     store.save(BOOTSTRAP_ENDPOINT, body, gameweek_id)
-    bootstrap = check_player_list(body)
     check_next_gameweek(bootstrap, gameweek_id)
-    players = bootstrap.players
+    players = [player_row(player) for player in bootstrap.players]
     await upsert(session, Club, [club.model_dump() for club in bootstrap.clubs], now)
-    await upsert(session, Player, [player_row(player) for player in players], now)
+    await upsert(session, Player, players, now)
     rows = [
         {
-            "player_id": player.id,
+            "player_id": player["id"],
             "gameweek_id": gameweek_id,
-            "expected_points": player.ep_next,
+            "expected_points": player["fpl_expected_points_next"],
+            "price": player["price"],
             "saved_at": now,
         }
         for player in players

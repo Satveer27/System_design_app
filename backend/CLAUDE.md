@@ -68,12 +68,14 @@ pipeline/
 ## Pipeline rules
 - Call FPL only from `fpl/`, with a browser-style User-Agent and a few requests per run. Use
   `/event/{gw}/live/` for gameweek stats, not one request per player.
+  The one exception: a player whose club has two fixtures in the gameweek also gets
+  `/element-summary/{id}/`, because `live` adds the fixtures together.
 - Save every FPL response unchanged to S3 before parsing it. Clean tables are rebuilt from S3.
 - Check the shape of each response. If fields are missing or renamed, fail the task and alert on
   Discord. Never save partial or guessed data.
 - Every task is safe to rerun: running it twice gives the same result and no duplicates.
-- Jobs read deadlines and gameweek status from the database, not fixed times. Results are read
-  only after FPL marks the gameweek finished and checked.
+- Jobs read deadlines and gameweek status from the database, not fixed times. Fixture stats are
+  stored hourly from kickoff until FPL marks the fixture finished.
 - Handle double and blank gameweeks: a player may have two fixtures or none.
 - FPL's expected points (`ep_next`) are saved before every deadline from phase 1 onwards.
 - Failures, shape changes and missed pre-deadline jobs alert on the Discord webhook.

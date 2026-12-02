@@ -10,7 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import Base
 from app.fpl.bootstrap import Position, parse_bootstrap
-from app.models import Club, Fixture, Gameweek, Player
+from app.fpl.live import parse_live
+from app.models import Club, Fixture, Gameweek, Player, PlayerFixtureStats
 
 BOOTSTRAP = parse_bootstrap(
     (Path(__file__).parent / "fixtures" / "bootstrap_static.json").read_bytes()
@@ -70,6 +71,7 @@ def make_fixture(home_club_id: int, away_club_id: int) -> Fixture:
         finished=True,
         home_difficulty=2,
         away_difficulty=5,
+        stats_complete=False,
         fetched_at=FETCHED_AT,
     )
 
@@ -240,3 +242,54 @@ async def test_a_row_without_fetched_at_is_rejected(db_session: AsyncSession) ->
 
     with pytest.raises(IntegrityError):
         await save(db_session, club)
+
+
+LIVE = Path(__file__).parent / "fixtures" / "live_gw1.json"
+
+
+async def test_a_fixture_is_not_complete_until_flagged(
+    db_session: AsyncSession,
+) -> None:
+    home, away = make_club(0), make_club(1)
+    fixture = make_fixture(home.id, away.id)
+    await save(db_session, home, away, make_gameweek())
+    await db_session.execute(
+        insert(Fixture).values(
+            id=fixture.id,
+            home_club_id=home.id,
+            away_club_id=away.id,
+            home_difficulty=2,
+            away_difficulty=5,
+            fetched_at=FETCHED_AT,
+        )
+    )
+
+    stored = await db_session.get(Fixture, fixture.id)
+
+    assert stored is not None
+    assert stored.stats_complete is False
+
+
+async def test_player_fixture_stats_are_stored_once_per_player_and_fixture(
+    db_session: AsyncSession,
+) -> None:
+    home, away = make_club(0), make_club(1)
+    player = make_player(home.id)
+    stats = parse_live(LIVE.read_bytes()).elements[0].stats
+    row = {
+        "player_id": player.id,
+        "fixture_id": 1,
+        "gameweek_id": 1,
+    } | stats.model_dump()
+    await save(
+        db_session,
+        home,
+        away,
+        make_gameweek(),
+        player,
+        make_fixture(home.id, away.id),
+    )
+    await db_session.execute(insert(PlayerFixtureStats).values(row))
+
+    with pytest.raises(IntegrityError):
+        await db_session.execute(insert(PlayerFixtureStats).values(row))

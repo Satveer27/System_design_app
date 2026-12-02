@@ -23,3 +23,4 @@ class Fixture(FetchedFromFpl, Base):
     finished: Mapped[bool | None]
     home_difficulty: Mapped[int]
     away_difficulty: Mapped[int]
+    stats_complete: Mapped[bool] = mapped_column(default=False, server_default="false")
