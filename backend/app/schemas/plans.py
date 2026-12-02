@@ -42,12 +42,14 @@ class Plan(BaseModel):
     vice_captain_id: int | None
     validation: PlanValidation
     fpl_expected_points_total: float
+    data_updated_at: datetime | None
     created_at: datetime
     updated_at: datetime
 
 
 class PlanList(BaseModel):
     items: list[Plan]
+    data_updated_at: datetime | None
 
 
 class PlanCreate(BaseModel):

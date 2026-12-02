@@ -99,10 +99,17 @@ def test_starters_must_be_eleven() -> None:
     assert "invalid_formation" in codes(squad)
 
 
-def test_formation_needs_a_goalkeeper_and_minimums() -> None:
+def test_two_starting_goalkeepers_is_not_a_formation() -> None:
     squad = valid_squad()
-    # swap the starting GK with the bench GK's slot: two starting GK, no outfield change
     squad[1] = SquadPlayer(2, GK, 1, PRICE, Slot.PITCH, None)
+
+    assert "invalid_formation" in codes(squad)
+
+
+def test_no_starting_goalkeeper_is_not_a_formation() -> None:
+    squad = valid_squad()
+    squad[0] = SquadPlayer(1, GK, 0, PRICE, Slot.BENCH, 5)
+    squad[14] = SquadPlayer(15, FWD, 4, PRICE, Slot.PITCH, None)
 
     assert "invalid_formation" in codes(squad)
 

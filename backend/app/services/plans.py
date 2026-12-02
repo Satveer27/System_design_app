@@ -1,3 +1,4 @@
+from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import func, select
@@ -23,6 +24,7 @@ from app.services.errors import (
     PlanNotFoundError,
     UnknownPlayersError,
 )
+from app.services.players import data_updated_at
 
 
 async def list_plans(session: AsyncSession, user: User, gameweek: int) -> PlanList:
@@ -31,28 +33,34 @@ async def list_plans(session: AsyncSession, user: User, gameweek: int) -> PlanLi
         .where(PlanRow.user_id == user.id, PlanRow.gameweek_id == gameweek)
         .order_by(PlanRow.id)
     )
-    return PlanList(items=[await plan_response(session, row) for row in rows])
+    plan_rows = list(rows)
+    return PlanList(
+        items=await plan_responses(session, plan_rows),
+        data_updated_at=await data_updated_at(session),
+    )
 
 
 async def create_plan(session: AsyncSession, user: User, request: PlanCreate) -> Plan:
     if await session.get(Gameweek, request.gameweek) is None:
         raise GameweekNotFoundError
-    count = await session.scalar(
+    counted = await session.execute(
         select(func.count()).where(
             PlanRow.user_id == user.id, PlanRow.gameweek_id == request.gameweek
         )
     )
-    if (count or 0) >= MAX_PLANS_PER_GAMEWEEK:
+    count = counted.scalar_one()
+    if count >= MAX_PLANS_PER_GAMEWEEK:
         raise PlanLimitError
     row = PlanRow(user_id=user.id, gameweek_id=request.gameweek, name=request.name)
     session.add(row)
     await session.commit()
     await session.refresh(row)
-    return await plan_response(session, row)
+    return (await plan_responses(session, [row]))[0]
 
 
 async def get_plan(session: AsyncSession, user: User, plan_id: int) -> Plan:
-    return await plan_response(session, await owned_plan(session, user, plan_id))
+    row = await owned_plan(session, user, plan_id)
+    return (await plan_responses(session, [row]))[0]
 
 
 async def update_plan(
@@ -72,7 +80,7 @@ async def update_plan(
     ]
     await session.commit()
     await session.refresh(row)
-    return await plan_response(session, row)
+    return (await plan_responses(session, [row]))[0]
 
 
 async def delete_plan(session: AsyncSession, user: User, plan_id: int) -> None:
@@ -99,13 +107,21 @@ async def require_known_players(session: AsyncSession, request: PlanUpdate) -> N
         raise UnknownPlayersError
 
 
-async def plan_response(session: AsyncSession, row: PlanRow) -> Plan:
+async def plan_responses(session: AsyncSession, rows: list[PlanRow]) -> list[Plan]:
+    player_ids = {p.player_id for row in rows for p in row.players}
     stored = {
         player.id: player
         for player in await session.scalars(
-            select(Player).where(Player.id.in_([p.player_id for p in row.players]))
+            select(Player).where(Player.id.in_(player_ids))
         )
     }
+    updated = await data_updated_at(session)
+    return [plan_response(row, stored, updated) for row in rows]
+
+
+def plan_response(
+    row: PlanRow, stored: dict[int, Player], updated: datetime | None
+) -> Plan:
     squad = [
         SquadPlayer(
             p.player_id,
@@ -140,6 +156,7 @@ async def plan_response(session: AsyncSession, row: PlanRow) -> Plan:
                 row, {i: s.fpl_expected_points_next for i, s in stored.items()}
             )
         ),
+        data_updated_at=updated,
         created_at=row.created_at,
         updated_at=row.updated_at,
     )

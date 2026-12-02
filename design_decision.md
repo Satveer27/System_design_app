@@ -192,9 +192,12 @@ added in this issue migration, not nullable, because no rows exist yet. Past gam
 - **Given up:** replacing the squad on a save rewrites up to 15 rows.
 - **Why:** the database refuses players that do not exist and deleting a user or Plan removes its rows.
 
-### The five-Plan limit is counted in the service (No trade-off)
-Counted before the insert. Two simultaneous creates could both pass; a database constraint cannot express the limit
-without a counter column, so this is accepted.
+### The five-Plan limit is counted in the service (Trade-off)
+- **Options:** count the user's Plans before the insert, or lock the user row (`SELECT ... FOR UPDATE`) first, or keep a
+  counter column with a constraint.
+- **Chosen:** count before the insert.
+- **Given up:** two simultaneous creates could both pass and leave six Plans.
+- **Why:** a user creating Plans in parallel is unlikely, and the lock or counter adds a query or a column to every create.
 
 ### Expected points total uses `players.fpl_expected_points_next` (No trade-off)
 It is the only FPL expected points stored for every player now. The saved pre-deadline snapshots are not used.

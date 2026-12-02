@@ -141,6 +141,7 @@ async def test_a_blank_plan_has_the_contract_shape(signed_in: AsyncClient) -> No
         "vice_captain_id": None,
         "validation": {"valid": False, "budget_remaining": 100.0},
         "fpl_expected_points_total": 0.0,
+        "data_updated_at": "2026-11-30T12:00:00Z",
     }
 
 
@@ -220,12 +221,13 @@ async def test_the_limit_is_per_user(
     other = User(email="other@example.com")
     db_session.add(other)
     await db_session.flush()
-    db_session.add(Plan(user_id=other.id, gameweek_id=10, name="Theirs"))
+    db_session.add_all(
+        Plan(user_id=other.id, gameweek_id=10, name=f"Theirs {n}") for n in range(5)
+    )
     await db_session.flush()
 
-    items = (await signed_in.get("/api/plans", params={"gameweek": 10})).json()["items"]
-
-    assert [item["name"] for item in items] == [f"Plan {n}" for n in range(5)]
+    assert (await create_plan(signed_in, gameweek=11)).status_code == 201
+    assert (await create_plan(signed_in, gameweek=10)).status_code == 409
 
 
 async def test_a_plan_for_a_gameweek_after_38_is_422(signed_in: AsyncClient) -> None:
@@ -279,6 +281,7 @@ async def test_the_list_only_has_the_requested_gameweek(
     body = (await signed_in.get("/api/plans", params={"gameweek": 11})).json()
 
     assert [item["name"] for item in body["items"]] == ["Eleven"]
+    assert body["data_updated_at"] == "2026-11-30T12:00:00Z"
 
 
 async def test_the_list_needs_a_valid_gameweek(signed_in: AsyncClient) -> None:
@@ -308,7 +311,7 @@ async def test_unknown_players_are_422(
         {"players": [{"player_id": 1, "slot": "bench", "bench_order": None}]},
         {"players": [{"player_id": 1, "slot": "pitch", "bench_order": 1}]},
         {"players": [{"player_id": 1, "slot": "bench", "bench_order": 5}]},
-        {"players": [{"player_id": 1, "slot": "sofa", "bench_order": None}] * 1},
+        {"players": [{"player_id": 1, "slot": "sofa", "bench_order": None}]},
         {"players": [{"player_id": 1, "slot": "pitch", "bench_order": None}] * 2},
         {
             "players": [
