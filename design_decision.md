@@ -269,3 +269,8 @@ Clubs are ordered by points, goal difference, goals for, then club id. The table
 - **Chosen:** the filter. The table is the same calculation with fewer fixtures, and `previous_position` and `movement` are measured against the table before the last gameweek counted.
 - **Given up:** each request re-reads every finished fixture up to that gameweek instead of one stored row per club.
 - **Why:** stored history would duplicate the fixtures table and need a migration. A gameweek after the latest finished one returns the latest finished table, and a gameweek before any finished fixture returns 404.
+
+## #28 Insights API: performance against expectation
+
+- **Minimum minutes: 90 over the window (trade-off).** Options: a share of the window's possible minutes, or one fixed floor. A fixed floor is simple and keeps one-match players with a lucky goal out of the lists, but it lets a player with a single full match through in a five-week window. Chose the fixed floor.
+- **Window = the last N gameweeks flagged finished (no trade-off).** Taken from `gameweeks.finished`, so a window never includes a gameweek still being played.
