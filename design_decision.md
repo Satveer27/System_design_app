@@ -280,5 +280,6 @@ Clubs are ordered by points, goal difference, goals for, then club id. The table
 - **Link host (no trade-off):** the link is built from the configured `API_URL`, never the request's `Host` header, which a client controls.
 - **Address check (no trade-off):** exactly one plain address is sent to or stored; anything else (lists, display names) still gets 202, so the response does not differ.
 - **Cooldown order (trade-off):** the address cooldown starts only after the IP check passes, so refused requests cannot lock an address out. Given up: one IP can still start any address's cooldown.
-- **Cleanup (trade-off):** expired tokens are deleted when a new link is requested, so no job is needed. Given up: rows stay until the next request, and account deletion does not remove unused tokens, which expire in 15 minutes.
+- **Cleanup (trade-off):** expired tokens are deleted when a new link is requested and by an hourly Airflow DAG (`clean_sign_in_tokens`), so rows are gone within about an hour even if nobody asks for a link. Given up: a DAG and its tests to maintain, and the on-request delete stays as a second path.
+- **Account deletion (no trade-off):** tokens are keyed by email, not user id, so no foreign key can cascade them. `delete_sign_in_tokens` removes every token for an address and #33's `DELETE /api/me` has to call it.
 - **Login CSRF (accepted):** the verify GET signs the browser into the token's account, as in every magic-link design.

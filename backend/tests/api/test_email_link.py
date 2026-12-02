@@ -11,6 +11,10 @@ from app.auth.rate_limit import EMAIL_LINK_COOLDOWN_SECONDS
 from app.auth.tokens import hash_token
 from app.models import EmailSignInToken, User
 from app.redis_client import redis_client
+from app.services.email_sign_in import (
+    create_sign_in_token,
+    delete_sign_in_tokens,
+)
 from tests.api.conftest import FakeEmailSender
 from tests.conftest import delete_keys
 from tests.fake_google import API_URL, SITE_URL, FakeGoogle, sign_in
@@ -298,3 +302,17 @@ async def test_requests_from_one_ip_are_rate_limited(
     assert (await request_link(browser)).json() == {
         "detail": "Too many requests, try again later"
     }
+
+
+async def test_deleting_an_address_removes_all_its_tokens_and_no_others(
+    db_session: AsyncSession,
+) -> None:
+    leaving, staying = new_email(), new_email()
+    for address in (leaving, leaving, staying):
+        await create_sign_in_token(db_session, address, "/")
+    live = await db_session.scalars(select(EmailSignInToken.email))
+    assert sorted(live) == sorted([leaving, leaving, staying])
+
+    await delete_sign_in_tokens(db_session, leaving.upper())
+
+    assert list(await db_session.scalars(select(EmailSignInToken.email))) == [staying]

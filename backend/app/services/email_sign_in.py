@@ -45,6 +45,13 @@ async def create_sign_in_token(db: AsyncSession, email: str, return_to: str) -> 
     return token
 
 
+async def delete_sign_in_tokens(db: AsyncSession, email: str) -> None:
+    """Deletes every token stored for this address. Does not commit."""
+    await db.execute(
+        delete(EmailSignInToken).where(EmailSignInToken.email == normalise_email(email))
+    )
+
+
 async def use_sign_in_token(db: AsyncSession, token: str) -> tuple[User, str]:
     """Marks the token used and returns its user, created if needed, and return_to."""
     now = datetime.now(UTC)
