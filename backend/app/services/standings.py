@@ -70,16 +70,20 @@ def build_table(club_ids: Iterable[int], finished: Sequence[Fixture]) -> list[St
     )
 
 
-async def league_table(session: AsyncSession) -> LeagueTable:
-    """The table from finished fixtures, with movement since the gameweek before."""
-    finished = list(
-        await session.scalars(
-            select(Fixture)
-            .where(Fixture.finished.is_(True), Fixture.home_score.is_not(None))
-            .where(Fixture.away_score.is_not(None), Fixture.gameweek_id.is_not(None))
-            .order_by(Fixture.kickoff_time, Fixture.id)
-        )
+async def league_table(session: AsyncSession, gameweek: int | None) -> LeagueTable:
+    """The table from finished fixtures up to `gameweek` (default all of them).
+
+    Movement is measured against the table before the last gameweek counted.
+    """
+    query = (
+        select(Fixture)
+        .where(Fixture.finished.is_(True), Fixture.home_score.is_not(None))
+        .where(Fixture.away_score.is_not(None), Fixture.gameweek_id.is_not(None))
+        .order_by(Fixture.kickoff_time, Fixture.id)
     )
+    if gameweek is not None:
+        query = query.where(Fixture.gameweek_id <= gameweek)
+    finished = list(await session.scalars(query))
     if not finished:
         raise GameweekNotFoundError
     as_of_gameweek = max(f.gameweek_id for f in finished if f.gameweek_id is not None)

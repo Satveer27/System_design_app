@@ -289,3 +289,56 @@ async def test_table_without_finished_fixtures_is_not_found(
 
     assert response.status_code == 404
     assert response.json() == {"detail": "Gameweek not found"}
+
+
+async def test_table_for_a_gameweek_counts_only_fixtures_up_to_it(
+    fixtures_client: AsyncClient,
+    db_session: AsyncSession,
+    stored_fixtures: list[Fixture],
+) -> None:
+    await finish_only(db_session, stored_fixtures, FIRST_GAMEWEEKS)
+
+    first = await get_json(fixtures_client, "/api/clubs/table", gameweek=1)
+    latest = await get_json(fixtures_client, "/api/clubs/table")
+
+    assert first["as_of_gameweek"] == 1
+    assert {r["played"] for r in first["rows"]} == {1}
+    assert {r["previous_position"] for r in first["rows"]} == {None}
+    assert latest["as_of_gameweek"] == 2
+    assert {r["played"] for r in latest["rows"]} == {2}
+
+
+async def test_table_for_a_later_gameweek_uses_the_latest_finished_one(
+    fixtures_client: AsyncClient,
+    db_session: AsyncSession,
+    stored_fixtures: list[Fixture],
+) -> None:
+    await finish_only(db_session, stored_fixtures, (1,))
+
+    body = await get_json(fixtures_client, "/api/clubs/table", gameweek=5)
+
+    assert body["as_of_gameweek"] == 1
+
+
+async def test_table_for_a_gameweek_before_any_finished_fixture_is_not_found(
+    fixtures_client: AsyncClient,
+    db_session: AsyncSession,
+    stored_fixtures: list[Fixture],
+) -> None:
+    await finish_only(db_session, stored_fixtures, (2,))
+
+    response = await fixtures_client.get("/api/clubs/table", params={"gameweek": 1})
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Gameweek not found"}
+
+
+@pytest.mark.parametrize("gameweek", [0, 39])
+async def test_table_rejects_a_gameweek_out_of_range(
+    fixtures_client: AsyncClient, gameweek: int
+) -> None:
+    response = await fixtures_client.get(
+        "/api/clubs/table", params={"gameweek": gameweek}
+    )
+
+    assert response.status_code == 422

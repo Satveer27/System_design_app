@@ -263,3 +263,9 @@ Clubs are ordered by points, goal difference, goals for, then club id. The table
 - **Chosen:** the current club, as in the player detail endpoint.
 - **Given up:** a player who changed club mid-season has his old-club xG grouped under his new club. It is lost, or counted on the wrong side when the new club was that fixture's opponent.
 - **Why:** storing the club per stats row needs a migration, which this issue does not have.
+
+### Past tables come from an optional `gameweek` filter, not stored history (Trade-off)
+- **Options:** store a standings row per club per gameweek, or build the table on request from the finished fixtures up to `?gameweek=N`.
+- **Chosen:** the filter. The table is the same calculation with fewer fixtures, and `previous_position` and `movement` are measured against the table before the last gameweek counted.
+- **Given up:** each request re-reads every finished fixture up to that gameweek instead of one stored row per club.
+- **Why:** stored history would duplicate the fixtures table and need a migration. A gameweek after the latest finished one returns the latest finished table, and a gameweek before any finished fixture returns 404.
