@@ -38,3 +38,17 @@ class SharedTierListNotFoundError(Exception):
 
     def __init__(self) -> None:
         super().__init__("Shared tier list not found")
+
+
+class PlayerNotFoundError(Exception):
+    """No stored player matches the request."""
+
+    def __init__(self) -> None:
+        super().__init__("Player not found")
+
+
+class TierListLimitError(Exception):
+    """The user already has the most tier lists allowed."""
+
+    def __init__(self) -> None:
+        super().__init__("You already have twenty tier lists")

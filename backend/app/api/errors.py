@@ -15,7 +15,9 @@ from app.services.errors import (
     GameweekNotFoundError,
     PlanLimitError,
     PlanNotFoundError,
+    PlayerNotFoundError,
     SharedTierListNotFoundError,
+    TierListLimitError,
     TierListNotFoundError,
     UnknownPlayersError,
 )
@@ -32,7 +34,9 @@ SERVICE_STATUS_CODES: dict[type[Exception], int] = {
     PlanNotFoundError: status.HTTP_404_NOT_FOUND,
     SharedTierListNotFoundError: status.HTTP_404_NOT_FOUND,
     TierListNotFoundError: status.HTTP_404_NOT_FOUND,
+    PlayerNotFoundError: status.HTTP_404_NOT_FOUND,
     PlanLimitError: status.HTTP_409_CONFLICT,
+    TierListLimitError: status.HTTP_409_CONFLICT,
     UnknownPlayersError: status.HTTP_422_UNPROCESSABLE_CONTENT,
 }
 

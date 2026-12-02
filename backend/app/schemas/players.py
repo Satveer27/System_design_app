@@ -3,6 +3,8 @@ from enum import IntEnum, StrEnum
 
 from pydantic import BaseModel
 
+from app.schemas.fixtures import ClubRef
+
 
 class PositionCode(StrEnum):
     GK = "GK"
@@ -97,4 +99,49 @@ class TopPlayers(BaseModel):
     DEF: list[PlayerSummary]
     MID: list[PlayerSummary]
     FWD: list[PlayerSummary]
+    data_updated_at: datetime | None
+
+
+class SeasonTotals(BaseModel):
+    minutes: int
+    goals: int
+    assists: int
+    clean_sheets: int
+    saves: int
+    bonus: int
+    bps: int
+    expected_goals: float
+    expected_assists: float
+
+
+class PlayerMatch(BaseModel):
+    gameweek: int
+    fixture_id: int
+    opponent: ClubRef
+    was_home: bool
+    minutes: int
+    total_points: int
+    bps: int
+    goals: int
+    assists: int
+    expected_goals: float
+    expected_assists: float
+
+
+class UpcomingFixture(BaseModel):
+    """A blank gameweek has only `gameweek` set; the other fields are null."""
+
+    gameweek: int
+    opponent: ClubRef | None
+    was_home: bool | None
+    difficulty: int | None
+    kickoff_time: datetime | None
+
+
+class PlayerDetail(PlayerSummary):
+    season: SeasonTotals
+    gameweeks: list[PlayerMatch]
+    best_match: PlayerMatch | None
+    worst_match: PlayerMatch | None
+    upcoming: list[UpcomingFixture]
     data_updated_at: datetime | None

@@ -35,7 +35,7 @@ async def list_tier_lists(
 @router.post(
     "/tier-lists",
     status_code=status.HTTP_201_CREATED,
-    responses=error_responses(401, 422),
+    responses=error_responses(401, 409, 422),
 )
 async def create_tier_list(
     session: Session, user: SignedInUser, settings: Settings, request: TierListWrite

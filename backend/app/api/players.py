@@ -1,11 +1,13 @@
 from decimal import Decimal
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.errors import error_responses
 from app.db import get_db_session
 from app.schemas.players import (
+    PlayerDetail,
     PlayerList,
     PlayerSort,
     PositionCode,
@@ -14,7 +16,7 @@ from app.schemas.players import (
     TopLimit,
     TopPlayers,
 )
-from app.services import players
+from app.services import player_detail, players
 
 MAX_INTEGER = 2**31 - 1
 MAX_PRICE = Decimal("999.9")
@@ -56,3 +58,10 @@ async def top_players(
     limit: TopLimit = TopLimit.FIVE,
 ) -> TopPlayers:
     return await players.top_players(session, by, limit)
+
+
+@router.get("/{player_id}", responses=error_responses(404))
+async def get_player(
+    session: Session, player_id: Annotated[int, Path(ge=1, le=MAX_INTEGER)]
+) -> PlayerDetail:
+    return await player_detail.get_player_detail(session, player_id)

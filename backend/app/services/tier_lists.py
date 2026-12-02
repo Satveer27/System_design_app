@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.tokens import new_token
@@ -9,6 +9,7 @@ from app.models import Tier as TierRow
 from app.models import TierList as TierListRow
 from app.models import TierPlayer as TierPlayerRow
 from app.schemas.tier_lists import (
+    MAX_TIER_LISTS_PER_USER,
     SharedTier,
     SharedTierList,
     ShareLink,
@@ -19,6 +20,7 @@ from app.schemas.tier_lists import (
 )
 from app.services.errors import (
     SharedTierListNotFoundError,
+    TierListLimitError,
     TierListNotFoundError,
     UnknownPlayersError,
 )
@@ -39,6 +41,11 @@ async def list_tier_lists(
 async def create_tier_list(
     session: AsyncSession, user: User, request: TierListWrite, site_url: str
 ) -> TierList:
+    counted = await session.execute(
+        select(func.count()).where(TierListRow.user_id == user.id)
+    )
+    if counted.scalar_one() >= MAX_TIER_LISTS_PER_USER:
+        raise TierListLimitError
     await require_known_players(session, request)
     row = TierListRow(user_id=user.id, name=request.name, tiers=tier_rows(request))
     session.add(row)

@@ -14,6 +14,7 @@ TierLabel = Annotated[
 ]
 PlayerId = Annotated[int, Field(ge=1, le=MAX_INTEGER)]
 MAX_TIERS = 10
+MAX_TIER_LISTS_PER_USER = 20
 MAX_PLAYERS = 1000
 
 

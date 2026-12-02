@@ -199,6 +199,34 @@ async def test_a_tier_only_update_advances_updated_at(
     ) > datetime.fromisoformat(created["updated_at"])
 
 
+async def test_a_user_cannot_have_more_than_twenty_tier_lists(
+    signed_in: AsyncClient, stored_players: list[Player], db_session: AsyncSession
+) -> None:
+    for number in range(20):
+        assert (
+            await create(signed_in, body(stored_players, f"List {number}"))
+        ).status_code == 201
+
+    response = await create(signed_in, body(stored_players))
+
+    assert response.status_code == 409
+    assert response.json() == {"detail": "You already have twenty tier lists"}
+
+
+async def test_another_users_tier_lists_do_not_count_towards_the_limit(
+    signed_in: AsyncClient, stored_players: list[Player], db_session: AsyncSession
+) -> None:
+    other = User(email="other@example.com", username="rival")
+    db_session.add(other)
+    await db_session.flush()
+    db_session.add_all(TierList(user_id=other.id, name="Theirs") for _ in range(20))
+    await db_session.flush()
+
+    response = await create(signed_in, body(stored_players))
+
+    assert response.status_code == 201
+
+
 async def test_changes_need_a_csrf_token(
     signed_in: AsyncClient, stored_players: list[Player]
 ) -> None:
