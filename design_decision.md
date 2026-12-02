@@ -272,7 +272,7 @@ Clubs are ordered by points, goal difference, goals for, then club id. The table
 
 ## #32 Accounts: email-link sign-in
 
-- **Claiming a token (trade-off):** one `UPDATE ... WHERE used_at IS NULL AND expires_at > now() RETURNING` marks the token used and reads it in one statement, so two simultaneous clicks cannot both succeed. A select-then-update would need a row lock. Given up: used rows stay in the table (no cleanup job yet).
+- **Claiming a token (trade-off):** one `UPDATE ... WHERE used_at IS NULL AND expires_at > now() RETURNING` marks the token used and reads it in one statement, so two simultaneous clicks cannot both succeed. A select-then-update would need a row lock. Given up: a used row stays until it expires and the next link request deletes it (see "Cleanup").
 - **Token storage (no trade-off):** tokens are 256-bit random values, so a plain SHA-256 hash is enough; no salt or slow hash is needed.
 - **Rate limits (trade-off):** per IP, 10 requests a minute, and one link per address every 2 minutes, both kept in Redis with the address hashed so none sit in Redis. Given up: the IP limit is a fixed window, so a burst can straddle two windows, and a person who lost the email waits 2 minutes.
 - **Always 202 (no trade-off):** the email is sent in a background task and an address that is not a single plain address is accepted but not sent to (see "Address check"), so the response never differs.
