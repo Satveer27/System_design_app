@@ -6,6 +6,7 @@ from app.auth.return_to import check_return_to
 from app.auth.sessions import Session, SessionData, SessionStore
 from app.auth.tokens import tokens_match
 from app.auth.visitors import PendingSignIn, VisitorData
+from app.models import User
 from app.services.accounts import find_or_create_google_user
 
 
@@ -25,6 +26,15 @@ def match_pending_sign_in(visitor: VisitorData | None, state: str) -> PendingSig
     return pending
 
 
+async def start_session(
+    store: SessionStore, old_session: Session | None, user: User
+) -> Session:
+    """A new signed-in session for the user, replacing any old one."""
+    if old_session:
+        await store.delete(old_session.id)
+    return await store.create(SessionData(user_id=user.id))
+
+
 async def finish_sign_in(
     db: AsyncSession,
     store: SessionStore,
@@ -39,7 +49,4 @@ async def finish_sign_in(
     if not code:
         raise SignInError("Google sign-in was not completed")
     user = await find_or_create_google_user(db, await google.fetch_profile(code))
-    if old_session:
-        await store.delete(old_session.id)
-    session = await store.create(SessionData(user_id=user.id))
-    return session, pending.return_to
+    return await start_session(store, old_session, user), pending.return_to

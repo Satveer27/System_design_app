@@ -3,6 +3,8 @@ from httpx import AsyncClient
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.dependencies import get_email_sender
+from app.main import app
 from app.models import Club, Gameweek, Player
 from tests.api.test_players import BOOTSTRAP, FETCHED_AT, player_row
 from tests.fake_google import sign_in
@@ -31,3 +33,18 @@ async def stored_players(db_session: AsyncSession) -> list[Player]:
 async def signed_in(browser: AsyncClient, stored_players: list[Player]) -> AsyncClient:
     await sign_in(browser)
     return browser
+
+
+class FakeEmailSender:
+    def __init__(self) -> None:
+        self.sent: list[tuple[str, str]] = []
+
+    async def send_sign_in_link(self, email: str, link: str) -> None:
+        self.sent.append((email, link))
+
+
+@pytest.fixture
+def email_sender(browser: AsyncClient) -> FakeEmailSender:
+    sender = FakeEmailSender()
+    app.dependency_overrides[get_email_sender] = lambda: sender
+    return sender

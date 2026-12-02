@@ -7,6 +7,21 @@ from app.auth.google import GoogleProfile
 from app.models import User
 
 
+async def find_or_create_email_user(db: AsyncSession, email: str) -> User:
+    """The user with this email address, created on first sign-in."""
+    user = await db.scalar(select(User).where(User.email == email))
+    if user:
+        return user
+    user = User(email=email)
+    db.add(user)
+    try:
+        await db.commit()
+    except IntegrityError as error:
+        await db.rollback()
+        raise SignInError("Sign-in failed, try again") from error
+    return user
+
+
 async def find_or_create_google_user(db: AsyncSession, profile: GoogleProfile) -> User:
     """The user with this Google account, created on first sign-in."""
     if not profile.email_verified:

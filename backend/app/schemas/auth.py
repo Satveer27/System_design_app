@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class User(BaseModel):
@@ -8,6 +8,11 @@ class User(BaseModel):
     email: str
     username: str | None
     fpl_team_id: int | None
+
+
+class EmailLinkRequest(BaseModel):
+    email: str = Field(max_length=254)
+    return_to: str = "/"
 
 
 class SessionResponse(BaseModel):

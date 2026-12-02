@@ -20,6 +20,13 @@ class EmailInUseError(SignInError):
         super().__init__("This email belongs to another account")
 
 
+class InvalidLinkError(SignInError):
+    code = "link_invalid"
+
+    def __init__(self) -> None:
+        super().__init__("This sign-in link is invalid or has expired")
+
+
 class GoogleError(SignInError):
     def __init__(self) -> None:
         super().__init__("Google sign-in failed, try again")

@@ -87,6 +87,7 @@ async def browser(
         yield client
     app.dependency_overrides = {}
     await delete_keys("session:*")
+    await delete_keys("rate:email-link:*")
 
 
 @pytest.fixture

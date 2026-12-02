@@ -1,7 +1,7 @@
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response, status
 from fastapi.responses import RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,17 +15,24 @@ from app.auth.dependencies import (
     VisitorSignerDependency,
     delete_cookie,
     get_auth_settings,
+    get_email_sender,
     get_google_client,
     set_session_cookie,
     set_visitor_cookie,
 )
+from app.auth.email import EmailSender
 from app.auth.errors import SignInError
 from app.auth.google import GoogleClient
-from app.auth.rate_limit import limit_google_requests
+from app.auth.rate_limit import limit_email_link_requests, limit_google_requests
 from app.config import AuthSettings
 from app.db import get_db_session
-from app.schemas.auth import SessionResponse, User
-from app.services.google_sign_in import finish_sign_in, start_sign_in
+from app.schemas.auth import EmailLinkRequest, SessionResponse, User
+from app.services.email_sign_in import (
+    create_sign_in_token,
+    normalise_email,
+    use_sign_in_token,
+)
+from app.services.google_sign_in import finish_sign_in, start_session, start_sign_in
 from app.services.visitors import read_browser_state
 
 logger = logging.getLogger(__name__)
@@ -34,6 +41,7 @@ router = APIRouter()
 GoogleDependency = Annotated[GoogleClient, Depends(get_google_client)]
 DbDependency = Annotated[AsyncSession, Depends(get_db_session)]
 SettingsDependency = Annotated[AuthSettings, Depends(get_auth_settings)]
+EmailSenderDependency = Annotated[EmailSender, Depends(get_email_sender)]
 
 
 def redirect_to_site(settings: AuthSettings, path: str) -> RedirectResponse:
@@ -88,6 +96,52 @@ async def google_callback(
         cause = type(error.__cause__).__name__ if error.__cause__ else "no cause"
         logger.warning("Google sign-in failed: %s (%s)", error, cause)
         return redirect_to_site(settings, f"/sign-in?error={error.code}")
+    response = redirect_to_site(settings, return_to)
+    set_session_cookie(response, new_session)
+    delete_cookie(response, VISITOR_COOKIE)
+    return response
+
+
+@router.post(
+    "/auth/email-link",
+    status_code=status.HTTP_202_ACCEPTED,
+    response_class=Response,
+    responses=error_responses(400, 403, 429),
+)
+async def request_email_link(
+    body: EmailLinkRequest,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    db: DbDependency,
+    sender: EmailSenderDependency,
+) -> None:
+    email = normalise_email(body.email)
+    await limit_email_link_requests(request, email)
+    if "@" not in email:
+        return
+    token = await create_sign_in_token(db, email, body.return_to)
+    link = str(request.url_for("verify_email_link").include_query_params(token=token))
+    background_tasks.add_task(sender.send_sign_in_link, email, link)
+
+
+@router.get(
+    "/auth/email-link/verify",
+    status_code=status.HTTP_302_FOUND,
+    response_class=RedirectResponse,
+)
+async def verify_email_link(
+    session: CurrentSession,
+    store: SessionStoreDependency,
+    db: DbDependency,
+    settings: SettingsDependency,
+    token: str = "",
+) -> RedirectResponse:
+    try:
+        user, return_to = await use_sign_in_token(db, token)
+    except SignInError as error:
+        logger.warning("Email link sign-in failed: %s", error)
+        return redirect_to_site(settings, f"/sign-in?error={error.code}")
+    new_session = await start_session(store, session, user)
     response = redirect_to_site(settings, return_to)
     set_session_cookie(response, new_session)
     delete_cookie(response, VISITOR_COOKIE)

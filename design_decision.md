@@ -252,3 +252,11 @@ added in this issue migration, not nullable, because no rows exist yet. Past gam
 - **Chosen:** the current club, because storing them needs a migration this issue does not have.
 - **Given up:** a player who changed club mid-season shows wrong opponents for fixtures with the old club.
 - **Why:** Sat asked for a follow-up issue to store them per row.
+
+## #32 Accounts: email-link sign-in
+
+- **Claiming a token (trade-off):** one `UPDATE ... WHERE used_at IS NULL AND expires_at > now() RETURNING` marks the token used and reads it in one statement, so two simultaneous clicks cannot both succeed. A select-then-update would need a row lock. Given up: used rows stay in the table (no cleanup job yet).
+- **Token storage (no trade-off):** tokens are 256-bit random values, so a plain SHA-256 hash is enough; no salt or slow hash is needed.
+- **Rate limits (trade-off):** per IP (10/min) and per email (3/min) counters in Redis, the email key is hashed so no addresses sit in Redis. Given up: a fixed window lets a burst straddle two windows.
+- **Always 202 (no trade-off):** the email is sent in a background task and addresses without an "@" are accepted but not sent to, so the response never differs.
+- **Sender (no trade-off):** SMTP through the standard library, run in a thread; no new dependency.
