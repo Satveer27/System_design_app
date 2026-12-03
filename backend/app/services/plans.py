@@ -4,10 +4,11 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import ExpectedPointsSnapshot, Gameweek, Player, User
+from app.models import ExpectedPointsSnapshot, Gameweek, ImportedSquad, Player, User
 from app.models import Plan as PlanRow
 from app.models import PlanPlayer as PlanPlayerRow
 from app.rules.squad import Slot, SquadPlayer, check_squad
+from app.rules.transfers import count_transfers, transfer_cost
 from app.schemas.plans import (
     MAX_PLANS_PER_GAMEWEEK,
     Plan,
@@ -17,14 +18,17 @@ from app.schemas.plans import (
     PlanProblem,
     PlanUpdate,
     PlanValidation,
+    Transfers,
 )
 from app.services.errors import (
     GameweekNotFoundError,
+    ImportedSquadNotFoundError,
     PlanLimitError,
     PlanNotFoundError,
     UnknownPlayersError,
 )
 from app.services.players import data_updated_at
+from app.services.squad_import import stored_squad
 
 
 async def list_plans(session: AsyncSession, user: User, gameweek: int) -> PlanList:
@@ -52,10 +56,26 @@ async def create_plan(session: AsyncSession, user: User, request: PlanCreate) ->
     if count >= MAX_PLANS_PER_GAMEWEEK:
         raise PlanLimitError
     row = PlanRow(user_id=user.id, gameweek_id=request.gameweek, name=request.name)
+    if request.start_from == "imported_squad":
+        squad = await stored_squad(session, user.id, request.gameweek)
+        if squad is None:
+            raise ImportedSquadNotFoundError
+        copy_squad(row, squad)
     session.add(row)
     await session.commit()
     await session.refresh(row)
     return (await plan_responses(session, [row]))[0]
+
+
+def copy_squad(row: PlanRow, squad: ImportedSquad) -> None:
+    row.captain_id = squad.captain_id
+    row.vice_captain_id = squad.vice_captain_id
+    row.players = [
+        PlanPlayerRow(
+            player_id=player.player_id, slot=player.slot, bench_order=player.bench_order
+        )
+        for player in squad.players
+    ]
 
 
 async def get_plan(session: AsyncSession, user: User, plan_id: int) -> Plan:
@@ -124,14 +144,29 @@ async def plan_responses(session: AsyncSession, rows: list[PlanRow]) -> list[Pla
             )
         )
     }
+    squads = {
+        (squad.user_id, squad.gameweek_id): squad
+        for squad in await session.scalars(
+            select(ImportedSquad).where(
+                ImportedSquad.user_id.in_({r.user_id for r in rows}),
+                ImportedSquad.gameweek_id.in_({r.gameweek_id for r in rows}),
+            )
+        )
+    }
     updated = await data_updated_at(session)
-    return [plan_response(row, stored, snapshots, updated) for row in rows]
+    return [
+        plan_response(
+            row, stored, snapshots, squads.get((row.user_id, row.gameweek_id)), updated
+        )
+        for row in rows
+    ]
 
 
 def plan_response(
     row: PlanRow,
     stored: dict[int, Player],
     snapshots: dict[tuple[int, int], ExpectedPointsSnapshot],
+    imported: ImportedSquad | None,
     updated: datetime | None,
 ) -> Plan:
     """Figures come from the gameweek's snapshot, else from the player."""
@@ -172,10 +207,24 @@ def plan_response(
                 PlanProblem(code=p.code, message=p.message) for p in check.problems
             ],
         ),
+        transfers=transfers_against(row, imported),
         fpl_expected_points_total=float(expected_points_total(row, expected)),
         data_updated_at=updated,
         created_at=row.created_at,
         updated_at=row.updated_at,
+    )
+
+
+def transfers_against(row: PlanRow, squad: ImportedSquad | None) -> Transfers | None:
+    if squad is None:
+        return None
+    count = count_transfers(
+        {p.player_id for p in squad.players}, {p.player_id for p in row.players}
+    )
+    return Transfers(
+        count=count,
+        free=squad.free_transfers,
+        cost_points=transfer_cost(count, squad.free_transfers),
     )
 
 

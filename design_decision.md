@@ -297,3 +297,11 @@ Clubs are ordered by points, goal difference, goals for, then club id. The table
 - **Step-ups use the same status rule (Sat's decision, trade-off).** Options: rank every player,
   or only available and doubtful ones. Filtering gives up players who are rising but currently
   cannot play; it keeps unplayable players out of a list meant for picks.
+
+## #37 Plans API: squad import and transfers
+
+- **Imported squad in its own tables (trade-off).** Options: copy the squad into each Plan, store it as a flagged Plan row, or keep one row per user and gameweek. Plans are edited, so a copy loses the squad transfers are counted against, and a flagged row needs edit, delete, list and limit exceptions. Chose `imported_squads` and `imported_squad_players`, unique per user and gameweek. Given up: two extra tables and a migration. Only one baseline per user and gameweek, from the user's own linked team ID.
+- **Free transfers are typed in, not computed (trade-off, Sat's decision).** FPL's public API has no free-transfers count. Options: work it out from `entry/{id}/history` (1 a week, banked to 5, a hit resets it) or let the user set it. The calculation cannot be checked against FPL and chips would break it. Chose a stored value starting at 1 and a `PUT /api/me/fpl-squad`. Given up: an extra step for the user and a default that can be wrong until they set it.
+- **Gameweek after the latest uses the latest picks (no trade-off).** FPL returns 404 for picks of a gameweek that has not started, so the squad is the picks of the team's `current_event`, stored under the requested gameweek.
+- **Stored squad is never refreshed (trade-off).** The issue says stored and reused for the gameweek, so a second request does not call FPL. Given up: transfers made on FPL after the import are not seen.
+- **Transfers count players not in the squad (no trade-off).** `count` is the Plan's players missing from the imported squad; cost is 4 points beyond the free ones. Chips are ignored as in v1.

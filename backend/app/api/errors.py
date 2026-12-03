@@ -12,7 +12,10 @@ from app.auth.errors import (
 )
 from app.schemas.error import ErrorResponse
 from app.services.errors import (
+    FplUnreachableError,
     GameweekNotFoundError,
+    ImportedSquadNotFoundError,
+    NoFplTeamLinkedError,
     PlanLimitError,
     PlanNotFoundError,
     PlayerNotFoundError,
@@ -32,10 +35,13 @@ STATUS_CODES: dict[type[AuthError], int] = {
 SERVICE_STATUS_CODES: dict[type[Exception], int] = {
     GameweekNotFoundError: status.HTTP_404_NOT_FOUND,
     PlanNotFoundError: status.HTTP_404_NOT_FOUND,
+    ImportedSquadNotFoundError: status.HTTP_404_NOT_FOUND,
     SharedTierListNotFoundError: status.HTTP_404_NOT_FOUND,
     TierListNotFoundError: status.HTTP_404_NOT_FOUND,
     PlayerNotFoundError: status.HTTP_404_NOT_FOUND,
     PlanLimitError: status.HTTP_409_CONFLICT,
+    NoFplTeamLinkedError: status.HTTP_409_CONFLICT,
+    FplUnreachableError: status.HTTP_502_BAD_GATEWAY,
     TierListLimitError: status.HTTP_409_CONFLICT,
     UnknownPlayersError: status.HTTP_422_UNPROCESSABLE_CONTENT,
 }

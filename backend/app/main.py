@@ -1,6 +1,16 @@
 from fastapi import Depends, FastAPI
 
-from app.api import auth, clubs, fixtures, health, insights, plans, players, tier_lists
+from app.api import (
+    auth,
+    clubs,
+    fixtures,
+    fpl_squad,
+    health,
+    insights,
+    plans,
+    players,
+    tier_lists,
+)
 from app.api.errors import SERVICE_STATUS_CODES, handle_auth_error, handle_service_error
 from app.api.openapi import ApiWithCsrfHeader
 from app.auth.dependencies import require_csrf_token
@@ -19,6 +29,7 @@ def create_app() -> FastAPI:
     app.include_router(players.router, prefix="/api")
     app.include_router(clubs.router, prefix="/api")
     app.include_router(fixtures.router, prefix="/api")
+    app.include_router(fpl_squad.router, prefix="/api")
     app.include_router(plans.router, prefix="/api")
     app.include_router(tier_lists.router, prefix="/api")
     app.include_router(insights.router, prefix="/api")

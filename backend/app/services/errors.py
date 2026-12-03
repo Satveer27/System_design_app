@@ -52,3 +52,24 @@ class TierListLimitError(Exception):
 
     def __init__(self) -> None:
         super().__init__("You already have twenty tier lists")
+
+
+class NoFplTeamLinkedError(Exception):
+    """The user has not linked an FPL team ID."""
+
+    def __init__(self) -> None:
+        super().__init__("No FPL team ID linked")
+
+
+class FplUnreachableError(Exception):
+    """FPL could not be reached or sent an unusable response."""
+
+    def __init__(self) -> None:
+        super().__init__("FPL is not reachable right now")
+
+
+class ImportedSquadNotFoundError(Exception):
+    """The user has no imported squad for the gameweek."""
+
+    def __init__(self) -> None:
+        super().__init__("No imported squad for this gameweek")

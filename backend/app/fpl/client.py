@@ -34,6 +34,18 @@ def fetch_element_summary(
     return fetch(f"{API_URL}/element-summary/{player_id}/", transport)
 
 
+def fetch_entry(team_id: int, transport: httpx.BaseTransport | None = None) -> bytes:
+    """The raw response describing one manager's team."""
+    return fetch(f"{API_URL}/entry/{team_id}/", transport)
+
+
+def fetch_picks(
+    team_id: int, gameweek: int, transport: httpx.BaseTransport | None = None
+) -> bytes:
+    """The raw response with one team's 15 picks and bank for a gameweek."""
+    return fetch(f"{API_URL}/entry/{team_id}/event/{gameweek}/picks/", transport)
+
+
 def fetch(url: str, transport: httpx.BaseTransport | None) -> bytes:
     try:
         with httpx.Client(

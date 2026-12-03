@@ -1,0 +1,276 @@
+import json
+from collections.abc import AsyncIterator
+from typing import Any
+
+import httpx
+import pytest
+from httpx import AsyncClient
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.fpl_squad import get_fpl_transport
+from app.main import app
+from app.models import ImportedSquad, Player, User
+from tests.api.stored_responses import FIXTURES_DIR
+from tests.api.test_plans import create_plan, csrf_headers, save
+
+TEAM_ID = 1
+ENTRY = FIXTURES_DIR / "entry" / "entry_1.json"
+PICKS = {
+    10: FIXTURES_DIR / "entry" / "picks_1_gw10.json",
+    13: FIXTURES_DIR / "entry" / "picks_1_gw13.json",
+}
+CAPTAIN, VICE_CAPTAIN = 411, 154
+GW10_PICKS = json.loads(PICKS[10].read_text())["picks"]
+
+
+class FakeFpl:
+    """Serves the stored real `entry` and `picks` responses for team 1."""
+
+    def __init__(self) -> None:
+        self.requests: list[str] = []
+        self.status = 200
+
+    def handle(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request.url.path)
+        if self.status != 200:
+            return httpx.Response(self.status)
+        path = request.url.path
+        if path == f"/api/entry/{TEAM_ID}/":
+            return httpx.Response(200, content=ENTRY.read_bytes())
+        gameweek = int(path.split("/")[-3])
+        if gameweek not in PICKS:
+            return httpx.Response(404)
+        return httpx.Response(200, content=PICKS[gameweek].read_bytes())
+
+
+@pytest.fixture
+def fpl() -> FakeFpl:
+    return FakeFpl()
+
+
+@pytest.fixture
+async def user(signed_in: AsyncClient, db_session: AsyncSession) -> User:
+    row = await db_session.scalar(select(User))
+    assert isinstance(row, User)
+    return row
+
+
+@pytest.fixture
+async def linked(
+    signed_in: AsyncClient, user: User, db_session: AsyncSession, fpl: FakeFpl
+) -> AsyncIterator[AsyncClient]:
+    """The signed-in browser, whose user has linked team 1, with FPL faked."""
+    user.fpl_team_id = TEAM_ID
+    await db_session.flush()
+    app.dependency_overrides[get_fpl_transport] = lambda: httpx.MockTransport(
+        fpl.handle
+    )
+    yield signed_in
+    app.dependency_overrides.pop(get_fpl_transport)
+
+
+def expected_players(picks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    players = [
+        {
+            "player_id": pick["element"],
+            "slot": "pitch" if pick["position"] <= 11 else "bench",
+            "bench_order": None if pick["position"] <= 11 else pick["position"] - 11,
+        }
+        for pick in picks
+    ]
+    return sorted(players, key=lambda player: player["player_id"])
+
+
+async def get_squad(browser: AsyncClient, gameweek: int = 10) -> Any:
+    return await browser.get("/api/me/fpl-squad", params={"gameweek": gameweek})
+
+
+async def put_free_transfers(
+    browser: AsyncClient, free_transfers: int, gameweek: int = 10
+) -> Any:
+    return await browser.put(
+        "/api/me/fpl-squad",
+        params={"gameweek": gameweek},
+        json={"free_transfers": free_transfers},
+        headers=await csrf_headers(browser),
+    )
+
+
+async def create_from_squad(browser: AsyncClient, gameweek: int = 10) -> Any:
+    return await browser.post(
+        "/api/plans",
+        json={"gameweek": gameweek, "name": "Real", "start_from": "imported_squad"},
+        headers=await csrf_headers(browser),
+    )
+
+
+async def test_the_squad_has_the_contract_shape(linked: AsyncClient) -> None:
+    response = await get_squad(linked)
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "gameweek": 10,
+        "players": expected_players(GW10_PICKS),
+        "captain_id": CAPTAIN,
+        "vice_captain_id": VICE_CAPTAIN,
+        "bank": 0.9,
+        "free_transfers": 1,
+    }
+
+
+async def test_a_stored_squad_is_reused_without_calling_fpl(
+    linked: AsyncClient, fpl: FakeFpl
+) -> None:
+    first = await get_squad(linked)
+    calls = len(fpl.requests)
+
+    second = await get_squad(linked)
+
+    assert second.json() == first.json()
+    assert len(fpl.requests) == calls
+
+
+async def test_a_gameweek_after_the_latest_uses_the_latest_picks(
+    linked: AsyncClient, fpl: FakeFpl
+) -> None:
+    response = await get_squad(linked, gameweek=14)
+
+    assert response.status_code == 200
+    assert response.json()["gameweek"] == 14
+    assert response.json()["bank"] == 0.5
+    assert fpl.requests[-1] == f"/api/entry/{TEAM_ID}/event/13/picks/"
+
+
+async def test_no_linked_team_returns_409(signed_in: AsyncClient, fpl: FakeFpl) -> None:
+    response = await get_squad(signed_in)
+
+    assert response.status_code == 409
+    assert response.json() == {"detail": "No FPL team ID linked"}
+    assert fpl.requests == []
+
+
+async def test_unreachable_fpl_returns_502_and_stores_nothing(
+    linked: AsyncClient, fpl: FakeFpl, db_session: AsyncSession
+) -> None:
+    fpl.status = 503
+
+    response = await get_squad(linked)
+
+    assert response.status_code == 502
+    assert response.json() == {"detail": "FPL is not reachable right now"}
+    assert await db_session.scalar(select(ImportedSquad)) is None
+
+
+async def test_a_response_with_the_wrong_shape_returns_502(
+    linked: AsyncClient, fpl: FakeFpl, db_session: AsyncSession
+) -> None:
+    fpl.handle = lambda request: httpx.Response(200, json={"picks": []})  # type: ignore[method-assign]
+
+    response = await get_squad(linked)
+
+    assert response.status_code == 502
+    assert await db_session.scalar(select(ImportedSquad)) is None
+
+
+async def test_the_squad_needs_sign_in(browser: AsyncClient) -> None:
+    assert (await get_squad(browser)).status_code == 401
+
+
+async def test_the_gameweek_must_be_a_real_one(linked: AsyncClient) -> None:
+    assert (await get_squad(linked, gameweek=39)).status_code == 422
+
+
+async def test_free_transfers_can_be_typed_in(linked: AsyncClient) -> None:
+    await get_squad(linked)
+
+    response = await put_free_transfers(linked, 3)
+
+    assert response.status_code == 200
+    assert response.json()["free_transfers"] == 3
+    assert (await get_squad(linked)).json()["free_transfers"] == 3
+
+
+@pytest.mark.parametrize("free_transfers", [0, 6])
+async def test_free_transfers_stay_between_one_and_five(
+    linked: AsyncClient, free_transfers: int
+) -> None:
+    await get_squad(linked)
+
+    assert (await put_free_transfers(linked, free_transfers)).status_code == 422
+
+
+async def test_free_transfers_need_an_imported_squad(linked: AsyncClient) -> None:
+    response = await put_free_transfers(linked, 2)
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "No imported squad for this gameweek"}
+
+
+async def test_free_transfers_need_the_csrf_token(linked: AsyncClient) -> None:
+    await get_squad(linked)
+
+    response = await linked.put(
+        "/api/me/fpl-squad", params={"gameweek": 10}, json={"free_transfers": 2}
+    )
+
+    assert response.status_code == 403
+
+
+async def test_a_plan_starts_from_the_imported_squad(linked: AsyncClient) -> None:
+    await get_squad(linked)
+
+    response = await create_from_squad(linked)
+
+    assert response.status_code == 201
+    plan = response.json()
+    assert plan["players"] == expected_players(GW10_PICKS)
+    assert plan["captain_id"] == CAPTAIN
+    assert plan["vice_captain_id"] == VICE_CAPTAIN
+    assert plan["transfers"] == {"count": 0, "free": 1, "cost_points": 0}
+
+
+async def test_starting_from_the_squad_needs_an_import(linked: AsyncClient) -> None:
+    response = await create_from_squad(linked)
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "No imported squad for this gameweek"}
+
+
+async def test_a_blank_plan_in_an_imported_gameweek_counts_every_transfer(
+    linked: AsyncClient,
+) -> None:
+    await get_squad(linked)
+
+    plan = (await create_plan(linked)).json()
+
+    assert plan["transfers"] == {"count": 0, "free": 1, "cost_points": 0}
+
+
+async def test_transfers_cost_four_points_beyond_the_free_ones(
+    linked: AsyncClient, stored_players: list[Player]
+) -> None:
+    await get_squad(linked)
+    plan = (await create_from_squad(linked)).json()
+    owned = {p["player_id"] for p in plan["players"]}
+    outsiders = [p.id for p in stored_players if p.id not in owned][:3]
+    swapped = [
+        {**p, "player_id": outsiders.pop()} if index < 3 else p
+        for index, p in enumerate(plan["players"])
+    ]
+
+    saved = await save(
+        linked,
+        plan["id"],
+        {
+            "name": "Swapped",
+            "players": swapped,
+            "captain_id": CAPTAIN,
+            "vice_captain_id": VICE_CAPTAIN,
+        },
+    )
+
+    assert saved.json()["transfers"] == {"count": 3, "free": 1, "cost_points": 8}
+    await put_free_transfers(linked, 3)
+    reloaded = await linked.get(f"/api/plans/{plan['id']}")
+    assert reloaded.json()["transfers"] == {"count": 3, "free": 3, "cost_points": 0}
