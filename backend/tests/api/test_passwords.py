@@ -7,7 +7,9 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.passwords import hash_password, verify_password
+from app.auth.tokens import hash_token
 from app.models import EmailToken, TokenPurpose, User
+from app.redis_client import redis_client
 from tests.api.conftest import FakeEmailSender
 from tests.api.test_email_link import new_email
 from tests.conftest import delete_keys
@@ -237,6 +239,139 @@ async def test_a_sign_up_link_does_not_change_a_user_who_exists_by_then(
     assert user.password_hash is None
 
 
+async def clear_cooldown(action: str, email: str) -> None:
+    await redis_client.delete(f"rate:{action}:email:{hash_token(email)}")
+
+
+async def verify(browser: AsyncClient, link: str) -> Response:
+    return await browser.get(
+        "/api/auth/email-link/verify", params={"token": token_in(link)}
+    )
+
+
+async def test_a_new_sign_up_replaces_the_pending_one(
+    browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
+) -> None:
+    address = new_email()
+    await sign_up(browser, address)
+    await clear_cooldown("sign-up", address)
+    await sign_up(browser, address, OTHER_PASSWORD)
+    [(_, first), (_, second)] = email_sender.sent
+
+    assert (await verify(browser, first)).headers["location"] == LINK_INVALID
+    assert (await verify(browser, second)).headers["location"] == f"{SITE_URL}/plans"
+    [user] = await stored_users(db_session)
+    assert await verify_password(user.password_hash, OTHER_PASSWORD)
+
+
+# Resending the verification email
+
+
+async def resend(browser: AsyncClient, email: str) -> Response:
+    return await post(browser, "/api/auth/sign-up/resend", {"email": email})
+
+
+async def test_resend_sends_a_new_link_that_keeps_the_sign_up_password(
+    browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
+) -> None:
+    address = new_email()
+    await sign_up(browser, address)
+    await clear_cooldown("sign-up", address)
+
+    response = await resend(browser, f" {address.upper()} ")
+
+    assert response.status_code == 202
+    assert response.content == b""
+    [(_, first), (sent_to, second)] = email_sender.sent
+    assert sent_to == address
+    assert (await verify(browser, first)).headers["location"] == LINK_INVALID
+    assert (await verify(browser, second)).headers["location"] == f"{SITE_URL}/plans"
+    [user] = await stored_users(db_session)
+    assert await verify_password(user.password_hash, PASSWORD)
+
+
+async def test_resend_for_an_address_without_a_pending_sign_up_sends_nothing(
+    browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
+) -> None:
+    response = await resend(browser, new_email())
+
+    assert response.status_code == 202
+    assert response.content == b""
+    assert email_sender.sent == []
+    assert list(await db_session.scalars(select(EmailToken))) == []
+
+
+async def test_resend_after_the_sign_up_expired_sends_nothing(
+    browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
+) -> None:
+    address = new_email()
+    await sign_up(browser, address)
+    await clear_cooldown("sign-up", address)
+    await db_session.execute(
+        update(EmailToken).values(expires_at=datetime.now(UTC) - timedelta(seconds=1))
+    )
+
+    assert (await resend(browser, address)).status_code == 202
+    assert len(email_sender.sent) == 1
+
+
+async def test_resend_after_the_sign_up_was_used_sends_nothing(
+    browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
+) -> None:
+    address = new_email()
+    await sign_up(browser, address)
+    await verify(browser, email_sender.sent[0][1])
+    await clear_cooldown("sign-up", address)
+
+    assert (await resend(browser, address)).status_code == 202
+    assert len(email_sender.sent) == 1
+
+
+async def test_resend_for_an_address_that_got_an_account_meanwhile_sends_nothing(
+    browser: AsyncClient,
+    email_sender: FakeEmailSender,
+    db_session: AsyncSession,
+    google: FakeGoogle,
+) -> None:
+    address = new_email()
+    await sign_up(browser, address)
+    google.profile["email"] = address
+    await sign_in(browser)
+    await clear_cooldown("sign-up", address)
+
+    assert (await resend(browser, address)).status_code == 202
+    assert len(email_sender.sent) == 1
+
+
+async def test_resend_shares_the_sign_up_cooldown(
+    browser: AsyncClient, email_sender: FakeEmailSender
+) -> None:
+    address = new_email()
+    await sign_up(browser, address)
+
+    response = await resend(browser, address)
+
+    assert response.status_code == 429
+    assert response.json() == RATE_LIMITED
+    assert len(email_sender.sent) == 1
+
+
+async def test_resend_is_not_limited_per_ip(
+    browser: AsyncClient, email_sender: FakeEmailSender
+) -> None:
+    statuses = [(await resend(browser, new_email())).status_code for _ in range(11)]
+
+    assert statuses == [202] * 11
+
+
+async def test_resend_without_a_csrf_token_is_refused(browser: AsyncClient) -> None:
+    response = await browser.post(
+        "/api/auth/sign-up/resend", json={"email": new_email()}
+    )
+
+    assert response.status_code == 403
+
+
 # Sign-in with a password
 
 
@@ -323,6 +458,18 @@ async def test_a_second_reset_for_the_same_address_is_rate_limited(
     second = await post(browser, "/api/auth/password-reset", body)
 
     assert (first.status_code, second.status_code) == (202, 429)
+
+
+async def test_a_new_reset_link_replaces_the_earlier_one(
+    browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
+) -> None:
+    user = await add_user(db_session)
+    first = await reset_token(browser, email_sender, user)
+    await clear_cooldown("password-reset", user.email)
+    second = await reset_token(browser, email_sender, user)
+
+    assert (await confirm_reset(browser, first)).status_code == 400
+    assert (await confirm_reset(browser, second)).status_code == 204
 
 
 async def reset_token(

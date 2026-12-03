@@ -11,7 +11,11 @@ from app.auth.passwords import hash_password, verify_password
 from app.auth.return_to import check_return_to
 from app.models import TokenPurpose, User
 from app.services.accounts import find_or_create_email_user
-from app.services.email_tokens import claim_token, create_token
+from app.services.email_tokens import (
+    claim_token,
+    create_token,
+    find_pending_sign_up,
+)
 
 LINK_PURPOSES = (TokenPurpose.SIGN_IN, TokenPurpose.SIGN_UP)
 
@@ -20,14 +24,28 @@ async def find_user(db: AsyncSession, email: str) -> User | None:
     return await db.scalar(select(User).where(User.email == email))
 
 
+async def start_email_link(db: AsyncSession, email: str, return_to: str) -> str | None:
+    """The token for a sign-in link, or None if the address has no account."""
+    return_to = check_return_to(return_to)
+    if await find_user(db, email) is None:
+        return None
+    return await create_token(db, email, TokenPurpose.SIGN_IN, return_to)
+
+
 async def use_link(db: AsyncSession, token: str) -> tuple[User, str]:
-    """Claims a sign-in or sign-up link and returns its user, created if needed, and
-    the path to return to. A sign-up link also sets the password chosen at sign-up
-    on a user it creates."""
+    """Claims a sign-in or sign-up link and returns its user and the path to return
+    to. A sign-in link needs an existing user. A sign-up link creates the user with
+    the password chosen at sign-up, or uses the user who has the address by then."""
     claimed = await claim_token(db, token, LINK_PURPOSES)
     if claimed is None:
         raise InvalidLinkError
-    user = await find_or_create_email_user(db, claimed.email, claimed.password_hash)
+    if claimed.purpose == TokenPurpose.SIGN_UP:
+        user = await find_or_create_email_user(db, claimed.email, claimed.password_hash)
+    else:
+        found = await find_user(db, claimed.email)
+        if found is None:
+            raise InvalidLinkError
+        user = found
     await db.commit()
     return user, claimed.return_to
 
@@ -43,6 +61,21 @@ async def start_sign_up(
         return None
     return await create_token(
         db, email, TokenPurpose.SIGN_UP, return_to, password_hash=password_hash
+    )
+
+
+async def resend_sign_up(db: AsyncSession, email: str) -> str | None:
+    """A new token for the address's pending sign-up, replacing the old one, or None
+    if it has an account or no pending sign-up."""
+    pending = await find_pending_sign_up(db, email)
+    if pending is None or await find_user(db, email):
+        return None
+    return await create_token(
+        db,
+        email,
+        TokenPurpose.SIGN_UP,
+        pending.return_to,
+        password_hash=pending.password_hash,
     )
 
 

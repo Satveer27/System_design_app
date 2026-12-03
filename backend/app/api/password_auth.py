@@ -23,12 +23,14 @@ from app.schemas.auth import (
     PasswordResetConfirmRequest,
     PasswordResetRequest,
     PasswordSignInRequest,
+    ResendSignUpRequest,
     SetPasswordRequest,
     SignUpRequest,
     User,
 )
 from app.services.email_accounts import (
     confirm_password_reset,
+    resend_sign_up,
     set_password,
     sign_in_with_password,
     start_password_reset,
@@ -64,6 +66,29 @@ async def sign_up(
     if not is_single_address(email):
         return
     token = await start_sign_up(db, email, body.password, body.return_to)
+    if token:
+        link = verify_link(settings, token)
+        background_tasks.add_task(sender.send_sign_up_link, email, link)
+
+
+@router.post(
+    "/auth/sign-up/resend",
+    status_code=status.HTTP_202_ACCEPTED,
+    response_class=Response,
+    responses=error_responses(403, 429),
+)
+async def resend_sign_up_link(
+    body: ResendSignUpRequest,
+    background_tasks: BackgroundTasks,
+    db: DbDependency,
+    settings: SettingsDependency,
+    sender: EmailSenderDependency,
+) -> None:
+    email = normalise_email(body.email)
+    await limit_email_cooldown(email, "sign-up")
+    if not is_single_address(email):
+        return
+    token = await resend_sign_up(db, email)
     if token:
         link = verify_link(settings, token)
         background_tasks.add_task(sender.send_sign_up_link, email, link)

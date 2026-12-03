@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import pytest
 from httpx import AsyncClient, Response
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.rate_limit import EMAIL_LINK_COOLDOWN_SECONDS
@@ -41,17 +41,26 @@ def token_in(link: str) -> str:
     return parse_qs(urlsplit(link).query)["token"][0]
 
 
-async def sent_token(
-    browser: AsyncClient, sender: FakeEmailSender, **kwargs: str
-) -> str:
-    assert (await request_link(browser, **kwargs)).status_code == 202
+async def add_account(db_session: AsyncSession) -> str:
+    email = new_email()
+    db_session.add(User(email=email))
+    await db_session.flush()
+    return email
+
+
+async def sent_token(browser: AsyncClient, sender: FakeEmailSender, email: str) -> str:
+    assert (await request_link(browser, email)).status_code == 202
     return token_in(sender.sent[-1][1])
 
 
+async def verify(browser: AsyncClient, token: str) -> Response:
+    return await browser.get("/api/auth/email-link/verify", params={"token": token})
+
+
 async def test_requesting_a_link_returns_202_and_sends_the_email(
-    browser: AsyncClient, email_sender: FakeEmailSender
+    browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
 ) -> None:
-    address = new_email()
+    address = await add_account(db_session)
 
     response = await request_link(browser, f" {address.upper()} ")
 
@@ -64,7 +73,7 @@ async def test_requesting_a_link_returns_202_and_sends_the_email(
 async def test_the_token_is_stored_hashed(
     browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
 ) -> None:
-    token = await sent_token(browser, email_sender)
+    token = await sent_token(browser, email_sender, await add_account(db_session))
 
     [stored] = await db_session.scalars(select(EmailToken))
     assert stored.token_hash == hash_token(token)
@@ -109,13 +118,13 @@ async def test_only_a_single_plain_address_is_sent_or_stored(
 
 
 async def test_the_link_ignores_the_host_header(
-    browser: AsyncClient, email_sender: FakeEmailSender
+    browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
 ) -> None:
     csrf_token = (await browser.get("/api/session")).json()["csrf_token"]
 
     await browser.post(
         "/api/auth/email-link",
-        json={"email": new_email(), "return_to": "/"},
+        json={"email": await add_account(db_session), "return_to": "/"},
         headers={"X-CSRF-Token": csrf_token, "Host": "attacker.example.net"},
     )
 
@@ -136,7 +145,7 @@ async def test_requesting_a_link_deletes_expired_tokens(
     )
     await db_session.flush()
 
-    await request_link(browser)
+    await request_link(browser, await add_account(db_session))
 
     hashes = list(await db_session.scalars(select(EmailToken.token_hash)))
     assert "old" not in hashes
@@ -162,27 +171,34 @@ async def test_requesting_without_a_csrf_token_is_refused(
     assert response.status_code == 403
 
 
-async def test_an_existing_account_gets_the_same_response(
+async def test_an_unknown_address_gets_the_same_response_and_no_email(
     browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
 ) -> None:
-    known = new_email()
-    db_session.add(User(email=known))
-    await db_session.flush()
+    known = await request_link(browser, await add_account(db_session))
+    unknown = await request_link(browser, new_email())
 
-    response = await request_link(browser, known)
-
-    assert response.status_code == 202
-    assert response.content == b""
+    assert known.status_code == unknown.status_code == 202
+    assert known.content == unknown.content == b""
     assert len(email_sender.sent) == 1
+    assert len(list(await db_session.scalars(select(EmailToken)))) == 1
 
 
-async def test_using_a_link_creates_the_user_and_signs_in(
+async def test_an_unknown_address_with_a_bad_return_to_is_refused_the_same_way(
     browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
 ) -> None:
-    address = new_email()
-    token = await sent_token(browser, email_sender, email=address)
+    known = await request_link(browser, await add_account(db_session), "https://x.test")
+    unknown = await request_link(browser, new_email(), "https://x.test")
 
-    response = await browser.get("/api/auth/email-link/verify", params={"token": token})
+    assert known.status_code == unknown.status_code == 400
+
+
+async def test_using_a_link_signs_in_the_account_and_creates_no_user(
+    browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
+) -> None:
+    address = await add_account(db_session)
+    token = await sent_token(browser, email_sender, address)
+
+    response = await verify(browser, token)
 
     assert response.status_code == 302
     assert response.headers["location"] == f"{SITE_URL}/plans"
@@ -190,6 +206,32 @@ async def test_using_a_link_creates_the_user_and_signs_in(
     assert user.email == address
     signed_in = (await browser.get("/api/session")).json()["user"]
     assert signed_in["email"] == address
+
+
+async def test_a_link_for_an_account_deleted_before_the_click_is_refused(
+    browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
+) -> None:
+    address = await add_account(db_session)
+    token = await sent_token(browser, email_sender, address)
+    await db_session.execute(delete(User).where(User.email == address))
+
+    response = await verify(browser, token)
+
+    assert response.headers["location"] == LINK_INVALID
+    assert list(await db_session.scalars(select(User))) == []
+    assert (await browser.get("/api/session")).json()["user"] is None
+
+
+async def test_a_new_link_replaces_the_earlier_one(
+    browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
+) -> None:
+    address = await add_account(db_session)
+    first = await sent_token(browser, email_sender, address)
+    await redis_client.delete(f"rate:email-link:email:{hash_token(address)}")
+    second = await sent_token(browser, email_sender, address)
+
+    assert (await verify(browser, first)).headers["location"] == LINK_INVALID
+    assert (await verify(browser, second)).headers["location"] == f"{SITE_URL}/plans"
 
 
 async def test_using_a_link_signs_in_an_existing_google_account(
@@ -201,7 +243,7 @@ async def test_using_a_link_signs_in_an_existing_google_account(
     google.profile["email"] = new_email()
     await sign_in(browser)
     browser.cookies.clear()
-    token = await sent_token(browser, email_sender, email=str(google.profile["email"]))
+    token = await sent_token(browser, email_sender, str(google.profile["email"]))
 
     await browser.get("/api/auth/email-link/verify", params={"token": token})
 
@@ -213,9 +255,9 @@ async def test_using_a_link_signs_in_an_existing_google_account(
 
 
 async def test_a_link_works_only_once(
-    browser: AsyncClient, email_sender: FakeEmailSender
+    browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
 ) -> None:
-    token = await sent_token(browser, email_sender)
+    token = await sent_token(browser, email_sender, await add_account(db_session))
     first = await browser.get("/api/auth/email-link/verify", params={"token": token})
     browser.cookies.clear()
 
@@ -230,15 +272,15 @@ async def test_a_link_works_only_once(
 async def test_an_expired_link_is_refused(
     browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
 ) -> None:
-    token = await sent_token(browser, email_sender)
+    token = await sent_token(browser, email_sender, await add_account(db_session))
     await db_session.execute(
         update(EmailToken).values(expires_at=datetime.now(UTC) - timedelta(seconds=1))
     )
 
-    response = await browser.get("/api/auth/email-link/verify", params={"token": token})
+    response = await verify(browser, token)
 
     assert response.headers["location"] == LINK_INVALID
-    assert list(await db_session.scalars(select(User))) == []
+    assert (await browser.get("/api/session")).json()["user"] is None
 
 
 async def test_an_unknown_token_is_refused(browser: AsyncClient) -> None:
@@ -257,9 +299,9 @@ async def test_a_missing_token_is_refused(browser: AsyncClient) -> None:
 
 
 async def test_an_address_can_ask_again_only_after_the_cooldown(
-    browser: AsyncClient, email_sender: FakeEmailSender
+    browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
 ) -> None:
-    same = new_email()
+    same = await add_account(db_session)
     first = await request_link(browser, same)
     second = await request_link(browser, same)
 
@@ -275,22 +317,36 @@ async def test_an_address_can_ask_again_only_after_the_cooldown(
     assert len(email_sender.sent) == 2
 
 
-async def test_sign_in_links_are_not_limited_per_ip(
+async def test_an_unknown_address_has_the_same_cooldown(
     browser: AsyncClient, email_sender: FakeEmailSender
 ) -> None:
+    same = new_email()
+
+    first = await request_link(browser, same)
+    second = await request_link(browser, same)
+
+    assert (first.status_code, second.status_code) == (202, 429)
+
+
+async def test_sign_in_links_are_not_limited_per_ip(
+    browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
+) -> None:
     statuses = [
-        (await request_link(browser, new_email())).status_code for _ in range(11)
+        (await request_link(browser, await add_account(db_session))).status_code
+        for _ in range(11)
     ]
 
     assert statuses == [202] * 11
+    assert len(email_sender.sent) == 11
 
 
 async def test_deleting_an_address_removes_all_its_tokens_and_no_others(
     db_session: AsyncSession,
 ) -> None:
     leaving, staying = new_email(), new_email()
-    for address in (leaving, leaving, staying):
-        await create_token(db_session, address, TokenPurpose.SIGN_IN)
+    await create_token(db_session, leaving, TokenPurpose.SIGN_IN)
+    await create_token(db_session, leaving, TokenPurpose.PASSWORD_RESET)
+    await create_token(db_session, staying, TokenPurpose.SIGN_IN)
     live = await db_session.scalars(select(EmailToken.email))
     assert sorted(live) == sorted([leaving, leaving, staying])
 

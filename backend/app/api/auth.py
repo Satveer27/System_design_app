@@ -27,14 +27,9 @@ from app.auth.links import verify_link
 from app.auth.rate_limit import limit_email_cooldown, limit_google_requests
 from app.config import AuthSettings
 from app.db import get_db_session
-from app.models import TokenPurpose
 from app.schemas.auth import EmailLinkRequest, SessionResponse, User
-from app.services.email_accounts import use_link
-from app.services.email_tokens import (
-    create_token,
-    is_single_address,
-    normalise_email,
-)
+from app.services.email_accounts import start_email_link, use_link
+from app.services.email_tokens import is_single_address, normalise_email
 from app.services.google_sign_in import finish_sign_in, start_sign_in
 from app.services.sessions import start_session
 from app.services.visitors import read_browser_state
@@ -123,9 +118,10 @@ async def request_email_link(
     await limit_email_cooldown(email)
     if not is_single_address(email):
         return
-    token = await create_token(db, email, TokenPurpose.SIGN_IN, body.return_to)
-    link = verify_link(settings, token)
-    background_tasks.add_task(sender.send_sign_in_link, email, link)
+    token = await start_email_link(db, email, body.return_to)
+    if token:
+        link = verify_link(settings, token)
+        background_tasks.add_task(sender.send_sign_in_link, email, link)
 
 
 @router.get(

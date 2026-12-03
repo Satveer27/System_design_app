@@ -26,6 +26,10 @@ class SignUpRequest(BaseModel):
     return_to: str = "/"
 
 
+class ResendSignUpRequest(BaseModel):
+    email: str = Field(max_length=254)
+
+
 class PasswordSignInRequest(BaseModel):
     email: str = Field(max_length=254)
     password: str = Field(max_length=128)
