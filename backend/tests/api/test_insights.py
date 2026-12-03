@@ -417,3 +417,160 @@ async def test_value_lists_are_empty_without_finished_gameweeks(
 
     for name in VALUE_LISTS:
         assert body[name] == {"GK": [], "DEF": [], "MID": [], "FWD": []}
+
+
+async def get_opportunities(client: AsyncClient) -> dict[str, Any]:
+    response = await client.get("/api/insights/opportunities")
+    assert response.status_code == 200
+    body: dict[str, Any] = response.json()
+    return body
+
+
+async def test_opportunities_return_the_contract_shape(
+    insights_client: AsyncClient, stored_gameweek_one: None
+) -> None:
+    body = await get_opportunities(insights_client)
+
+    assert set(body) == {"step_ups", "cheap_bench", "injured", "data_updated_at"}
+    assert body["data_updated_at"] == "2026-11-30T12:00:00Z"
+    cheap = body["cheap_bench"][0]
+    assert set(cheap) == {"player", "points_per_million"}
+    assert set(cheap["player"]) >= SUMMARY_KEYS
+    injured = body["injured"][0]
+    assert set(injured) == {
+        "player",
+        "status",
+        "news",
+        "chance_of_playing_next_round",
+    }
+    assert set(injured["player"]) >= SUMMARY_KEYS
+
+
+CHEAP_MAX_PRICE = Decimal("5.0")
+CHEAP_MIN_MINUTES = 90
+
+
+async def test_cheap_bench_ranks_cheap_players_by_points_per_million(
+    insights_client: AsyncClient, stored_gameweek_one: None
+) -> None:
+    body = await get_opportunities(insights_client)
+
+    cheap = sorted(
+        (-player.total_points / (player.now_cost / 10), player.id)
+        for player in BOOTSTRAP.players
+        if player.now_cost <= CHEAP_MAX_PRICE * 10
+        and player.minutes >= CHEAP_MIN_MINUTES
+    )
+    rows = body["cheap_bench"]
+    assert [row["player"]["id"] for row in rows] == [id_ for _, id_ in cheap[:10]]
+    assert [row["points_per_million"] for row in rows] == [
+        pytest.approx(-value, abs=0.01) for value, _ in cheap[:10]
+    ]
+    assert all(row["player"]["price"] <= 5.0 for row in rows)
+
+
+async def test_cheap_bench_leaves_out_players_without_enough_minutes(
+    insights_client: AsyncClient, stored_gameweek_one: None, db_session: AsyncSession
+) -> None:
+    await db_session.execute(update(Player).values(minutes=CHEAP_MIN_MINUTES - 1))
+
+    body = await get_opportunities(insights_client)
+
+    assert body["cheap_bench"] == []
+
+
+async def test_injured_lists_players_who_are_not_available(
+    insights_client: AsyncClient, stored_gameweek_one: None
+) -> None:
+    body = await get_opportunities(insights_client)
+
+    unavailable = {
+        player.id: player for player in BOOTSTRAP.players if player.status != "a"
+    }
+    rows = body["injured"]
+    assert rows
+    assert {row["player"]["id"] for row in rows} <= set(unavailable)
+    ownership = [row["player"]["ownership_pct"] for row in rows]
+    assert ownership == sorted(ownership, reverse=True)
+    for row in rows:
+        source = unavailable[row["player"]["id"]]
+        assert row["news"] == source.news
+        assert (
+            row["chance_of_playing_next_round"] == source.chance_of_playing_next_round
+        )
+        assert row["status"] == row["player"]["status"]
+        assert row["status"] != "available"
+
+
+async def test_injured_is_empty_when_everyone_is_available(
+    insights_client: AsyncClient, stored_gameweek_one: None, db_session: AsyncSession
+) -> None:
+    await db_session.execute(update(Player).values(status="a"))
+
+    body = await get_opportunities(insights_client)
+
+    assert body["injured"] == []
+
+
+async def add_stats(
+    db_session: AsyncSession, player_id: int, gameweek: int, minutes: int, points: int
+) -> None:
+    fixture = next(fixture for fixture in FIXTURES if fixture.gameweek_id == gameweek)
+    template = next(live for live in LIVE_GW1 if live.id == player_id)
+    db_session.add(
+        PlayerFixtureStats(
+            player_id=player_id,
+            fixture_id=fixture.id,
+            gameweek_id=gameweek,
+            **{
+                **template.stats.model_dump(),
+                "minutes": minutes,
+                "total_points": points,
+            },
+        )
+    )
+    await db_session.flush()
+
+
+async def test_step_ups_compare_the_last_three_gameweeks_with_the_season(
+    insights_client: AsyncClient, stored_gameweek_one: None, db_session: AsyncSession
+) -> None:
+    rising, steady = [live.id for live in LIVE_GW1 if live.stats.minutes == 90][:2]
+    await db_session.execute(
+        update(Gameweek).values(finished=True).where(Gameweek.id <= 4)
+    )
+    await db_session.execute(
+        update(PlayerFixtureStats)
+        .where(PlayerFixtureStats.player_id.in_([rising, steady]))
+        .values(minutes=0, total_points=0)
+    )
+    for gameweek in (2, 3, 4):
+        await add_stats(db_session, rising, gameweek, minutes=90, points=6)
+        await add_stats(db_session, steady, gameweek, minutes=0, points=0)
+
+    body = await get_opportunities(insights_client)
+
+    assert [
+        (
+            row["player"]["id"],
+            row["metric"],
+            row["recent_average"],
+            row["season_average"],
+            row["rise"],
+        )
+        for row in body["step_ups"]
+    ] == [
+        (rising, "minutes", 90.0, 67.5, 22.5),
+        (rising, "points", 6.0, 4.5, 1.5),
+    ]
+    assert set(body["step_ups"][0]["player"]) >= SUMMARY_KEYS
+
+
+async def test_step_ups_are_empty_without_finished_gameweeks(
+    insights_client: AsyncClient, stored_gameweek_one: None, db_session: AsyncSession
+) -> None:
+    await db_session.execute(update(Gameweek).values(finished=False))
+
+    body = await get_opportunities(insights_client)
+
+    assert body["step_ups"] == []

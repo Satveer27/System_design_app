@@ -1,8 +1,9 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel
 
-from app.schemas.players import PlayerSummary
+from app.schemas.players import PlayerStatus, PlayerSummary
 
 
 class PerformanceGap(BaseModel):
@@ -41,4 +42,31 @@ class PerformanceInsights(BaseModel):
     overrated_in_price_band: ValueByPosition
     underrated_vs_position: ValueByPosition
     overrated_vs_position: ValueByPosition
+    data_updated_at: datetime | None
+
+
+class StepUp(BaseModel):
+    player: PlayerSummary
+    metric: Literal["minutes", "points"]
+    recent_average: float
+    season_average: float
+    rise: float
+
+
+class CheapBenchOption(BaseModel):
+    player: PlayerSummary
+    points_per_million: float
+
+
+class InjuredPlayer(BaseModel):
+    player: PlayerSummary
+    status: PlayerStatus
+    news: str
+    chance_of_playing_next_round: int | None
+
+
+class OpportunityInsights(BaseModel):
+    step_ups: list[StepUp]
+    cheap_bench: list[CheapBenchOption]
+    injured: list[InjuredPlayer]
     data_updated_at: datetime | None

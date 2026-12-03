@@ -2,12 +2,17 @@ from decimal import Decimal
 
 from sqlalchemy import ColumnElement, Subquery, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import InstrumentedAttribute
 
 from app.models import Club, Gameweek, Player, PlayerFixtureStats
 from app.schemas.insights import (
+    CheapBenchOption,
+    InjuredPlayer,
+    OpportunityInsights,
     OutOfForm,
     PerformanceGap,
     PerformanceInsights,
+    StepUp,
     ValueByPosition,
     ValueRow,
 )
@@ -23,6 +28,15 @@ from app.services.players import (
 LIST_SIZE = 10
 MIN_MINUTES = 90
 POPULAR_OWNERSHIP_PCT = Decimal(10)
+STEP_UP_GAMEWEEKS = 3
+STEP_UP_LIST_SIZE = 5
+STEP_UP_COLUMNS = {
+    "minutes": PlayerFixtureStats.minutes,
+    "points": PlayerFixtureStats.total_points,
+}
+CHEAP_MAX_PRICE = Decimal("5.0")
+INJURED_LIST_SIZE = 20
+AVAILABLE_STATUS = "a"
 
 
 def window_stats(window: int) -> Subquery:
@@ -171,3 +185,98 @@ def value_row(score: Score, rows: dict[int, tuple[Player, Club]]) -> ValueRow:
         compared_with=round(score.compared_with, 2),
         difference=round(score.difference, 2),
     )
+
+
+async def opportunity_insights(session: AsyncSession) -> OpportunityInsights:
+    return OpportunityInsights(
+        step_ups=await step_ups(session),
+        cheap_bench=await cheap_bench(session),
+        injured=await injured(session),
+        data_updated_at=await data_updated_at(session),
+    )
+
+
+async def step_ups(session: AsyncSession) -> list[StepUp]:
+    """Per metric, the players whose average over the last `STEP_UP_GAMEWEEKS`
+    finished gameweeks is furthest above their season average."""
+    return [
+        step_up
+        for metric, column in STEP_UP_COLUMNS.items()
+        for step_up in await metric_step_ups(session, metric, column)
+    ]
+
+
+async def metric_step_ups(
+    session: AsyncSession, metric: str, column: InstrumentedAttribute[int]
+) -> list[StepUp]:
+    recent_gameweeks = (
+        select(Gameweek.id)
+        .where(Gameweek.finished)
+        .order_by(Gameweek.id.desc())
+        .limit(STEP_UP_GAMEWEEKS)
+    )
+    recent = func.avg(column).filter(
+        PlayerFixtureStats.gameweek_id.in_(recent_gameweeks)
+    )
+    season = func.avg(column)
+    query = (
+        select(Player, Club, recent, season)
+        .join(Club, Player.club_id == Club.id)
+        .join(PlayerFixtureStats, PlayerFixtureStats.player_id == Player.id)
+        .join(Gameweek, PlayerFixtureStats.gameweek_id == Gameweek.id)
+        .where(Gameweek.finished)
+        .group_by(Player.id, Club.id)
+        .having(recent > season)
+        .order_by((recent - season).desc(), Player.id)
+        .limit(STEP_UP_LIST_SIZE)
+    )
+    return [
+        StepUp(
+            player=player_summary(player, club),
+            metric=metric,
+            recent_average=round(recent_average, 2),
+            season_average=round(season_average, 2),
+            rise=round(recent_average - season_average, 2),
+        )
+        for player, club, recent_average, season_average in await session.execute(query)
+    ]
+
+
+async def cheap_bench(session: AsyncSession) -> list[CheapBenchOption]:
+    """The players at `CHEAP_MAX_PRICE` or less with at least `MIN_MINUTES` this
+    season, by season points per £m."""
+    points_per_million = Player.total_points / Player.price
+    query = (
+        select(Player, Club, points_per_million)
+        .join(Club, Player.club_id == Club.id)
+        .where(Player.price <= CHEAP_MAX_PRICE, Player.minutes >= MIN_MINUTES)
+        .order_by(points_per_million.desc(), Player.id)
+        .limit(LIST_SIZE)
+    )
+    return [
+        CheapBenchOption(
+            player=player_summary(player, club),
+            points_per_million=round(value, 2),
+        )
+        for player, club, value in await session.execute(query)
+    ]
+
+
+async def injured(session: AsyncSession) -> list[InjuredPlayer]:
+    """The most owned players whose FPL status is not available."""
+    query = (
+        select(Player, Club)
+        .join(Club, Player.club_id == Club.id)
+        .where(Player.status != AVAILABLE_STATUS)
+        .order_by(Player.ownership_pct.desc(), Player.id)
+        .limit(INJURED_LIST_SIZE)
+    )
+    return [
+        InjuredPlayer(
+            player=(summary := player_summary(player, club)),
+            status=summary.status,
+            news=player.news,
+            chance_of_playing_next_round=player.chance_of_playing_next_round,
+        )
+        for player, club in await session.execute(query)
+    ]
