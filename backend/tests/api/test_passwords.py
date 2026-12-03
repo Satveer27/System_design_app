@@ -248,48 +248,6 @@ async def test_sign_in_without_a_csrf_token_is_refused(browser: AsyncClient) -> 
     assert response.status_code == 403
 
 
-async def test_five_wrong_passwords_lock_the_address_even_for_the_right_one(
-    browser: AsyncClient, db_session: AsyncSession
-) -> None:
-    user = await add_user(db_session)
-
-    wrong = [
-        (await sign_in_with(browser, user.email, OTHER_PASSWORD)).status_code
-        for _ in range(5)
-    ]
-    locked = await sign_in_with(browser, user.email, PASSWORD)
-
-    assert wrong == [401] * 5
-    assert locked.status_code == 429
-    assert locked.json() == RATE_LIMITED
-
-
-async def test_a_right_password_clears_the_failed_attempts(
-    browser: AsyncClient, db_session: AsyncSession
-) -> None:
-    user = await add_user(db_session)
-    for _ in range(4):
-        await sign_in_with(browser, user.email, OTHER_PASSWORD)
-    assert (await sign_in_with(browser, user.email, PASSWORD)).status_code == 200
-    browser.cookies.clear()
-
-    for _ in range(4):
-        await sign_in_with(browser, user.email, OTHER_PASSWORD)
-
-    assert (await sign_in_with(browser, user.email, PASSWORD)).status_code == 200
-
-
-async def test_sign_in_attempts_from_one_ip_are_rate_limited(
-    browser: AsyncClient,
-) -> None:
-    statuses = [
-        (await sign_in_with(browser, new_email(), PASSWORD)).status_code
-        for _ in range(11)
-    ]
-
-    assert statuses == [401] * 10 + [429]
-
-
 # Password reset
 
 
@@ -504,22 +462,3 @@ async def test_setting_a_password_signed_out_returns_401(browser: AsyncClient) -
     response = await put_password(browser, {"password": PASSWORD})
 
     assert response.status_code == 401
-
-
-async def test_wrong_current_passwords_lock_the_change(
-    browser: AsyncClient, google: FakeGoogle, db_session: AsyncSession
-) -> None:
-    await signed_in_google_user(browser, google, db_session)
-    await put_password(browser, {"password": PASSWORD})
-    wrong: dict[str, object] = {
-        "current_password": OTHER_PASSWORD,
-        "password": OTHER_PASSWORD,
-    }
-
-    statuses = [(await put_password(browser, wrong)).status_code for _ in range(5)]
-    locked = await put_password(
-        browser, {"current_password": PASSWORD, "password": OTHER_PASSWORD}
-    )
-
-    assert statuses == [400] * 5
-    assert locked.status_code == 429

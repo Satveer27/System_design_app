@@ -16,11 +16,7 @@ from app.auth.dependencies import (
 )
 from app.auth.email import EmailSender
 from app.auth.links import reset_link, verify_link
-from app.auth.rate_limit import (
-    limit_email_link_requests,
-    limit_password_attempts,
-    password_attempt,
-)
+from app.auth.rate_limit import limit_email_link_requests
 from app.config import AuthSettings
 from app.db import get_db_session
 from app.schemas.auth import (
@@ -74,8 +70,7 @@ async def sign_up(
 
 @router.post(
     "/auth/sign-in",
-    responses=error_responses(401, 403, 429),
-    dependencies=[Depends(limit_password_attempts)],
+    responses=error_responses(401, 403),
 )
 async def sign_in(
     body: PasswordSignInRequest,
@@ -85,8 +80,7 @@ async def sign_in(
     db: DbDependency,
 ) -> User:
     email = normalise_email(body.email)
-    async with password_attempt(email):
-        user = await sign_in_with_password(db, email, body.password)
+    user = await sign_in_with_password(db, email, body.password)
     set_session_cookie(response, await start_session(store, session, user))
     delete_cookie(response, VISITOR_COOKIE)
     return User.model_validate(user)
@@ -119,8 +113,7 @@ async def request_password_reset(
 @router.post(
     "/auth/password-reset/confirm",
     status_code=status.HTTP_204_NO_CONTENT,
-    responses=error_responses(400, 403, 422, 429),
-    dependencies=[Depends(limit_password_attempts)],
+    responses=error_responses(400, 403, 422),
 )
 async def confirm_reset(body: PasswordResetConfirmRequest, db: DbDependency) -> None:
     await confirm_password_reset(db, body.token, body.password)
@@ -129,10 +122,9 @@ async def confirm_reset(body: PasswordResetConfirmRequest, db: DbDependency) -> 
 @router.put(
     "/me/password",
     status_code=status.HTTP_204_NO_CONTENT,
-    responses=error_responses(400, 401, 403, 422, 429),
+    responses=error_responses(400, 401, 403, 422),
 )
 async def change_password(
     body: SetPasswordRequest, user: SignedInUser, db: DbDependency
 ) -> None:
-    async with password_attempt(user.email):
-        await set_password(db, user, body.current_password, body.password)
+    await set_password(db, user, body.current_password, body.password)

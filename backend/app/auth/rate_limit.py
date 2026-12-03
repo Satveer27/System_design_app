@@ -1,19 +1,13 @@
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
-
 from fastapi import Request
 from redis.asyncio import Redis
 
-from app.auth.errors import InvalidCredentialsError, RateLimitError
+from app.auth.errors import RateLimitError
 from app.auth.tokens import hash_token
 from app.redis_client import redis_client
 
 GOOGLE_REQUESTS_PER_WINDOW = 10
 EMAIL_LINKS_PER_IP_PER_WINDOW = 10
 EMAIL_LINK_COOLDOWN_SECONDS = 120
-PASSWORD_ATTEMPTS_PER_IP_PER_WINDOW = 10
-MAX_PASSWORD_FAILURES = 5
-PASSWORD_FAILURE_WINDOW_SECONDS = 15 * 60
 WINDOW_SECONDS = 60
 
 
@@ -53,27 +47,3 @@ async def limit_email_link_requests(
         email_key, 1, ex=EMAIL_LINK_COOLDOWN_SECONDS, nx=True
     ):
         raise RateLimitError
-
-
-async def limit_password_attempts(request: Request) -> None:
-    """Counts password attempts for each client IP."""
-    key = f"rate:password:ip:{client_ip_of(request)}"
-    if await count_request(redis_client, key) > PASSWORD_ATTEMPTS_PER_IP_PER_WINDOW:
-        raise RateLimitError
-
-
-@asynccontextmanager
-async def password_attempt(email: str) -> AsyncIterator[None]:
-    """Refuses an address after too many failed passwords. A success clears them."""
-    key = f"rate:password-failures:{hash_token(email)}"
-    if int(await redis_client.get(key) or 0) >= MAX_PASSWORD_FAILURES:
-        raise RateLimitError
-    try:
-        yield
-    except InvalidCredentialsError:
-        async with redis_client.pipeline() as pipeline:
-            pipeline.incr(key)
-            pipeline.expire(key, PASSWORD_FAILURE_WINDOW_SECONDS, nx=True)
-            await pipeline.execute()
-        raise
-    await redis_client.delete(key)
