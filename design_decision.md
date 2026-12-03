@@ -278,18 +278,18 @@ Clubs are ordered by points, goal difference, goals for, then club id. The table
 
 ## #29 Insights API: step-ups, cheap bench and injuries
 
-- **Step-ups: one list for two metrics.** Options: rank minutes and points rises together, or
+- **Step-ups: one list for two metrics (trade-off).** Options: rank minutes and points rises together, or
   take the top five of each. Minutes (up to 90) and points are on different scales, so one
   ranking would be all minutes; chose the top five per metric, giving up a single overall order.
-- **Step-up averages are per stored fixture row.** Options: average per fixture row, or sum a
+- **Step-up averages are per stored fixture row (trade-off).** Options: average per fixture row, or sum a
   double gameweek first and average per gameweek. Per row follows the stored data and keeps the
   query a single aggregation; it gives up a per-gameweek view, so a double-gameweek player's
   points average counts each fixture on its own. The recent average covers the last three
   finished gameweeks, the season average all finished gameweeks.
-- **Injured list is capped at 20, most owned first.** Options: return every non-available
-  player (about 200 in the stored data) or cap it. Chose the cap so the response stays small;
+- **Injured list is capped at 20, most owned first (trade-off).** Options: return every
+  doubtful, injured or suspended player (89 in the stored data) or cap it. Chose the cap so the response stays small;
   gives up the full list.
-- **Status filters (Sat's decision).** Cheap bench leaves out injured, suspended and unavailable
+- **Status filters, Sat's decision (trade-off).** Cheap bench leaves out injured, suspended and unavailable
   players and keeps doubtful ones; injured leaves out players who left the league (status `u`/`n`).
   Options: follow the issue's "status not available" wording literally, or filter. Filtering gives
   up literal agreement with the issue, and a doubtful player can still miss out; it keeps players
