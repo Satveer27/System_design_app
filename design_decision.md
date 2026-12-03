@@ -289,3 +289,8 @@ Clubs are ordered by points, goal difference, goals for, then club id. The table
 - **Injured list is capped at 20, most owned first.** Options: return every non-available
   player (about 200 in the stored data) or cap it. Chose the cap so the response stays small;
   gives up the full list.
+- **Status filters (Sat's decision).** Cheap bench leaves out injured, suspended and unavailable
+  players and keeps doubtful ones; injured leaves out players who left the league (status `u`/`n`).
+  Options: follow the issue's "status not available" wording literally, or filter. Filtering gives
+  up literal agreement with the issue, and a doubtful player can still miss out; it keeps players
+  who cannot play out of both lists.

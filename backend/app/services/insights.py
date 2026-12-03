@@ -38,7 +38,8 @@ STEP_UP_COLUMNS: dict[Literal["minutes", "points"], InstrumentedAttribute[int]] 
 }
 CHEAP_MAX_PRICE = Decimal("5.0")
 INJURED_LIST_SIZE = 20
-AVAILABLE_STATUS = "a"
+CHEAP_BENCH_STATUSES = ["a", "d"]
+INJURED_STATUSES = ["d", "i", "s"]
 
 
 def window_stats(window: int) -> Subquery:
@@ -253,7 +254,11 @@ async def cheap_bench(session: AsyncSession) -> list[CheapBenchOption]:
     query = (
         select(Player, Club, points_per_million)
         .join(Club, Player.club_id == Club.id)
-        .where(Player.price <= CHEAP_MAX_PRICE, Player.minutes >= MIN_MINUTES)
+        .where(
+            Player.price <= CHEAP_MAX_PRICE,
+            Player.minutes >= MIN_MINUTES,
+            Player.status.in_(CHEAP_BENCH_STATUSES),
+        )
         .order_by(points_per_million.desc(), Player.id)
         .limit(LIST_SIZE)
     )
@@ -267,11 +272,11 @@ async def cheap_bench(session: AsyncSession) -> list[CheapBenchOption]:
 
 
 async def injured(session: AsyncSession) -> list[InjuredPlayer]:
-    """The most owned players whose FPL status is not available."""
+    """The most owned players who are doubtful, injured or suspended."""
     query = (
         select(Player, Club)
         .join(Club, Player.club_id == Club.id)
-        .where(Player.status != AVAILABLE_STATUS)
+        .where(Player.status.in_(INJURED_STATUSES))
         .order_by(Player.ownership_pct.desc(), Player.id)
         .limit(INJURED_LIST_SIZE)
     )

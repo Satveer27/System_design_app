@@ -460,6 +460,7 @@ async def test_cheap_bench_ranks_cheap_players_by_points_per_million(
         for player in BOOTSTRAP.players
         if player.now_cost <= CHEAP_MAX_PRICE * 10
         and player.minutes >= CHEAP_MIN_MINUTES
+        and player.status in ("a", "d")
     )
     rows = body["cheap_bench"]
     assert [row["player"]["id"] for row in rows] == [id_ for _, id_ in cheap[:10]]
@@ -467,6 +468,25 @@ async def test_cheap_bench_ranks_cheap_players_by_points_per_million(
         pytest.approx(-value, abs=0.01) for value, _ in cheap[:10]
     ]
     assert all(row["player"]["price"] <= 5.0 for row in rows)
+    assert {row["player"]["status"] for row in rows} <= {"available", "doubtful"}
+
+
+@pytest.mark.parametrize("status", ["i", "s", "u", "n"])
+async def test_cheap_bench_leaves_out_players_who_cannot_play(
+    insights_client: AsyncClient,
+    stored_gameweek_one: None,
+    db_session: AsyncSession,
+    status: str,
+) -> None:
+    top = (await get_opportunities(insights_client))["cheap_bench"][0]["player"]["id"]
+    await db_session.execute(
+        update(Player).where(Player.id == top).values(status=status)
+    )
+
+    body = await get_opportunities(insights_client)
+
+    assert top not in [row["player"]["id"] for row in body["cheap_bench"]]
+    assert len(body["cheap_bench"]) == 10
 
 
 async def test_cheap_bench_leaves_out_players_without_enough_minutes(
@@ -489,13 +509,13 @@ async def test_cheap_bench_includes_players_on_exactly_the_minutes_threshold(
     assert len(body["cheap_bench"]) == 10
 
 
-async def test_injured_lists_players_who_are_not_available(
+async def test_injured_lists_doubtful_injured_and_suspended_players(
     insights_client: AsyncClient, stored_gameweek_one: None
 ) -> None:
     body = await get_opportunities(insights_client)
 
     unavailable = sorted(
-        (player for player in BOOTSTRAP.players if player.status != "a"),
+        (player for player in BOOTSTRAP.players if player.status in ("d", "i", "s")),
         key=lambda player: (-OWNERSHIP[player.id], player.id),
     )[:20]
     rows = body["injured"]
@@ -507,6 +527,20 @@ async def test_injured_lists_players_who_are_not_available(
         )
         assert row["status"] == row["player"]["status"]
         assert row["status"] != "available"
+
+
+@pytest.mark.parametrize("status", ["u", "n"])
+async def test_injured_leaves_out_players_who_left_the_league(
+    insights_client: AsyncClient,
+    stored_gameweek_one: None,
+    db_session: AsyncSession,
+    status: str,
+) -> None:
+    await db_session.execute(update(Player).values(status=status))
+
+    body = await get_opportunities(insights_client)
+
+    assert body["injured"] == []
 
 
 async def test_injured_is_empty_when_everyone_is_available(
