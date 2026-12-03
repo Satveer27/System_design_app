@@ -5,12 +5,20 @@ from typing import Any
 import httpx
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.fpl_squad import get_fpl_transport
 from app.main import app
-from app.models import ImportedSquad, Player, User
+from app.models import (
+    Gameweek,
+    ImportedSquad,
+    ImportedSquadPlayer,
+    Player,
+    User,
+)
+from app.rules.squad import Slot
+from app.services import squad_import
 from tests.api.stored_responses import FIXTURES_DIR
 from tests.api.test_plans import create_plan, csrf_headers, save
 
@@ -237,7 +245,7 @@ async def test_starting_from_the_squad_needs_an_import(linked: AsyncClient) -> N
     assert response.json() == {"detail": "No imported squad for this gameweek"}
 
 
-async def test_a_blank_plan_in_an_imported_gameweek_counts_every_transfer(
+async def test_a_blank_plan_in_an_imported_gameweek_has_no_transfers(
     linked: AsyncClient,
 ) -> None:
     await get_squad(linked)
@@ -274,3 +282,99 @@ async def test_transfers_cost_four_points_beyond_the_free_ones(
     await put_free_transfers(linked, 3)
     reloaded = await linked.get(f"/api/plans/{plan['id']}")
     assert reloaded.json()["transfers"] == {"count": 3, "free": 3, "cost_points": 0}
+
+
+async def store_squad_for_another_user(
+    db_session: AsyncSession, free_transfers: int
+) -> User:
+    other = User(email="other@example.com", fpl_team_id=TEAM_ID)
+    db_session.add(other)
+    await db_session.flush()
+    db_session.add(
+        ImportedSquad(
+            user_id=other.id,
+            gameweek_id=10,
+            captain_id=CAPTAIN,
+            vice_captain_id=VICE_CAPTAIN,
+            bank=0,
+            free_transfers=free_transfers,
+            players=[
+                ImportedSquadPlayer(
+                    player_id=pick["element"], slot=Slot.PITCH, bench_order=None
+                )
+                for pick in GW10_PICKS
+            ],
+        )
+    )
+    await db_session.commit()
+    return other
+
+
+async def test_another_users_squad_is_never_returned(
+    signed_in: AsyncClient, db_session: AsyncSession
+) -> None:
+    await store_squad_for_another_user(db_session, free_transfers=5)
+
+    response = await get_squad(signed_in)
+
+    assert response.status_code == 409
+    assert (await put_free_transfers(signed_in, 2)).status_code == 404
+    assert (await create_from_squad(signed_in)).status_code == 404
+    assert (await create_plan(signed_in)).json()["transfers"] is None
+
+
+async def test_each_user_gets_their_own_imported_squad(
+    linked: AsyncClient, db_session: AsyncSession
+) -> None:
+    await store_squad_for_another_user(db_session, free_transfers=5)
+
+    squad = (await get_squad(linked)).json()
+
+    assert squad["free_transfers"] == 1
+    assert squad["bank"] == 0.9
+    assert (await create_plan(linked)).json()["transfers"]["free"] == 1
+
+
+async def test_a_gameweek_that_is_not_stored_returns_404(
+    linked: AsyncClient, db_session: AsyncSession
+) -> None:
+    await db_session.execute(delete(Gameweek).where(Gameweek.id == 38))
+
+    response = await get_squad(linked, gameweek=38)
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Gameweek not found"}
+
+
+async def test_a_pick_missing_from_our_players_returns_502(
+    linked: AsyncClient, fpl: FakeFpl, db_session: AsyncSession
+) -> None:
+    await db_session.execute(delete(Player).where(Player.id == CAPTAIN))
+    await db_session.flush()
+
+    response = await get_squad(linked)
+
+    assert response.status_code == 502
+    assert await db_session.scalar(select(ImportedSquad)) is None
+
+
+async def test_a_racing_import_returns_the_squad_stored_first(
+    linked: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await get_squad(linked)
+    await put_free_transfers(linked, 4)
+    real_lookup = squad_import.stored_squad
+    lookups = 0
+
+    async def missed_first_time(*args: Any) -> ImportedSquad | None:
+        nonlocal lookups
+        lookups += 1
+        return None if lookups == 1 else await real_lookup(*args)
+
+    monkeypatch.setattr(squad_import, "stored_squad", missed_first_time)
+
+    response = await get_squad(linked)
+
+    assert response.status_code == 200
+    assert response.json()["free_transfers"] == 4

@@ -3,6 +3,7 @@ from decimal import Decimal
 
 import httpx
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.fpl.client import fetch_entry, fetch_picks
@@ -67,6 +68,7 @@ async def import_squad(
         raise GameweekNotFoundError
     if user.fpl_team_id is None:
         raise NoFplTeamLinkedError
+    user_id = user.id
     picks = await fetch_current_picks(user.fpl_team_id, gameweek, transport)
     known = set(
         await session.scalars(
@@ -76,7 +78,7 @@ async def import_squad(
     if known != {pick.element for pick in picks.picks}:
         raise FplUnreachableError
     row = SquadRow(
-        user_id=user.id,
+        user_id=user_id,
         gameweek_id=gameweek,
         captain_id=next(p.element for p in picks.picks if p.is_captain),
         vice_captain_id=next(p.element for p in picks.picks if p.is_vice_captain),
@@ -85,8 +87,19 @@ async def import_squad(
         players=[squad_player_row(pick.element, pick.position) for pick in picks.picks],
     )
     session.add(row)
-    await session.commit()
+    try:
+        await session.commit()
+    except IntegrityError:
+        await session.rollback()
+        return await reread_squad(session, user_id, gameweek)
     await session.refresh(row)
+    return row
+
+
+async def reread_squad(session: AsyncSession, user_id: int, gameweek: int) -> SquadRow:
+    """The squad another request stored first."""
+    row = await stored_squad(session, user_id, gameweek)
+    assert row is not None
     return row
 
 
