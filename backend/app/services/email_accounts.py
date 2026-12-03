@@ -3,6 +3,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.errors import (
+    AccountExistsError,
     EmailNotVerifiedError,
     InvalidCredentialsError,
     InvalidLinkError,
@@ -21,24 +22,18 @@ async def find_user(db: AsyncSession, email: str) -> User | None:
 
 async def start_sign_up(
     db: AsyncSession, email: str, password: str, return_to: str
-) -> str | None:
-    """The token for a verification link, or None if the address has a verified
-    account. Creates an unverified user, or gives the address's unverified user the
-    new password."""
+) -> str:
+    """Creates an unverified user and returns the token for its verification link.
+    Refuses an address that already has an account, verified or not."""
     return_to = check_return_to(return_to)
-    password_hash = await hash_password(password)
-    user = await find_user(db, email)
-    if user and user.email_verified:
-        return None
-    if user:
-        user.password_hash = password_hash
-    else:
-        db.add(User(email=email, password_hash=password_hash))
+    if await find_user(db, email):
+        raise AccountExistsError
+    db.add(User(email=email, password_hash=await hash_password(password)))
     try:
         await db.flush()
-    except IntegrityError:
+    except IntegrityError as error:
         await db.rollback()
-        return None
+        raise AccountExistsError from error
     return await create_token(db, email, TokenPurpose.VERIFY_EMAIL, return_to)
 
 

@@ -4,6 +4,7 @@ from fastapi import Request, status
 from fastapi.responses import JSONResponse
 
 from app.auth.errors import (
+    AccountExistsError,
     AuthError,
     CsrfError,
     EmailNotVerifiedError,
@@ -34,6 +35,7 @@ STATUS_CODES: dict[type[AuthError], int] = {
     CsrfError: status.HTTP_403_FORBIDDEN,
     EmailNotVerifiedError: status.HTTP_403_FORBIDDEN,
     NotSignedInError: status.HTTP_401_UNAUTHORIZED,
+    AccountExistsError: status.HTTP_409_CONFLICT,
     RateLimitError: status.HTTP_429_TOO_MANY_REQUESTS,
 }
 

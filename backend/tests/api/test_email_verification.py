@@ -175,7 +175,10 @@ async def test_a_new_link_replaces_the_earlier_one(
     address = new_email()
     first = await signed_up_token(browser, email_sender, address)
     await clear_cooldown("sign-up", address)
-    second = await signed_up_token(browser, email_sender, address)
+    await post(
+        browser, "/api/auth/sign-up/resend", {"email": address, "return_to": "/plans"}
+    )
+    second = token_in(email_sender.sent[-1][1])
 
     assert (await verify(browser, first)).headers["location"] == LINK_INVALID
     assert (await verify(browser, second)).headers["location"] == f"{SITE_URL}/plans"

@@ -16,7 +16,11 @@ from app.auth.dependencies import (
 )
 from app.auth.email import EmailSender
 from app.auth.links import reset_link, verify_link
-from app.auth.rate_limit import limit_email_cooldown, limit_sign_ups
+from app.auth.rate_limit import (
+    limit_email_cooldown,
+    limit_sign_ups,
+    start_email_cooldown,
+)
 from app.config import AuthSettings
 from app.db import get_db_session
 from app.schemas.auth import (
@@ -50,7 +54,7 @@ EmailSenderDependency = Annotated[EmailSender, Depends(get_email_sender)]
     "/auth/sign-up",
     status_code=status.HTTP_202_ACCEPTED,
     response_class=Response,
-    responses=error_responses(400, 403, 422, 429),
+    responses=error_responses(400, 403, 409, 422, 429),
 )
 async def sign_up(
     body: SignUpRequest,
@@ -62,13 +66,12 @@ async def sign_up(
 ) -> None:
     email = normalise_email(body.email)
     await limit_sign_ups(request)
-    await limit_email_cooldown(email, "sign-up")
     if not is_single_address(email):
         return
     token = await start_sign_up(db, email, body.password, body.return_to)
-    if token:
-        link = verify_link(settings, token)
-        background_tasks.add_task(sender.send_verification_link, email, link)
+    await start_email_cooldown(email, "sign-up")
+    link = verify_link(settings, token)
+    background_tasks.add_task(sender.send_verification_link, email, link)
 
 
 @router.post(

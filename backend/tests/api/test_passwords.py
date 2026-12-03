@@ -19,13 +19,13 @@ from tests.api.test_email_verification import (
     token_in,
     verify,
 )
-from tests.conftest import delete_keys
 from tests.fake_google import SITE_URL, FakeGoogle, sign_in
 
 OTHER_PASSWORD = "another long password"
 BAD_CREDENTIALS = {"detail": "Incorrect email or password"}
 NOT_VERIFIED = {"detail": "Confirm your email address before signing in"}
 RATE_LIMITED = {"detail": "Too many requests, try again later"}
+ACCOUNT_EXISTS = {"detail": "An account with this email already exists"}
 
 
 async def sign_in_with(browser: AsyncClient, email: str, password: str) -> Response:
@@ -105,36 +105,35 @@ async def test_sign_up_with_an_invalid_address_returns_202_and_stores_nothing(
     assert await stored_tokens(db_session) == []
 
 
-async def test_sign_up_for_a_verified_account_looks_the_same_and_changes_nothing(
+async def test_sign_up_for_a_verified_account_returns_409_and_changes_nothing(
     browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
 ) -> None:
     user = await add_user(db_session)
     old_hash = user.password_hash
 
-    response = await sign_up(browser, user.email, OTHER_PASSWORD)
+    response = await sign_up(browser, user.email.upper(), OTHER_PASSWORD)
 
-    assert response.status_code == 202
-    assert response.content == b""
+    assert response.status_code == 409
+    assert response.json() == ACCOUNT_EXISTS
     assert email_sender.sent == []
     assert await stored_tokens(db_session) == []
     assert user.password_hash == old_hash
 
 
-async def test_sign_up_for_an_unverified_account_replaces_its_password(
+async def test_sign_up_for_an_unverified_account_returns_409_and_changes_nothing(
     browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
 ) -> None:
     address = new_email()
     await sign_up(browser, address)
-    await clear_cooldown("sign-up", address)
 
-    await sign_up(browser, address, OTHER_PASSWORD)
-    [(_, first), (_, second)] = email_sender.sent
+    response = await sign_up(browser, address, OTHER_PASSWORD)
 
-    assert (await verify(browser, token_in(first))).headers["location"] == LINK_INVALID
-    await verify(browser, token_in(second))
+    assert response.status_code == 409
+    assert response.json() == ACCOUNT_EXISTS
+    assert len(email_sender.sent) == 1
     [user] = await db_session.scalars(select(User))
-    assert user.email_verified is True
-    assert await verify_password(user.password_hash, OTHER_PASSWORD)
+    assert user.email_verified is False
+    assert await verify_password(user.password_hash, PASSWORD)
 
 
 async def test_a_bad_return_to_is_refused_whether_or_not_the_account_exists(
@@ -149,17 +148,16 @@ async def test_a_bad_return_to_is_refused_whether_or_not_the_account_exists(
     assert known.status_code == unknown.status_code == 400
 
 
-async def test_a_second_sign_up_for_the_same_address_is_rate_limited(
-    browser: AsyncClient, email_sender: FakeEmailSender
+async def test_a_bad_address_still_returns_202_and_creates_nothing_after_409s(
+    browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
 ) -> None:
-    address = new_email()
+    user = await add_user(db_session)
 
-    first = await sign_up(browser, address)
-    second = await sign_up(browser, address)
+    taken = await sign_up(browser, user.email)
+    invalid = await sign_up(browser, f"{new_email()}; {user.email}")
 
-    assert (first.status_code, second.status_code) == (202, 429)
-    assert second.json() == RATE_LIMITED
-    assert len(email_sender.sent) == 1
+    assert (taken.status_code, invalid.status_code) == (409, 202)
+    assert email_sender.sent == []
 
 
 async def test_sign_ups_from_one_ip_are_rate_limited(
@@ -171,17 +169,15 @@ async def test_sign_ups_from_one_ip_are_rate_limited(
     assert len(email_sender.sent) == 10
 
 
-async def test_an_ip_refused_sign_up_does_not_start_the_address_cooldown(
-    browser: AsyncClient, email_sender: FakeEmailSender, client_ip: str
+async def test_an_ip_refused_sign_up_creates_nothing(
+    browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
 ) -> None:
     for _ in range(10):
         await sign_up(browser, new_email())
-    victim = new_email()
-    assert (await sign_up(browser, victim)).status_code == 429
+    refused = new_email()
 
-    await delete_keys(f"rate:sign-up:ip:{client_ip}")
-
-    assert (await sign_up(browser, victim)).status_code == 202
+    assert (await sign_up(browser, refused)).status_code == 429
+    assert await stored_user(db_session, refused) is None
 
 
 async def test_sign_up_without_a_csrf_token_is_refused(browser: AsyncClient) -> None:

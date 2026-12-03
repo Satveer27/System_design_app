@@ -37,6 +37,11 @@ class InvalidCredentialsError(AuthError):
         super().__init__("Incorrect email or password")
 
 
+class AccountExistsError(AuthError):
+    def __init__(self) -> None:
+        super().__init__("An account with this email already exists")
+
+
 class EmailNotVerifiedError(AuthError):
     def __init__(self) -> None:
         super().__init__("Confirm your email address before signing in")

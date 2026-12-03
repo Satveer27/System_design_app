@@ -39,6 +39,12 @@ async def limit_sign_ups(request: Request) -> None:
         raise RateLimitError
 
 
+async def start_email_cooldown(email: str, action: str) -> None:
+    """Starts the address's cooldown for this action."""
+    key = f"rate:{action}:email:{hash_token(email)}"
+    await redis_client.set(key, 1, ex=EMAIL_LINK_COOLDOWN_SECONDS)
+
+
 async def limit_email_cooldown(email: str, action: str) -> None:
     """Allows one emailed link per address per cooldown, separately for each action."""
     email_key = f"rate:{action}:email:{hash_token(email)}"
