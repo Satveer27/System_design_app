@@ -115,3 +115,12 @@ def test_ties_go_to_the_lower_player_id() -> None:
     pool = candidates((9, "5.0", 12), (3, "5.0", 12), (4, "5.0", 0), (5, "5.0", 0))
 
     assert ids(underrated_vs_position(pool)) == [3, 9]
+
+
+def test_band_lists_break_ties_by_the_lower_player_id() -> None:
+    high = [(9, "5.0", 12), (3, "5.1", 12), (4, "5.2", 0), (5, "5.3", 0), (6, "5.4", 6)]
+    pricey = [(70 + i, "9.0", 6) for i in range(5)]
+    pool = candidates(*high, *pricey)
+
+    assert ids(underrated_in_price_band(pool)) == [3, 9]
+    assert ids(overrated_in_price_band(pool)) == []

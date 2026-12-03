@@ -342,15 +342,12 @@ async def test_underrated_vs_position_follows_the_position_average(
         pool = eligible_by_position(code)
         average = mean(points for _, _, points in pool)
         above = sorted(
-            (id_ for id_, _, points in pool if points > average),
-            key=lambda id_: (
-                -(next(p for i, _, p in pool if i == id_) - average)
-                / float(next(price for i, price, _ in pool if i == id_)),
-                id_,
-            ),
+            (-(points - average) / float(price), id_)
+            for id_, price, points in pool
+            if points > average
         )
         rows = body["underrated_vs_position"][code]
-        assert [row["player"]["id"] for row in rows] == above[:5]
+        assert [row["player"]["id"] for row in rows] == [id_ for _, id_ in above[:5]]
         assert all(
             row["compared_with"] == pytest.approx(average, abs=0.01) for row in rows
         )
@@ -375,28 +372,41 @@ async def test_overrated_vs_position_follows_the_position_average(
         assert all(row["difference"] < 0 for row in rows)
 
 
-async def test_price_band_lists_compare_with_the_median_of_the_band(
+def expected_band_ids(code: str, underrated: bool) -> list[int]:
+    pool = eligible_by_position(code)
+    median_price = median(price for _, price, _ in pool)
+    bands: dict[int, list[int]] = {}
+    for _, price, points in pool:
+        bands.setdefault(int(price), []).append(points)
+    ranked = []
+    for id_, price, points in pool:
+        band = bands[int(price)]
+        difference = points - median(band)
+        if len(band) < 5:
+            continue
+        if underrated and difference > 0 and price < median_price:
+            ranked.append((-difference, id_))
+        if not underrated and difference < 0 and price > median_price:
+            ranked.append((difference, id_))
+    return [id_ for _, id_ in sorted(ranked)[:5]]
+
+
+async def test_price_band_lists_follow_the_median_of_each_band(
     insights_client: AsyncClient, stored_gameweek_one: None
 ) -> None:
     body = await get_performance(insights_client, "?window=1")
 
     for code in POSITION_CODES.values():
-        pool = eligible_by_position(code)
-        median_price = median(price for _, price, _ in pool)
-        bands: dict[int, list[int]] = {}
-        for _, price, points in pool:
-            bands.setdefault(int(price), []).append(points)
-        for name, side in (
-            ("underrated_in_price_band", 1),
-            ("overrated_in_price_band", -1),
+        for name, underrated in (
+            ("underrated_in_price_band", True),
+            ("overrated_in_price_band", False),
         ):
-            for row in body[name][code]:
-                price = row["player"]["price"]
-                band = bands[int(Decimal(str(price)))]
-                assert len(band) >= 5
-                assert row["compared_with"] == pytest.approx(median(band), abs=0.01)
-                assert side * row["difference"] > 0
-                assert side * (float(median_price) - price) > 0
+            rows = body[name][code]
+            assert [row["player"]["id"] for row in rows] == expected_band_ids(
+                code, underrated
+            )
+    assert any(body["underrated_in_price_band"].values())
+    assert any(body["overrated_in_price_band"].values())
 
 
 async def test_value_lists_are_empty_without_finished_gameweeks(

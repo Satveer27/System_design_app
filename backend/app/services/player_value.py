@@ -64,20 +64,22 @@ def best(scores: list[Score], rank: Callable[[Score], float]) -> list[Score]:
 
 def underrated_in_price_band(candidates: list[Candidate]) -> list[Score]:
     """Cheaper than the position's median price and above the median of the band."""
+    cutoff = median_price(candidates)
     cheap = [
         s
         for s in price_band_scores(candidates)
-        if s.difference > 0 and s.price < median_price(candidates)
+        if s.difference > 0 and s.price < cutoff
     ]
     return best(cheap, lambda s: -s.difference)
 
 
 def overrated_in_price_band(candidates: list[Candidate]) -> list[Score]:
     """Dearer than the position's median price and below the median of the band."""
+    cutoff = median_price(candidates)
     dear = [
         s
         for s in price_band_scores(candidates)
-        if s.difference < 0 and s.price > median_price(candidates)
+        if s.difference < 0 and s.price > cutoff
     ]
     return best(dear, lambda s: s.difference)
 
@@ -95,4 +97,8 @@ def overrated_vs_position(candidates: list[Candidate]) -> list[Score]:
 
 
 def median_price(candidates: list[Candidate]) -> Decimal:
-    return median(candidate.price for candidate in candidates)
+    return (
+        median(candidate.price for candidate in candidates)
+        if candidates
+        else Decimal(0)
+    )
