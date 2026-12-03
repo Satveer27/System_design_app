@@ -635,6 +635,19 @@ async def test_a_google_user_can_add_a_password_and_then_use_it(
     assert (await sign_in_with(browser, user.email, PASSWORD)).status_code == 200
 
 
+async def test_signing_in_with_google_again_keeps_the_password(
+    browser: AsyncClient, google: FakeGoogle, db_session: AsyncSession
+) -> None:
+    user = await signed_in_google_user(browser, google, db_session)
+    await put_password(browser, {"password": PASSWORD})
+    browser.cookies.clear()
+
+    assert (await sign_in(browser)).status_code == 302
+    browser.cookies.clear()
+
+    assert (await sign_in_with(browser, user.email, PASSWORD)).status_code == 200
+
+
 async def test_changing_a_password_needs_the_current_one(
     browser: AsyncClient, google: FakeGoogle, db_session: AsyncSession
 ) -> None:
