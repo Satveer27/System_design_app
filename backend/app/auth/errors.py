@@ -7,29 +7,14 @@ class InvalidReturnToError(AuthError):
         super().__init__("return_to must be a path on this site")
 
 
-class SignInError(AuthError):
-    """A failed Google sign-in. `code` tells the sign-in page what to show."""
+class InvalidLinkError(AuthError):
+    """A verification link that cannot be used. `code` tells the sign-in page what
+    to show."""
 
-    code = "google_failed"
-
-
-class EmailInUseError(SignInError):
-    code = "email_in_use"
-
-    def __init__(self) -> None:
-        super().__init__("This email belongs to another account")
-
-
-class InvalidLinkError(SignInError):
     code = "link_invalid"
 
     def __init__(self) -> None:
         super().__init__("This link is invalid or has expired")
-
-
-class GoogleError(SignInError):
-    def __init__(self) -> None:
-        super().__init__("Google sign-in failed, try again")
 
 
 class InvalidCredentialsError(AuthError):
@@ -40,6 +25,11 @@ class InvalidCredentialsError(AuthError):
 class AccountExistsError(AuthError):
     def __init__(self) -> None:
         super().__init__("An account with this email already exists")
+
+
+class UsernameTakenError(AuthError):
+    def __init__(self) -> None:
+        super().__init__("Username taken")
 
 
 class EmailNotVerifiedError(AuthError):

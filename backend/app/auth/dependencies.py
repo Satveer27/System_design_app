@@ -6,7 +6,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.email import EmailSender
 from app.auth.errors import CsrfError, NotSignedInError
-from app.auth.google import GoogleClient
 from app.auth.sessions import SESSION_LIFETIME_SECONDS, Session, SessionStore
 from app.auth.tokens import tokens_match
 from app.auth.visitors import VISITOR_LIFETIME_SECONDS, VisitorData, VisitorSigner
@@ -24,12 +23,6 @@ SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 @lru_cache
 def get_auth_settings() -> AuthSettings:
     return AuthSettings()
-
-
-def get_google_client(
-    settings: Annotated[AuthSettings, Depends(get_auth_settings)],
-) -> GoogleClient:
-    return GoogleClient(settings)
 
 
 def get_email_sender() -> EmailSender:

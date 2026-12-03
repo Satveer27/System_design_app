@@ -1,4 +1,4 @@
-"""email tokens and passwords
+"""email tokens, passwords, verification and usernames; no google sign-in
 
 Revision ID: c5d8e1f2a4b6
 Revises: a948b9ca590a
@@ -26,6 +26,13 @@ def upgrade() -> None:
         ),
     )
     op.alter_column("users", "email_verified", server_default=sa.false())
+    op.drop_column("users", "google_account_id")
+    op.create_index(
+        "ix_users_username_lower",
+        "users",
+        [sa.text("lower(username)")],
+        unique=True,
+    )
     op.create_table(
         "email_tokens",
         sa.Column("id", sa.Integer(), nullable=False),
@@ -48,5 +55,10 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_table("email_tokens")
+    op.drop_index("ix_users_username_lower", table_name="users")
+    op.add_column("users", sa.Column("google_account_id", sa.String(), nullable=True))
+    op.create_unique_constraint(
+        "users_google_account_id_key", "users", ["google_account_id"]
+    )
     op.drop_column("users", "email_verified")
     op.drop_column("users", "password_hash")

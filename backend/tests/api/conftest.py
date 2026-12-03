@@ -9,9 +9,9 @@ from app.auth.dependencies import get_email_sender
 from app.db import get_db_session
 from app.main import app
 from app.models import Club, Fixture, Gameweek, Player
+from tests.accounts import sign_in
 from tests.api.stored_responses import BOOTSTRAP, FETCHED_AT, FIXTURES
 from tests.api.test_players import player_row
-from tests.fake_google import sign_in
 
 
 @pytest.fixture
@@ -34,8 +34,10 @@ async def stored_players(db_session: AsyncSession) -> list[Player]:
 
 
 @pytest.fixture
-async def signed_in(browser: AsyncClient, stored_players: list[Player]) -> AsyncClient:
-    await sign_in(browser)
+async def signed_in(
+    browser: AsyncClient, db_session: AsyncSession, stored_players: list[Player]
+) -> AsyncClient:
+    await sign_in(browser, db_session)
     return browser
 
 

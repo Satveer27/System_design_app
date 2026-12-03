@@ -23,7 +23,7 @@ backend/
     schemas/           # Pydantic request/response models = the API contract
     services/          # business logic, no FastAPI imports
     models/            # SQLAlchemy models
-    auth/              # Google sign-in, email links, server-side sessions
+    auth/              # passwords, emailed links, server-side sessions
     fpl/               # FPL API client and response parsing (shared with pipeline/)
     rules/             # FPL rules: squad validity, transfer cost, points calculator
   migrations/          # Alembic
@@ -48,17 +48,18 @@ pipeline/
   are stored for the gameweek and reused.
 
 ## Auth and accounts
-- Sign-in with Google, or email and password. A Google account's password is optional and
-  can be set later in settings. Passwords are hashed with argon2. An email-and-password
-  account is created unverified and can sign in only after an emailed link confirms it.
+- Sign-up with email, username and password; sign-in with email and password. Passwords are
+  hashed with argon2. An account is created unverified and can sign in only after an emailed
+  link confirms its address.
 - Sessions live server-side in Redis; the browser gets an opaque session ID in an `HttpOnly`,
   `Secure`, `SameSite=Lax` cookie. Rotate the ID on sign-in.
 - CSRF token required on every state-changing request.
 - Emailed links (verification, password reset) are single-use, expire, and are stored hashed.
-  Requesting one never reveals whether an account exists. Auth endpoints are rate-limited. Email is sent outside the request.
-- Stored per user: email, username, Google account ID if used, password hash if set, optional
-  FPL team ID, Plans, tier lists, favourites. Account deletion removes all of it and is covered
-  by a test.
+  Resend and reset never reveal whether an account exists; sign-up returns 409 for a taken
+  email or username. Sign-up is rate-limited per IP and every email per address. Email is sent
+  outside the request.
+- Stored per user: email, username, password hash, verified flag, optional FPL team ID, Plans,
+  tier lists, favourites. Account deletion removes all of it and is covered by a test.
 - A shared tier list link is read-only and exposes nothing else about its owner.
 
 ## FPL rules
@@ -96,7 +97,7 @@ pipeline/
 - Write the test first. Each acceptance criterion in the issue gets a test.
 - Cover edge cases: empty input, limits, invalid data, unauthorised and wrong-owner access, failure
   paths. Not just the happy path.
-- Don't mock the thing under test. Mock only external services (FPL, S3, email, Google).
+- Don't mock the thing under test. Mock only external services (FPL, S3, email).
 - FPL responses in tests come from stored real responses in `tests/fixtures/`, not invented data.
 - API tests run against the slot's database in a transaction that rolls back.
 

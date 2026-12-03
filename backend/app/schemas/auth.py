@@ -12,12 +12,12 @@ class User(BaseModel):
     email: str
     username: str | None
     fpl_team_id: int | None
-    has_password: bool
 
 
 class SignUpRequest(BaseModel):
     email: str = Field(max_length=254)
     password: NewPassword
+    username: str = Field(pattern=r"^[A-Za-z0-9_]{3,20}$")
     return_to: str = "/"
 
 
@@ -41,7 +41,7 @@ class PasswordResetConfirmRequest(BaseModel):
 
 
 class SetPasswordRequest(BaseModel):
-    current_password: str | None = Field(default=None, max_length=128)
+    current_password: str = Field(max_length=128)
     password: NewPassword
 
 

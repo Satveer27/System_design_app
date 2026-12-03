@@ -5,7 +5,6 @@ from app.auth.errors import RateLimitError
 from app.auth.tokens import hash_token
 from app.redis_client import redis_client
 
-GOOGLE_REQUESTS_PER_WINDOW = 10
 SIGN_UPS_PER_IP_PER_WINDOW = 10
 EMAIL_LINK_COOLDOWN_SECONDS = 120
 WINDOW_SECONDS = 60
@@ -22,14 +21,6 @@ async def count_request(redis: Redis, key: str) -> int:
 
 def client_ip_of(request: Request) -> str:
     return request.client.host if request.client else "unknown"
-
-
-async def limit_google_requests(request: Request) -> None:
-    """Counts each client IP separately on each route."""
-    client_ip = client_ip_of(request)
-    key = f"rate:{request.url.path}:{client_ip}"
-    if await count_request(redis_client, key) > GOOGLE_REQUESTS_PER_WINDOW:
-        raise RateLimitError
 
 
 async def limit_sign_ups(request: Request) -> None:

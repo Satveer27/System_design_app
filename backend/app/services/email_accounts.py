@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -8,6 +8,7 @@ from app.auth.errors import (
     InvalidCredentialsError,
     InvalidLinkError,
     InvalidResetLinkError,
+    UsernameTakenError,
     WrongCurrentPasswordError,
 )
 from app.auth.passwords import hash_password, verify_password
@@ -20,19 +21,32 @@ async def find_user(db: AsyncSession, email: str) -> User | None:
     return await db.scalar(select(User).where(User.email == email))
 
 
-async def start_sign_up(
-    db: AsyncSession, email: str, password: str, return_to: str
-) -> str:
-    """Creates an unverified user and returns the token for its verification link.
-    Refuses an address that already has an account, verified or not."""
-    return_to = check_return_to(return_to)
+async def check_free(db: AsyncSession, email: str, username: str) -> None:
+    """Refuses an address with an account, verified or not, or a username taken in
+    any case."""
     if await find_user(db, email):
         raise AccountExistsError
-    db.add(User(email=email, password_hash=await hash_password(password)))
+    taken = select(User.id).where(func.lower(User.username) == username.lower())
+    if await db.scalar(taken):
+        raise UsernameTakenError
+
+
+async def start_sign_up(
+    db: AsyncSession, email: str, username: str, password: str, return_to: str
+) -> str:
+    """Creates an unverified user and returns the token for its verification link."""
+    return_to = check_return_to(return_to)
+    await check_free(db, email, username)
+    db.add(
+        User(
+            email=email, username=username, password_hash=await hash_password(password)
+        )
+    )
     try:
         await db.flush()
     except IntegrityError as error:
         await db.rollback()
+        await check_free(db, email, username)
         raise AccountExistsError from error
     return await create_token(db, email, TokenPurpose.VERIFY_EMAIL, return_to)
 
@@ -93,12 +107,10 @@ async def confirm_password_reset(db: AsyncSession, token: str, password: str) ->
 
 
 async def set_password(
-    db: AsyncSession, user: User, current_password: str | None, password: str
+    db: AsyncSession, user: User, current_password: str, password: str
 ) -> None:
-    """Sets the user's password. Changing an existing one needs the current one."""
-    if user.password_hash and not (
-        current_password and await verify_password(user.password_hash, current_password)
-    ):
+    """Replaces the user's password after checking the current one."""
+    if not await verify_password(user.password_hash, current_password):
         raise WrongCurrentPasswordError
     user.password_hash = await hash_password(password)
     await db.commit()

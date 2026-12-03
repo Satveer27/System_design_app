@@ -13,6 +13,7 @@ from app.auth.errors import (
     InvalidReturnToError,
     NotSignedInError,
     RateLimitError,
+    UsernameTakenError,
     WrongCurrentPasswordError,
 )
 from app.schemas.error import ErrorResponse
@@ -36,6 +37,7 @@ STATUS_CODES: dict[type[AuthError], int] = {
     EmailNotVerifiedError: status.HTTP_403_FORBIDDEN,
     NotSignedInError: status.HTTP_401_UNAUTHORIZED,
     AccountExistsError: status.HTTP_409_CONFLICT,
+    UsernameTakenError: status.HTTP_409_CONFLICT,
     RateLimitError: status.HTTP_429_TOO_MANY_REQUESTS,
 }
 

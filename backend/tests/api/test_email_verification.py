@@ -11,10 +11,9 @@ from app.auth.tokens import hash_token
 from app.models import EmailToken, TokenPurpose, User
 from app.redis_client import redis_client
 from app.services.email_tokens import create_token, delete_tokens_for_email
+from tests.accounts import API_URL, PASSWORD, SITE_URL
 from tests.api.conftest import FakeEmailSender
-from tests.fake_google import API_URL, SITE_URL
 
-PASSWORD = "correct horse battery"
 LINK_INVALID = f"{SITE_URL}/sign-in?error=link_invalid"
 
 
@@ -31,13 +30,25 @@ async def post(
     )
 
 
+def new_username() -> str:
+    return f"u_{uuid4().hex[:18]}"
+
+
 async def sign_up(
-    browser: AsyncClient, email: str, password: str = PASSWORD
+    browser: AsyncClient,
+    email: str,
+    password: str = PASSWORD,
+    username: str | None = None,
 ) -> Response:
     return await post(
         browser,
         "/api/auth/sign-up",
-        {"email": email, "password": password, "return_to": "/plans"},
+        {
+            "email": email,
+            "password": password,
+            "username": new_username() if username is None else username,
+            "return_to": "/plans",
+        },
     )
 
 
@@ -86,7 +97,7 @@ async def test_the_link_ignores_the_host_header(
 
     await browser.post(
         "/api/auth/sign-up",
-        json={"email": new_email(), "password": PASSWORD},
+        json={"email": new_email(), "password": PASSWORD, "username": new_username()},
         headers={"X-CSRF-Token": csrf_token, "Host": "attacker.example.net"},
     )
 

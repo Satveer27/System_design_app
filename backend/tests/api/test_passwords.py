@@ -1,31 +1,33 @@
 from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from httpx import AsyncClient, Response
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.passwords import hash_password, verify_password
+from app.auth.passwords import verify_password
 from app.models import EmailToken, TokenPurpose, User
+from tests.accounts import PASSWORD, SITE_URL, add_account, sign_in
 from tests.api.conftest import FakeEmailSender
 from tests.api.test_email_verification import (
     LINK_INVALID,
-    PASSWORD,
     clear_cooldown,
     new_email,
+    new_username,
     post,
     sign_up,
     stored_user,
     token_in,
     verify,
 )
-from tests.fake_google import SITE_URL, FakeGoogle, sign_in
 
 OTHER_PASSWORD = "another long password"
 BAD_CREDENTIALS = {"detail": "Incorrect email or password"}
 NOT_VERIFIED = {"detail": "Confirm your email address before signing in"}
 RATE_LIMITED = {"detail": "Too many requests, try again later"}
 ACCOUNT_EXISTS = {"detail": "An account with this email already exists"}
+USERNAME_TAKEN = {"detail": "Username taken"}
 
 
 async def sign_in_with(browser: AsyncClient, email: str, password: str) -> Response:
@@ -34,19 +36,8 @@ async def sign_in_with(browser: AsyncClient, email: str, password: str) -> Respo
     )
 
 
-async def add_user(
-    db_session: AsyncSession,
-    password: str | None = PASSWORD,
-    verified: bool = True,
-) -> User:
-    user = User(
-        email=new_email(),
-        password_hash=await hash_password(password) if password else None,
-        email_verified=verified,
-    )
-    db_session.add(user)
-    await db_session.flush()
-    return user
+async def add_user(db_session: AsyncSession, verified: bool = True) -> User:
+    return await add_account(db_session, new_email(), new_username(), verified=verified)
 
 
 async def stored_tokens(db_session: AsyncSession) -> list[EmailToken]:
@@ -90,6 +81,69 @@ async def test_a_short_password_is_refused(
     response = await sign_up(browser, address, "too short")
 
     assert response.status_code == 422
+    assert email_sender.sent == []
+    assert await stored_user(db_session, address) is None
+
+
+async def test_sign_up_stores_the_username(
+    browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
+) -> None:
+    address = new_email()
+
+    await sign_up(browser, address, username="Manager_01")
+
+    user = await stored_user(db_session, address)
+    assert user is not None
+    assert user.username == "Manager_01"
+
+
+@pytest.mark.parametrize(
+    "username", ["ab", "a" * 21, "has space", "dash-name", "dot.name", "émile", ""]
+)
+async def test_an_invalid_username_is_refused(
+    browser: AsyncClient,
+    email_sender: FakeEmailSender,
+    db_session: AsyncSession,
+    username: str,
+) -> None:
+    address = new_email()
+
+    response = await sign_up(browser, address, username=username)
+
+    assert response.status_code == 422
+    assert await stored_user(db_session, address) is None
+
+
+@pytest.mark.parametrize("username", ["a_1", "A" * 20])
+async def test_usernames_at_the_limits_are_accepted(
+    browser: AsyncClient, email_sender: FakeEmailSender, username: str
+) -> None:
+    response = await sign_up(browser, new_email(), username=username)
+
+    assert response.status_code == 202
+
+
+async def test_a_missing_username_is_refused(
+    browser: AsyncClient, email_sender: FakeEmailSender
+) -> None:
+    response = await post(
+        browser, "/api/auth/sign-up", {"email": new_email(), "password": PASSWORD}
+    )
+
+    assert response.status_code == 422
+
+
+async def test_a_taken_username_in_any_case_returns_409(
+    browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
+) -> None:
+    taken = new_username()
+    await add_account(db_session, new_email(), taken)
+    address = new_email()
+
+    response = await sign_up(browser, address, username=taken.upper())
+
+    assert response.status_code == 409
+    assert response.json() == USERNAME_TAKEN
     assert email_sender.sent == []
     assert await stored_user(db_session, address) is None
 
@@ -140,7 +194,11 @@ async def test_a_bad_return_to_is_refused_whether_or_not_the_account_exists(
     browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
 ) -> None:
     user = await add_user(db_session)
-    body = {"password": PASSWORD, "return_to": "https://evil.test"}
+    body = {
+        "password": PASSWORD,
+        "username": new_username(),
+        "return_to": "https://evil.test",
+    }
 
     known = await post(browser, "/api/auth/sign-up", {"email": user.email, **body})
     unknown = await post(browser, "/api/auth/sign-up", {"email": new_email(), **body})
@@ -312,9 +370,8 @@ async def test_sign_in_with_the_right_password_starts_a_session(
     assert response.json() == {
         "id": user.id,
         "email": user.email,
-        "username": None,
+        "username": user.username,
         "fpl_team_id": None,
-        "has_password": True,
     }
     signed_in = await current_user(browser)
     assert signed_in is not None
@@ -324,16 +381,14 @@ async def test_sign_in_with_the_right_password_starts_a_session(
 async def test_every_kind_of_bad_sign_in_gets_the_same_401(
     browser: AsyncClient, db_session: AsyncSession
 ) -> None:
-    with_password = await add_user(db_session)
-    without_password = await add_user(db_session, password=None)
+    verified = await add_user(db_session)
     unverified = await add_user(db_session, verified=False)
 
-    wrong = await sign_in_with(browser, with_password.email, OTHER_PASSWORD)
-    no_password = await sign_in_with(browser, without_password.email, PASSWORD)
+    wrong = await sign_in_with(browser, verified.email, OTHER_PASSWORD)
     unknown = await sign_in_with(browser, new_email(), PASSWORD)
     unverified_wrong = await sign_in_with(browser, unverified.email, OTHER_PASSWORD)
 
-    for response in (wrong, no_password, unknown, unverified_wrong):
+    for response in (wrong, unknown, unverified_wrong):
         assert response.status_code == 401
         assert response.json() == BAD_CREDENTIALS
     assert await current_user(browser) is None
@@ -381,43 +436,6 @@ async def test_sign_in_is_not_rate_limited(
 
     assert statuses == [401] * 11
     assert (await sign_in_with(browser, user.email, PASSWORD)).status_code == 200
-
-
-# Google sign-in and email accounts
-
-
-async def test_google_takes_over_an_unverified_email_account(
-    browser: AsyncClient,
-    email_sender: FakeEmailSender,
-    db_session: AsyncSession,
-    google: FakeGoogle,
-) -> None:
-    address = new_email()
-    await sign_up(browser, address)
-    google.profile["email"] = address
-
-    response = await sign_in(browser)
-
-    assert response.status_code == 302
-    [user] = await db_session.scalars(select(User))
-    assert user.google_account_id == "google-123"
-    assert user.email_verified is True
-    assert user.password_hash is None
-    assert await stored_tokens(db_session) == []
-    browser.cookies.clear()
-    assert (await sign_in_with(browser, address, PASSWORD)).status_code == 401
-
-
-async def test_google_is_refused_for_a_verified_email_account(
-    browser: AsyncClient, db_session: AsyncSession, google: FakeGoogle
-) -> None:
-    user = await add_user(db_session)
-    google.profile["email"] = user.email
-
-    response = await sign_in(browser)
-
-    assert response.headers["location"] == f"{SITE_URL}/sign-in?error=email_in_use"
-    assert user.google_account_id is None
 
 
 # Password reset
@@ -594,10 +612,13 @@ async def test_a_reset_link_cannot_verify_or_sign_anyone_in(
     assert await current_user(browser) is None
 
 
-async def test_a_google_only_account_can_set_a_password_by_reset(
+async def test_an_account_without_a_password_sets_one_by_reset(
     browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
 ) -> None:
-    user = await add_user(db_session, password=None)
+    user = User(email=new_email(), username=new_username(), email_verified=True)
+    db_session.add(user)
+    await db_session.flush()
+    assert (await sign_in_with(browser, user.email, PASSWORD)).status_code == 401
     token = await reset_token(browser, email_sender, user)
 
     await confirm_reset(browser, token)
@@ -605,54 +626,19 @@ async def test_a_google_only_account_can_set_a_password_by_reset(
     assert (await sign_in_with(browser, user.email, OTHER_PASSWORD)).status_code == 200
 
 
-# Setting a password while signed in
+# Changing the password while signed in
 
 
 async def put_password(browser: AsyncClient, body: Mapping[str, object]) -> Response:
     return await post(browser, "/api/me/password", body, method="PUT")
 
 
-async def signed_in_google_user(
-    browser: AsyncClient, google: FakeGoogle, db_session: AsyncSession
-) -> User:
-    address = new_email()
-    google.profile["email"] = address
-    await sign_in(browser)
-    return await db_session.scalar(select(User).where(User.email == address))  # type: ignore[return-value]
-
-
-async def test_a_google_user_can_add_a_password_and_then_use_it(
-    browser: AsyncClient, google: FakeGoogle, db_session: AsyncSession
+async def test_changing_the_password_needs_the_current_one(
+    browser: AsyncClient, db_session: AsyncSession
 ) -> None:
-    user = await signed_in_google_user(browser, google, db_session)
-    assert (await current_user(browser) or {})["has_password"] is False
-
-    response = await put_password(browser, {"password": PASSWORD})
-
-    assert response.status_code == 204
-    assert (await current_user(browser) or {})["has_password"] is True
-    browser.cookies.clear()
-    assert (await sign_in_with(browser, user.email, PASSWORD)).status_code == 200
-
-
-async def test_signing_in_with_google_again_keeps_the_password(
-    browser: AsyncClient, google: FakeGoogle, db_session: AsyncSession
-) -> None:
-    user = await signed_in_google_user(browser, google, db_session)
-    await put_password(browser, {"password": PASSWORD})
-    browser.cookies.clear()
-
-    assert (await sign_in(browser)).status_code == 302
-    browser.cookies.clear()
-
-    assert (await sign_in_with(browser, user.email, PASSWORD)).status_code == 200
-
-
-async def test_changing_a_password_needs_the_current_one(
-    browser: AsyncClient, google: FakeGoogle, db_session: AsyncSession
-) -> None:
-    user = await signed_in_google_user(browser, google, db_session)
-    await put_password(browser, {"password": PASSWORD})
+    await sign_in(browser, db_session)
+    user = await stored_user(db_session, "manager@example.com")
+    assert user is not None
 
     missing = await put_password(browser, {"password": OTHER_PASSWORD})
     wrong = await put_password(
@@ -663,24 +649,33 @@ async def test_changing_a_password_needs_the_current_one(
     )
 
     assert (missing.status_code, wrong.status_code, right.status_code) == (
-        400,
+        422,
         400,
         204,
     )
-    assert missing.json() == {"detail": "Current password is incorrect"}
-    assert user.password_hash is not None
+    assert wrong.json() == {"detail": "Current password is incorrect"}
     assert await verify_password(user.password_hash, OTHER_PASSWORD)
+    browser.cookies.clear()
+    assert (await sign_in_with(browser, user.email, OTHER_PASSWORD)).status_code == 200
 
 
-async def test_a_short_password_is_refused_in_settings(
-    browser: AsyncClient, google: FakeGoogle, db_session: AsyncSession
+async def test_a_short_new_password_is_refused_in_settings(
+    browser: AsyncClient, db_session: AsyncSession
 ) -> None:
-    await signed_in_google_user(browser, google, db_session)
+    await sign_in(browser, db_session)
 
-    assert (await put_password(browser, {"password": "short"})).status_code == 422
+    response = await put_password(
+        browser, {"current_password": PASSWORD, "password": "short"}
+    )
+
+    assert response.status_code == 422
 
 
-async def test_setting_a_password_signed_out_returns_401(browser: AsyncClient) -> None:
-    response = await put_password(browser, {"password": PASSWORD})
+async def test_changing_the_password_signed_out_returns_401(
+    browser: AsyncClient,
+) -> None:
+    response = await put_password(
+        browser, {"current_password": PASSWORD, "password": OTHER_PASSWORD}
+    )
 
     assert response.status_code == 401

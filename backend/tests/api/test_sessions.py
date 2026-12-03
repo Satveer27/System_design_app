@@ -2,13 +2,14 @@ import time
 
 import pytest
 from httpx import AsyncClient, Response
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import get_session_store
 from app.auth.sessions import SESSION_LIFETIME_SECONDS
 from app.auth.visitors import VISITOR_LIFETIME_SECONDS
 from app.main import app
 from app.redis_client import redis_client
-from tests.fake_google import sign_in, start_sign_in
+from tests.accounts import EMAIL, USERNAME, sign_in
 
 
 async def csrf_token(browser: AsyncClient) -> str:
@@ -29,19 +30,18 @@ async def test_a_visitor_gets_a_session_and_csrf_token(browser: AsyncClient) -> 
 
 
 async def test_a_signed_in_session_has_exactly_the_user_fields(
-    browser: AsyncClient,
+    browser: AsyncClient, db_session: AsyncSession
 ) -> None:
-    await sign_in(browser)
+    await sign_in(browser, db_session)
 
     body = (await browser.get("/api/session")).json()
 
     assert body.keys() == {"user", "csrf_token"}
     assert isinstance(body["user"].pop("id"), int)
     assert body["user"] == {
-        "email": "manager@example.com",
-        "username": None,
+        "email": EMAIL,
+        "username": USERNAME,
         "fpl_team_id": None,
-        "has_password": False,
     }
 
 
@@ -69,7 +69,6 @@ def assert_protected_cookie(
 
 async def test_a_visitor_is_not_stored(browser: AsyncClient) -> None:
     session = await browser.get("/api/session")
-    await start_sign_in(browser)
 
     assert_protected_cookie(session, "visitor", VISITOR_LIFETIME_SECONDS)
     assert "session_id" not in browser.cookies
@@ -77,9 +76,9 @@ async def test_a_visitor_is_not_stored(browser: AsyncClient) -> None:
 
 
 async def test_a_signed_in_session_is_stored_in_redis_with_an_expiry(
-    browser: AsyncClient,
+    browser: AsyncClient, db_session: AsyncSession
 ) -> None:
-    response = await sign_in(browser)
+    response = await sign_in(browser, db_session)
 
     assert_protected_cookie(response, "session_id", SESSION_LIFETIME_SECONDS)
     assert "visitor" not in browser.cookies
@@ -137,14 +136,14 @@ async def test_a_read_request_does_not_load_the_session(
 
 
 async def test_signing_in_rotates_the_session_id_and_csrf_token(
-    browser: AsyncClient,
+    browser: AsyncClient, db_session: AsyncSession
 ) -> None:
     visitor_token = await csrf_token(browser)
-    await sign_in(browser)
+    await sign_in(browser, db_session)
     first_token = await csrf_token(browser)
     first_id = browser.cookies["session_id"]
 
-    await sign_in(browser)
+    await sign_in(browser, db_session)
 
     assert browser.cookies["session_id"] != first_id
     assert await csrf_token(browser) not in {visitor_token, first_token}
@@ -163,8 +162,10 @@ async def test_an_unknown_session_id_gets_a_visitor_cookie(
     assert "chosen-by-the-client" not in response.headers["set-cookie"]
 
 
-async def test_sign_out_ends_the_session(browser: AsyncClient) -> None:
-    await sign_in(browser)
+async def test_sign_out_ends_the_session(
+    browser: AsyncClient, db_session: AsyncSession
+) -> None:
+    await sign_in(browser, db_session)
     session_id = browser.cookies["session_id"]
 
     response = await browser.post(
@@ -189,9 +190,11 @@ async def test_sign_out_ends_the_session(browser: AsyncClient) -> None:
     [[], [(b"X-CSRF-Token", b"wrong")], [(b"X-CSRF-Token", b"wr\xf6ng")]],
 )
 async def test_a_missing_or_wrong_csrf_token_is_rejected(
-    browser: AsyncClient, headers: list[tuple[bytes, bytes]]
+    browser: AsyncClient,
+    db_session: AsyncSession,
+    headers: list[tuple[bytes, bytes]],
 ) -> None:
-    await sign_in(browser)
+    await sign_in(browser, db_session)
 
     response = await browser.post("/api/auth/sign-out", headers=headers)
 
@@ -201,11 +204,11 @@ async def test_a_missing_or_wrong_csrf_token_is_rejected(
 
 
 async def test_a_csrf_token_of_another_session_is_rejected(
-    browser: AsyncClient,
+    browser: AsyncClient, db_session: AsyncSession
 ) -> None:
     other_token = await csrf_token(browser)
     browser.cookies.clear()
-    await sign_in(browser)
+    await sign_in(browser, db_session)
 
     response = await browser.post(
         "/api/auth/sign-out", headers={"X-CSRF-Token": other_token}
@@ -231,7 +234,6 @@ async def test_openapi_describes_the_session_response(browser: AsyncClient) -> N
         "email",
         "username",
         "fpl_team_id",
-        "has_password",
     ]
 
 
@@ -254,9 +256,9 @@ async def test_openapi_requires_the_csrf_header_only_on_changes(
 
 
 async def test_a_stored_session_in_an_unknown_shape_is_ignored(
-    browser: AsyncClient,
+    browser: AsyncClient, db_session: AsyncSession
 ) -> None:
-    await sign_in(browser)
+    await sign_in(browser, db_session)
     key = f"session:{browser.cookies['session_id']}"
     await redis_client.set(key, '{"user": "old format"}', keepttl=True)
 

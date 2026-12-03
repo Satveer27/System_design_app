@@ -15,25 +15,20 @@ from app.auth.dependencies import (
     VisitorSignerDependency,
     delete_cookie,
     get_auth_settings,
-    get_google_client,
     set_session_cookie,
     set_visitor_cookie,
 )
-from app.auth.errors import SignInError
-from app.auth.google import GoogleClient
-from app.auth.rate_limit import limit_google_requests
+from app.auth.errors import InvalidLinkError
 from app.config import AuthSettings
 from app.db import get_db_session
 from app.schemas.auth import SessionResponse, User
 from app.services.email_accounts import verify_email
-from app.services.google_sign_in import finish_sign_in, start_sign_in
 from app.services.sessions import start_session
 from app.services.visitors import read_browser_state
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
-GoogleDependency = Annotated[GoogleClient, Depends(get_google_client)]
 DbDependency = Annotated[AsyncSession, Depends(get_db_session)]
 SettingsDependency = Annotated[AuthSettings, Depends(get_auth_settings)]
 
@@ -42,58 +37,6 @@ def redirect_to_site(settings: AuthSettings, path: str) -> RedirectResponse:
     return RedirectResponse(
         settings.site_url.rstrip("/") + path, status_code=status.HTTP_302_FOUND
     )
-
-
-@router.get(
-    "/auth/google/start",
-    status_code=status.HTTP_302_FOUND,
-    response_class=RedirectResponse,
-    responses=error_responses(400, 429),
-    dependencies=[Depends(limit_google_requests)],
-)
-async def google_start(
-    visitor: CurrentVisitor,
-    signer: VisitorSignerDependency,
-    google: GoogleDependency,
-    return_to: str = "/",
-) -> RedirectResponse:
-    visitor, state = start_sign_in(visitor, return_to)
-    response = RedirectResponse(
-        google.authorization_url(state), status_code=status.HTTP_302_FOUND
-    )
-    set_visitor_cookie(response, signer, visitor)
-    return response
-
-
-@router.get(
-    "/auth/google/callback",
-    status_code=status.HTTP_302_FOUND,
-    response_class=RedirectResponse,
-    responses=error_responses(429),
-    dependencies=[Depends(limit_google_requests)],
-)
-async def google_callback(
-    visitor: CurrentVisitor,
-    session: CurrentSession,
-    store: SessionStoreDependency,
-    google: GoogleDependency,
-    db: DbDependency,
-    settings: SettingsDependency,
-    state: str = "",
-    code: str | None = None,
-) -> RedirectResponse:
-    try:
-        new_session, return_to = await finish_sign_in(
-            db, store, google, visitor, session, state, code
-        )
-    except SignInError as error:
-        cause = type(error.__cause__).__name__ if error.__cause__ else "no cause"
-        logger.warning("Google sign-in failed: %s (%s)", error, cause)
-        return redirect_to_site(settings, f"/sign-in?error={error.code}")
-    response = redirect_to_site(settings, return_to)
-    set_session_cookie(response, new_session)
-    delete_cookie(response, VISITOR_COOKIE)
-    return response
 
 
 @router.get(
@@ -110,7 +53,7 @@ async def verify_email_address(
 ) -> RedirectResponse:
     try:
         user, return_to = await verify_email(db, token)
-    except SignInError as error:
+    except InvalidLinkError as error:
         logger.warning("Email verification failed: %s", error)
         return redirect_to_site(settings, f"/sign-in?error={error.code}")
     new_session = await start_session(store, session, user)
