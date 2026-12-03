@@ -24,7 +24,7 @@ class InvalidLinkError(SignInError):
     code = "link_invalid"
 
     def __init__(self) -> None:
-        super().__init__("This sign-in link is invalid or has expired")
+        super().__init__("This link is invalid or has expired")
 
 
 class GoogleError(SignInError):
@@ -35,6 +35,11 @@ class GoogleError(SignInError):
 class InvalidCredentialsError(AuthError):
     def __init__(self) -> None:
         super().__init__("Incorrect email or password")
+
+
+class EmailNotVerifiedError(AuthError):
+    def __init__(self) -> None:
+        super().__init__("Confirm your email address before signing in")
 
 
 class WrongCurrentPasswordError(InvalidCredentialsError):

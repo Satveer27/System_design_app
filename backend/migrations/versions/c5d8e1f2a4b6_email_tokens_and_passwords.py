@@ -19,6 +19,13 @@ depends_on: str | Sequence[str] | None = None
 
 def upgrade() -> None:
     op.add_column("users", sa.Column("password_hash", sa.String(), nullable=True))
+    op.add_column(
+        "users",
+        sa.Column(
+            "email_verified", sa.Boolean(), server_default=sa.true(), nullable=False
+        ),
+    )
+    op.alter_column("users", "email_verified", server_default=sa.false())
     op.create_table(
         "email_tokens",
         sa.Column("id", sa.Integer(), nullable=False),
@@ -26,7 +33,6 @@ def upgrade() -> None:
         sa.Column("email", sa.String(), nullable=False),
         sa.Column("purpose", sa.String(), nullable=False),
         sa.Column("return_to", sa.String(), nullable=False),
-        sa.Column("password_hash", sa.String(), nullable=True),
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("used_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column(
@@ -42,4 +48,5 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_table("email_tokens")
+    op.drop_column("users", "email_verified")
     op.drop_column("users", "password_hash")

@@ -1,7 +1,9 @@
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.errors import (
+    EmailNotVerifiedError,
     InvalidCredentialsError,
     InvalidLinkError,
     InvalidResetLinkError,
@@ -10,86 +12,78 @@ from app.auth.errors import (
 from app.auth.passwords import hash_password, verify_password
 from app.auth.return_to import check_return_to
 from app.models import TokenPurpose, User
-from app.services.accounts import find_or_create_email_user
-from app.services.email_tokens import (
-    claim_token,
-    create_token,
-    find_pending_sign_up,
-)
-
-LINK_PURPOSES = (TokenPurpose.SIGN_IN, TokenPurpose.SIGN_UP)
+from app.services.email_tokens import claim_token, create_token
 
 
 async def find_user(db: AsyncSession, email: str) -> User | None:
     return await db.scalar(select(User).where(User.email == email))
 
 
-async def start_email_link(db: AsyncSession, email: str, return_to: str) -> str | None:
-    """The token for a sign-in link, or None if the address has no account."""
+async def start_sign_up(
+    db: AsyncSession, email: str, password: str, return_to: str
+) -> str | None:
+    """The token for a verification link, or None if the address has a verified
+    account. Creates an unverified user, or gives the address's unverified user the
+    new password."""
     return_to = check_return_to(return_to)
-    if await find_user(db, email) is None:
+    password_hash = await hash_password(password)
+    user = await find_user(db, email)
+    if user and user.email_verified:
         return None
-    return await create_token(db, email, TokenPurpose.SIGN_IN, return_to)
+    if user:
+        user.password_hash = password_hash
+    else:
+        db.add(User(email=email, password_hash=password_hash))
+    try:
+        await db.flush()
+    except IntegrityError:
+        await db.rollback()
+        return None
+    return await create_token(db, email, TokenPurpose.VERIFY_EMAIL, return_to)
 
 
-async def use_link(db: AsyncSession, token: str) -> tuple[User, str]:
-    """Claims a sign-in or sign-up link and returns its user and the path to return
-    to. A sign-in link needs an existing user. A sign-up link creates the user with
-    the password chosen at sign-up, or uses the user who has the address by then."""
-    claimed = await claim_token(db, token, LINK_PURPOSES)
+async def resend_verification(
+    db: AsyncSession, email: str, return_to: str
+) -> str | None:
+    """A new verification token for the address's unverified user, or None if the
+    address has no account or a verified one."""
+    return_to = check_return_to(return_to)
+    user = await find_user(db, email)
+    if user is None or user.email_verified:
+        return None
+    return await create_token(db, email, TokenPurpose.VERIFY_EMAIL, return_to)
+
+
+async def verify_email(db: AsyncSession, token: str) -> tuple[User, str]:
+    """Claims a verification link, marks its user verified and returns the user and
+    the path to return to."""
+    claimed = await claim_token(db, token, (TokenPurpose.VERIFY_EMAIL,))
     if claimed is None:
         raise InvalidLinkError
-    if claimed.purpose == TokenPurpose.SIGN_UP:
-        user = await find_or_create_email_user(db, claimed.email, claimed.password_hash)
-    else:
-        found = await find_user(db, claimed.email)
-        if found is None:
-            raise InvalidLinkError
-        user = found
+    user = await find_user(db, claimed.email)
+    if user is None:
+        raise InvalidLinkError
+    user.email_verified = True
     await db.commit()
     return user, claimed.return_to
 
 
-async def start_sign_up(
-    db: AsyncSession, email: str, password: str, return_to: str
-) -> str | None:
-    """The token for a new account's verification link, or None if the address
-    already has an account. No user is created until the link is used."""
-    return_to = check_return_to(return_to)
-    password_hash = await hash_password(password)
-    if await find_user(db, email):
-        return None
-    return await create_token(
-        db, email, TokenPurpose.SIGN_UP, return_to, password_hash=password_hash
-    )
-
-
-async def resend_sign_up(db: AsyncSession, email: str) -> str | None:
-    """A new token for the address's pending sign-up, replacing the old one, or None
-    if it has an account or no pending sign-up."""
-    pending = await find_pending_sign_up(db, email)
-    if pending is None or await find_user(db, email):
-        return None
-    return await create_token(
-        db,
-        email,
-        TokenPurpose.SIGN_UP,
-        pending.return_to,
-        password_hash=pending.password_hash,
-    )
-
-
 async def sign_in_with_password(db: AsyncSession, email: str, password: str) -> User:
+    """The user with this email and password. An unverified user is refused only
+    after the password matches."""
     user = await find_user(db, email)
     valid = await verify_password(user.password_hash if user else None, password)
     if user is None or not valid:
         raise InvalidCredentialsError
+    if not user.email_verified:
+        raise EmailNotVerifiedError
     return user
 
 
 async def start_password_reset(db: AsyncSession, email: str) -> str | None:
-    """The token for a reset link, or None if the address has no account."""
-    if await find_user(db, email) is None:
+    """The token for a reset link, or None if the address has no verified account."""
+    user = await find_user(db, email)
+    if user is None or not user.email_verified:
         return None
     return await create_token(db, email, TokenPurpose.PASSWORD_RESET)
 

@@ -20,7 +20,9 @@ async def test_the_link_is_posted_to_resend() -> None:
 
     sender = EmailSender(SETTINGS, transport=httpx.MockTransport(handle))
 
-    await sender.send_sign_in_link("a@example.com", "https://api.site.test/x?token=t")
+    await sender.send_verification_link(
+        "a@example.com", "https://api.site.test/x?token=t"
+    )
 
     [request] = requests
     assert str(request.url) == RESEND_URL
@@ -38,7 +40,7 @@ async def test_a_resend_error_is_logged_without_the_address_or_link(
         SETTINGS, transport=httpx.MockTransport(lambda _: httpx.Response(403))
     )
 
-    await sender.send_sign_in_link("a@example.com", "https://x.test/?token=secret")
+    await sender.send_verification_link("a@example.com", "https://x.test/?token=secret")
 
     assert "HTTPStatusError" in caplog.text
     assert "a@example.com" not in caplog.text

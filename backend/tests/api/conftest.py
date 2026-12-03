@@ -45,10 +45,7 @@ class FakeEmailSender:
     def __init__(self) -> None:
         self.sent: list[tuple[str, str]] = []
 
-    async def send_sign_in_link(self, email: str, link: str) -> None:
-        self.sent.append((email, link))
-
-    async def send_sign_up_link(self, email: str, link: str) -> None:
+    async def send_verification_link(self, email: str, link: str) -> None:
         self.sent.append((email, link))
 
     async def send_password_reset_link(self, email: str, link: str) -> None:

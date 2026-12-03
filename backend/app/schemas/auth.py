@@ -15,19 +15,15 @@ class User(BaseModel):
     has_password: bool
 
 
-class EmailLinkRequest(BaseModel):
-    email: str = Field(max_length=254)
-    return_to: str = "/"
-
-
 class SignUpRequest(BaseModel):
     email: str = Field(max_length=254)
     password: NewPassword
     return_to: str = "/"
 
 
-class ResendSignUpRequest(BaseModel):
+class ResendVerificationRequest(BaseModel):
     email: str = Field(max_length=254)
+    return_to: str = "/"
 
 
 class PasswordSignInRequest(BaseModel):

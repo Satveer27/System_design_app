@@ -13,7 +13,7 @@ def token(name: str, expires_at: datetime, used: bool = False) -> EmailToken:
     return EmailToken(
         token_hash=name,
         email=f"{name}@example.com",
-        purpose=TokenPurpose.SIGN_IN,
+        purpose=TokenPurpose.VERIFY_EMAIL,
         return_to="/",
         expires_at=expires_at,
         used_at=NOW if used else None,

@@ -48,14 +48,14 @@ pipeline/
   are stored for the gameweek and reused.
 
 ## Auth and accounts
-- Sign-in with Google, an emailed one-time link, or email and password. A password is
-  optional: it is set when signing up with email, or later in settings. Passwords are hashed
-  with argon2, and an address is verified by a link before its account is created.
+- Sign-in with Google, or email and password. A Google account's password is optional and
+  can be set later in settings. Passwords are hashed with argon2. An email-and-password
+  account is created unverified and can sign in only after an emailed link confirms it.
 - Sessions live server-side in Redis; the browser gets an opaque session ID in an `HttpOnly`,
   `Secure`, `SameSite=Lax` cookie. Rotate the ID on sign-in.
 - CSRF token required on every state-changing request.
-- Email links are single-use, expire, and are stored hashed. Requesting one never reveals whether
-  an account exists. Auth endpoints are rate-limited. Email is sent outside the request.
+- Emailed links (verification, password reset) are single-use, expire, and are stored hashed.
+  Requesting one never reveals whether an account exists. Auth endpoints are rate-limited. Email is sent outside the request.
 - Stored per user: email, username, Google account ID if used, password hash if set, optional
   FPL team ID, Plans, tier lists, favourites. Account deletion removes all of it and is covered
   by a test.

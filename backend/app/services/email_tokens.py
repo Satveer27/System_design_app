@@ -1,7 +1,7 @@
 import re
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.return_to import check_return_to
@@ -30,7 +30,6 @@ async def create_token(
     email: str,
     purpose: TokenPurpose,
     return_to: str = "/",
-    password_hash: str | None = None,
 ) -> str:
     """Stores a new single-use token for this normalised address and returns it.
 
@@ -52,7 +51,6 @@ async def create_token(
             email=email,
             purpose=purpose,
             return_to=check_return_to(return_to),
-            password_hash=password_hash,
             expires_at=datetime.now(UTC) + LINK_LIFETIME,
         )
     )
@@ -64,18 +62,6 @@ async def delete_tokens_for_email(db: AsyncSession, email: str) -> None:
     """Deletes every token stored for this address. Does not commit."""
     await db.execute(
         delete(EmailToken).where(EmailToken.email == normalise_email(email))
-    )
-
-
-async def find_pending_sign_up(db: AsyncSession, email: str) -> EmailToken | None:
-    """This address's unused, unexpired sign-up token, if it has one."""
-    return await db.scalar(
-        select(EmailToken).where(
-            EmailToken.email == email,
-            EmailToken.purpose == TokenPurpose.SIGN_UP,
-            EmailToken.used_at.is_(None),
-            EmailToken.expires_at > datetime.now(UTC),
-        )
     )
 
 

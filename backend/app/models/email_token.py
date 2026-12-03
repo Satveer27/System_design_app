@@ -8,16 +8,12 @@ from app.db import Base
 
 
 class TokenPurpose(StrEnum):
-    SIGN_IN = "sign_in"
-    SIGN_UP = "sign_up"
+    VERIFY_EMAIL = "verify_email"
     PASSWORD_RESET = "password_reset"  # nosec B105
 
 
 class EmailToken(Base):
-    """A one-time emailed link, stored as the hash of its token.
-
-    A sign-up token also holds the hash of the password chosen at sign-up.
-    """
+    """A one-time emailed link, stored as the hash of its token."""
 
     __tablename__ = "email_tokens"
 
@@ -26,7 +22,6 @@ class EmailToken(Base):
     email: Mapped[str]
     purpose: Mapped[str]
     return_to: Mapped[str]
-    password_hash: Mapped[str | None]
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(

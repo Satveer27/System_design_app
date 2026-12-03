@@ -20,15 +20,7 @@ class EmailSender:
         self.settings = settings
         self.transport = transport
 
-    async def send_sign_in_link(self, email: str, link: str) -> None:
-        await self.send(
-            email,
-            "Your sign-in link",
-            "Use this link to sign in. It works once and expires in 15 minutes.",
-            link,
-        )
-
-    async def send_sign_up_link(self, email: str, link: str) -> None:
+    async def send_verification_link(self, email: str, link: str) -> None:
         await self.send(
             email,
             "Confirm your email address",
