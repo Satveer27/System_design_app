@@ -275,3 +275,25 @@ Clubs are ordered by points, goal difference, goals for, then club id. The table
 - **Minimum minutes: 90 over the window (trade-off).** Options: a share of the window's possible minutes, or one fixed floor. A fixed floor is simple and keeps one-match players with a lucky goal out of the lists, but it lets a player with a single full match through in a five-week window. Chose the fixed floor.
 - **Window = the last N gameweeks flagged finished (no trade-off).** Taken from `gameweeks.finished`, so a window never includes a gameweek still being played.
 - **Underrated and overrated players: price bands and the position average (trade-off).** Options: points per million, a fitted line of points against price per position, or comparing with a peer group. Points per million was rejected because one bar for all prices favours cheap players who simply play (the 2 points for 60 minutes are a large share of a low price). The fitted line was rejected because its rule is hard to explain on the site. Chose two peer comparisons per position: the median points of the player's £1.0m price band (needs 5 players), and the mean points of the position. The position lists rank by difference divided by price (underrated) and difference times price (overrated), so price counts the right way in each direction. Given up: the band edges are arbitrary (£5.9m and £6.0m are in different bands, while £6.0m and £6.9m share one) and bands with fewer than 5 players give no result. Ranking is per position because points differ by position, top 5 each.
+
+## #29 Insights API: step-ups, cheap bench and injuries
+
+- **Step-ups: one list for two metrics (trade-off).** Options: rank minutes and points rises together, or
+  take the top five of each. Minutes (up to 90) and points are on different scales, so one
+  ranking would be all minutes; chose the top five per metric, giving up a single overall order.
+- **Step-up averages are per stored fixture row (trade-off).** Options: average per fixture row, or sum a
+  double gameweek first and average per gameweek. Per row follows the stored data and keeps the
+  query a single aggregation; it gives up a per-gameweek view, so a double-gameweek player's
+  points average counts each fixture on its own. The recent average covers the last three
+  finished gameweeks, the season average all finished gameweeks.
+- **Injured list is capped at 20, most owned first (trade-off).** Options: return every
+  doubtful, injured or suspended player (89 in the stored data) or cap it. Chose the cap so the response stays small;
+  gives up the full list.
+- **Status filters, Sat's decision (trade-off).** Cheap bench leaves out injured, suspended and unavailable
+  players and keeps doubtful ones; injured leaves out players who left the league (status `u`/`n`).
+  Options: follow the issue's "status not available" wording literally, or filter. Filtering gives
+  up literal agreement with the issue, and a doubtful player can still miss out; it keeps players
+  who cannot play out of both lists.
+- **Step-ups use the same status rule (Sat's decision, trade-off).** Options: rank every player,
+  or only available and doubtful ones. Filtering gives up players who are rising but currently
+  cannot play; it keeps unplayable players out of a list meant for picks.
