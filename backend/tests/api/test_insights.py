@@ -479,21 +479,28 @@ async def test_cheap_bench_leaves_out_players_without_enough_minutes(
     assert body["cheap_bench"] == []
 
 
+async def test_cheap_bench_includes_players_on_exactly_the_minutes_threshold(
+    insights_client: AsyncClient, stored_gameweek_one: None, db_session: AsyncSession
+) -> None:
+    await db_session.execute(update(Player).values(minutes=CHEAP_MIN_MINUTES))
+
+    body = await get_opportunities(insights_client)
+
+    assert len(body["cheap_bench"]) == 10
+
+
 async def test_injured_lists_players_who_are_not_available(
     insights_client: AsyncClient, stored_gameweek_one: None
 ) -> None:
     body = await get_opportunities(insights_client)
 
-    unavailable = {
-        player.id: player for player in BOOTSTRAP.players if player.status != "a"
-    }
+    unavailable = sorted(
+        (player for player in BOOTSTRAP.players if player.status != "a"),
+        key=lambda player: (-OWNERSHIP[player.id], player.id),
+    )[:20]
     rows = body["injured"]
-    assert rows
-    assert {row["player"]["id"] for row in rows} <= set(unavailable)
-    ownership = [row["player"]["ownership_pct"] for row in rows]
-    assert ownership == sorted(ownership, reverse=True)
-    for row in rows:
-        source = unavailable[row["player"]["id"]]
+    assert [row["player"]["id"] for row in rows] == [p.id for p in unavailable]
+    for row, source in zip(rows, unavailable, strict=True):
         assert row["news"] == source.news
         assert (
             row["chance_of_playing_next_round"] == source.chance_of_playing_next_round
@@ -563,7 +570,44 @@ async def test_step_ups_compare_the_last_three_gameweeks_with_the_season(
         (rising, "minutes", 90.0, 67.5, 22.5),
         (rising, "points", 6.0, 4.5, 1.5),
     ]
-    assert set(body["step_ups"][0]["player"]) >= SUMMARY_KEYS
+    for row in body["step_ups"]:
+        assert set(row) == {
+            "player",
+            "metric",
+            "recent_average",
+            "season_average",
+            "rise",
+        }
+        assert set(row["player"]) >= SUMMARY_KEYS
+
+
+async def test_step_ups_hold_five_players_per_metric_in_rise_order(
+    insights_client: AsyncClient, stored_gameweek_one: None, db_session: AsyncSession
+) -> None:
+    players = [live.id for live in LIVE_GW1 if live.stats.minutes == 90][:7]
+    await db_session.execute(
+        update(Gameweek).values(finished=True).where(Gameweek.id <= 4)
+    )
+    await db_session.execute(
+        update(PlayerFixtureStats)
+        .where(PlayerFixtureStats.player_id.in_(players))
+        .values(minutes=0, total_points=0)
+    )
+    for index, player_id in enumerate(players):
+        for gameweek in (2, 3, 4):
+            await add_stats(
+                db_session,
+                player_id,
+                gameweek,
+                minutes=20 + 10 * index,
+                points=7 - index,
+            )
+
+    body = await get_opportunities(insights_client)
+
+    assert [(row["metric"], row["player"]["id"]) for row in body["step_ups"]] == [
+        ("minutes", player_id) for player_id in reversed(players[2:])
+    ] + [("points", player_id) for player_id in players[:5]]
 
 
 async def test_step_ups_are_empty_without_finished_gameweeks(

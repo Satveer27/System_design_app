@@ -281,9 +281,11 @@ Clubs are ordered by points, goal difference, goals for, then club id. The table
 - **Step-ups: one list for two metrics.** Options: rank minutes and points rises together, or
   take the top five of each. Minutes (up to 90) and points are on different scales, so one
   ranking would be all minutes; chose the top five per metric, giving up a single overall order.
-- **Averages are per stored fixture row.** The recent average covers the last three finished
-  gameweeks, the season average all finished gameweeks. A double gameweek counts as two rows.
-  No trade-off: it follows the stored data.
+- **Step-up averages are per stored fixture row.** Options: average per fixture row, or sum a
+  double gameweek first and average per gameweek. Per row follows the stored data and keeps the
+  query a single aggregation; it gives up a per-gameweek view, so a double-gameweek player's
+  points average counts each fixture on its own. The recent average covers the last three
+  finished gameweeks, the season average all finished gameweeks.
 - **Injured list is capped at 20, most owned first.** Options: return every non-available
   player (about 200 in the stored data) or cap it. Chose the cap so the response stays small;
   gives up the full list.

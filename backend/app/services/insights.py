@@ -1,4 +1,5 @@
 from decimal import Decimal
+from typing import Literal
 
 from sqlalchemy import ColumnElement, Subquery, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,6 +22,7 @@ from app.services import player_value
 from app.services.player_value import Candidate, Score
 from app.services.players import (
     POSITIONS,
+    STATUSES,
     data_updated_at,
     player_summary,
 )
@@ -30,7 +32,7 @@ MIN_MINUTES = 90
 POPULAR_OWNERSHIP_PCT = Decimal(10)
 STEP_UP_GAMEWEEKS = 3
 STEP_UP_LIST_SIZE = 5
-STEP_UP_COLUMNS = {
+STEP_UP_COLUMNS: dict[Literal["minutes", "points"], InstrumentedAttribute[int]] = {
     "minutes": PlayerFixtureStats.minutes,
     "points": PlayerFixtureStats.total_points,
 }
@@ -207,7 +209,9 @@ async def step_ups(session: AsyncSession) -> list[StepUp]:
 
 
 async def metric_step_ups(
-    session: AsyncSession, metric: str, column: InstrumentedAttribute[int]
+    session: AsyncSession,
+    metric: Literal["minutes", "points"],
+    column: InstrumentedAttribute[int],
 ) -> list[StepUp]:
     recent_gameweeks = (
         select(Gameweek.id)
@@ -273,8 +277,8 @@ async def injured(session: AsyncSession) -> list[InjuredPlayer]:
     )
     return [
         InjuredPlayer(
-            player=(summary := player_summary(player, club)),
-            status=summary.status,
+            player=player_summary(player, club),
+            status=STATUSES[player.status],
             news=player.news,
             chance_of_playing_next_round=player.chance_of_playing_next_round,
         )
