@@ -1,14 +1,22 @@
 from typing import Any
 
 from fastapi import Request, status
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.auth.errors import (
+    AccountExistsError,
     AuthError,
     CsrfError,
+    EmailNotVerifiedError,
+    InvalidCredentialsError,
+    InvalidResetLinkError,
     InvalidReturnToError,
     NotSignedInError,
     RateLimitError,
+    UsernameTakenError,
+    WrongCurrentPasswordError,
 )
 from app.schemas.error import ErrorResponse
 from app.services.errors import (
@@ -24,8 +32,14 @@ from app.services.errors import (
 
 STATUS_CODES: dict[type[AuthError], int] = {
     InvalidReturnToError: status.HTTP_400_BAD_REQUEST,
+    InvalidResetLinkError: status.HTTP_400_BAD_REQUEST,
+    WrongCurrentPasswordError: status.HTTP_400_BAD_REQUEST,
+    InvalidCredentialsError: status.HTTP_401_UNAUTHORIZED,
     CsrfError: status.HTTP_403_FORBIDDEN,
+    EmailNotVerifiedError: status.HTTP_403_FORBIDDEN,
     NotSignedInError: status.HTTP_401_UNAUTHORIZED,
+    AccountExistsError: status.HTTP_409_CONFLICT,
+    UsernameTakenError: status.HTTP_409_CONFLICT,
     RateLimitError: status.HTTP_429_TOO_MANY_REQUESTS,
 }
 
@@ -49,6 +63,21 @@ async def handle_auth_error(request: Request, error: AuthError) -> JSONResponse:
     return JSONResponse(
         ErrorResponse(detail=str(error)).model_dump(),
         status_code=STATUS_CODES[type(error)],
+    )
+
+
+async def handle_validation_error(
+    request: Request, error: RequestValidationError
+) -> JSONResponse:
+    """A 422 listing each error's location, message and type, without the values the
+    client sent."""
+    errors = [
+        {"loc": item["loc"], "msg": item["msg"], "type": item["type"]}
+        for item in error.errors()
+    ]
+    return JSONResponse(
+        {"detail": jsonable_encoder(errors)},
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
     )
 
 

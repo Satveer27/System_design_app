@@ -1,4 +1,5 @@
 from app.models.club import Club
+from app.models.email_token import EmailToken, TokenPurpose
 from app.models.expected_points_snapshot import ExpectedPointsSnapshot
 from app.models.fixture import Fixture
 from app.models.gameweek import Gameweek
@@ -10,6 +11,7 @@ from app.models.user import User
 
 __all__ = [
     "Club",
+    "EmailToken",
     "ExpectedPointsSnapshot",
     "Fixture",
     "Gameweek",
@@ -20,5 +22,6 @@ __all__ = [
     "Tier",
     "TierList",
     "TierPlayer",
+    "TokenPurpose",
     "User",
 ]

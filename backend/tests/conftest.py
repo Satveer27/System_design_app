@@ -4,13 +4,12 @@ from collections.abc import AsyncIterator, Iterator
 from ipaddress import IPv4Address
 from uuid import uuid4
 
-import httpx
 import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.dependencies import get_auth_settings, get_google_client
-from app.auth.google import GoogleClient
+from app.auth.dependencies import get_auth_settings
+from app.auth.sessions import Session, SessionData, SessionStore, session_key
 from app.config import Settings
 from app.db import engine, get_db_session
 from app.main import app
@@ -20,7 +19,7 @@ from scripts.create_db import (
     quote_name,
     server_connection,
 )
-from tests.fake_google import AUTH_SETTINGS, FakeGoogle
+from tests.accounts import AUTH_SETTINGS
 
 if not os.environ.get("SESSION_SECRET"):
     os.environ["SESSION_SECRET"] = "test-only-" * 4
@@ -60,33 +59,43 @@ async def db_session() -> AsyncIterator[AsyncSession]:
 
 
 @pytest.fixture
-def google() -> FakeGoogle:
-    return FakeGoogle()
-
-
-@pytest.fixture
 def client_ip() -> str:
     """A private address unique to each test, so rate limits are not shared."""
     return str(IPv4Address(10 * 2**24 + uuid4().int % 2**24))
 
 
 @pytest.fixture
+def created_session_ids(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Ids of the sessions the test creates, which are deleted after it."""
+    ids: list[str] = []
+    create = SessionStore.create
+
+    async def record_create(self: SessionStore, data: SessionData) -> Session:
+        session = await create(self, data)
+        ids.append(session.id)
+        return session
+
+    monkeypatch.setattr(SessionStore, "create", record_create)
+    return ids
+
+
+@pytest.fixture
 async def browser(
-    google: FakeGoogle, db_session: AsyncSession, client_ip: str
+    db_session: AsyncSession,
+    client_ip: str,
+    created_session_ids: list[str],
 ) -> AsyncIterator[AsyncClient]:
-    """HTTPS client with a cookie jar, faked Google and a rolled-back database."""
+    """HTTPS client with a cookie jar and a rolled-back database."""
     app.dependency_overrides = {
         get_db_session: lambda: db_session,
         get_auth_settings: lambda: AUTH_SETTINGS,
-        get_google_client: lambda: GoogleClient(
-            AUTH_SETTINGS, transport=httpx.MockTransport(google.handle)
-        ),
     }
     transport = ASGITransport(app=app, client=(client_ip, 50000))
     async with AsyncClient(transport=transport, base_url="https://test") as client:
         yield client
     app.dependency_overrides = {}
-    await delete_keys("session:*")
+    for session_id in created_session_ids:
+        await redis_client.delete(session_key(session_id))
 
 
 @pytest.fixture

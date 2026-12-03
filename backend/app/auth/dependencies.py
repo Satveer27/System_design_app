@@ -4,12 +4,12 @@ from typing import Annotated
 from fastapi import Depends, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.email import EmailSender
 from app.auth.errors import CsrfError, NotSignedInError
-from app.auth.google import GoogleClient
 from app.auth.sessions import SESSION_LIFETIME_SECONDS, Session, SessionStore
 from app.auth.tokens import tokens_match
 from app.auth.visitors import VISITOR_LIFETIME_SECONDS, VisitorData, VisitorSigner
-from app.config import AuthSettings, VisitorSettings
+from app.config import AuthSettings, EmailSettings, VisitorSettings
 from app.db import get_db_session
 from app.models import User
 from app.redis_client import redis_client
@@ -25,10 +25,8 @@ def get_auth_settings() -> AuthSettings:
     return AuthSettings()
 
 
-def get_google_client(
-    settings: Annotated[AuthSettings, Depends(get_auth_settings)],
-) -> GoogleClient:
-    return GoogleClient(settings)
+def get_email_sender(request: Request) -> EmailSender:
+    return EmailSender(EmailSettings(), request.app.state.http_client)
 
 
 def get_session_store() -> SessionStore:
