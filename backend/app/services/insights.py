@@ -4,8 +4,21 @@ from sqlalchemy import ColumnElement, Subquery, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Club, Gameweek, Player, PlayerFixtureStats
-from app.schemas.insights import OutOfForm, PerformanceGap, PerformanceInsights
-from app.services.players import data_updated_at, player_summary
+from app.schemas.insights import (
+    OutOfForm,
+    PerformanceGap,
+    PerformanceInsights,
+    ValueByPosition,
+    ValueRow,
+)
+from app.schemas.players import PositionCode
+from app.services import player_value
+from app.services.player_value import Candidate, Score
+from app.services.players import (
+    POSITIONS,
+    data_updated_at,
+    player_summary,
+)
 
 LIST_SIZE = 10
 MIN_MINUTES = 90
@@ -41,6 +54,7 @@ async def performance_insights(
 ) -> PerformanceInsights:
     stats = window_stats(window)
     difference = stats.c.goal_involvements - stats.c.expected_goal_involvements
+    value = await value_lists(session, stats)
     return PerformanceInsights(
         window=window,
         overperforming=await performance_gaps(
@@ -50,6 +64,7 @@ async def performance_insights(
             session, stats, difference < 0, difference.asc()
         ),
         popular_out_of_form=await popular_out_of_form(session, stats),
+        **value,
         data_updated_at=await data_updated_at(session),
     )
 
@@ -106,3 +121,53 @@ async def popular_out_of_form(
         )
         for player, club, points_in_window in await session.execute(query)
     ]
+
+
+RANKINGS = {
+    "underrated_in_price_band": player_value.underrated_in_price_band,
+    "overrated_in_price_band": player_value.overrated_in_price_band,
+    "underrated_vs_position": player_value.underrated_vs_position,
+    "overrated_vs_position": player_value.overrated_vs_position,
+}
+
+
+async def value_lists(
+    session: AsyncSession, stats: Subquery
+) -> dict[str, ValueByPosition]:
+    """Underrated and overrated players per position, against price bands and the
+    position average."""
+    query = (
+        select(Player, Club, stats.c.points)
+        .join(Club, Player.club_id == Club.id)
+        .join(stats, stats.c.player_id == Player.id)
+        .where(stats.c.minutes >= MIN_MINUTES)
+    )
+    eligible = (await session.execute(query)).all()
+    rows = {player.id: (player, club) for player, club, _ in eligible}
+    candidates = {
+        code: [
+            Candidate(player.id, player.price, points)
+            for player, _, points in eligible
+            if player.position == POSITIONS[code]
+        ]
+        for code in PositionCode
+    }
+    return {
+        name: ValueByPosition(
+            **{
+                code.value: [value_row(score, rows) for score in rank(candidates[code])]
+                for code in PositionCode
+            }
+        )
+        for name, rank in RANKINGS.items()
+    }
+
+
+def value_row(score: Score, rows: dict[int, tuple[Player, Club]]) -> ValueRow:
+    player, club = rows[score.player_id]
+    return ValueRow(
+        player=player_summary(player, club),
+        points_in_window=score.points,
+        compared_with=round(score.compared_with, 2),
+        difference=round(score.difference, 2),
+    )

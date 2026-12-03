@@ -1,5 +1,6 @@
 from collections.abc import AsyncIterator
 from decimal import Decimal
+from statistics import mean, median
 from typing import Any
 
 import pytest
@@ -17,6 +18,7 @@ from tests.api.test_players import player_row
 MIN_MINUTES = 90
 POPULAR_PCT = 10
 LIVE_GW1 = parse_live((FIXTURES_DIR / "live_gw1.json").read_bytes()).elements
+POSITION_CODES = {1: "GK", 2: "DEF", 3: "MID", 4: "FWD"}
 OWNERSHIP = {
     player.id: Decimal(str(player.selected_by_percent)) for player in BOOTSTRAP.players
 }
@@ -125,6 +127,10 @@ async def test_performance_returns_the_contract_shape(
         "overperforming",
         "underperforming",
         "popular_out_of_form",
+        "underrated_in_price_band",
+        "overrated_in_price_band",
+        "underrated_vs_position",
+        "overrated_vs_position",
         "data_updated_at",
     }
     assert body["window"] == 1
@@ -282,3 +288,122 @@ async def test_the_window_counts_back_from_the_latest_finished_gameweek(
     assert [row["player"]["id"] for row in inside["overperforming"]] == gap_ids(
         LIVE_GW1, reverse=True
     )
+
+
+VALUE_LISTS = [
+    "underrated_in_price_band",
+    "overrated_in_price_band",
+    "underrated_vs_position",
+    "overrated_vs_position",
+]
+
+
+def eligible_by_position(code: str) -> list[tuple[int, Decimal, int]]:
+    """(id, price in £m, points) of the position's players with enough minutes."""
+    points = {
+        live.id: live.stats.total_points
+        for live in LIVE_GW1
+        if live.stats.minutes >= MIN_MINUTES
+    }
+    return [
+        (player.id, Decimal(player.now_cost) / 10, points[player.id])
+        for player in BOOTSTRAP.players
+        if player.id in points and POSITION_CODES[player.position] == code
+    ]
+
+
+async def test_value_lists_hold_five_players_per_position(
+    insights_client: AsyncClient, stored_gameweek_one: None
+) -> None:
+    body = await get_performance(insights_client, "?window=1")
+
+    for name in VALUE_LISTS:
+        assert set(body[name]) == {"GK", "DEF", "MID", "FWD"}
+        assert all(len(rows) <= 5 for rows in body[name].values())
+        assert len(body[name]["MID"]) == 5
+        for rows in body[name].values():
+            for row in rows:
+                assert set(row) == {
+                    "player",
+                    "points_in_window",
+                    "compared_with",
+                    "difference",
+                }
+                assert set(row["player"]) >= SUMMARY_KEYS
+                assert row["player"]["position"] in POSITION_CODES.values()
+
+
+async def test_underrated_vs_position_follows_the_position_average(
+    insights_client: AsyncClient, stored_gameweek_one: None
+) -> None:
+    body = await get_performance(insights_client, "?window=1")
+
+    for code in POSITION_CODES.values():
+        pool = eligible_by_position(code)
+        average = mean(points for _, _, points in pool)
+        above = sorted(
+            (id_ for id_, _, points in pool if points > average),
+            key=lambda id_: (
+                -(next(p for i, _, p in pool if i == id_) - average)
+                / float(next(price for i, price, _ in pool if i == id_)),
+                id_,
+            ),
+        )
+        rows = body["underrated_vs_position"][code]
+        assert [row["player"]["id"] for row in rows] == above[:5]
+        assert all(
+            row["compared_with"] == pytest.approx(average, abs=0.01) for row in rows
+        )
+        assert all(row["difference"] > 0 for row in rows)
+
+
+async def test_overrated_vs_position_follows_the_position_average(
+    insights_client: AsyncClient, stored_gameweek_one: None
+) -> None:
+    body = await get_performance(insights_client, "?window=1")
+
+    for code in POSITION_CODES.values():
+        pool = eligible_by_position(code)
+        average = mean(points for _, _, points in pool)
+        below = sorted(
+            ((points - average) * float(price), id_)
+            for id_, price, points in pool
+            if points < average
+        )
+        rows = body["overrated_vs_position"][code]
+        assert [row["player"]["id"] for row in rows] == [id_ for _, id_ in below[:5]]
+        assert all(row["difference"] < 0 for row in rows)
+
+
+async def test_price_band_lists_compare_with_the_median_of_the_band(
+    insights_client: AsyncClient, stored_gameweek_one: None
+) -> None:
+    body = await get_performance(insights_client, "?window=1")
+
+    for code in POSITION_CODES.values():
+        pool = eligible_by_position(code)
+        median_price = median(price for _, price, _ in pool)
+        bands: dict[int, list[int]] = {}
+        for _, price, points in pool:
+            bands.setdefault(int(price), []).append(points)
+        for name, side in (
+            ("underrated_in_price_band", 1),
+            ("overrated_in_price_band", -1),
+        ):
+            for row in body[name][code]:
+                price = row["player"]["price"]
+                band = bands[int(Decimal(str(price)))]
+                assert len(band) >= 5
+                assert row["compared_with"] == pytest.approx(median(band), abs=0.01)
+                assert side * row["difference"] > 0
+                assert side * (float(median_price) - price) > 0
+
+
+async def test_value_lists_are_empty_without_finished_gameweeks(
+    insights_client: AsyncClient, stored_gameweek_one: None, db_session: AsyncSession
+) -> None:
+    await db_session.execute(update(Gameweek).values(finished=False))
+    body = await get_performance(insights_client)
+
+    for name in VALUE_LISTS:
+        assert body[name] == {"GK": [], "DEF": [], "MID": [], "FWD": []}
