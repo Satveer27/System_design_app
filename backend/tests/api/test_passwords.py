@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.passwords import verify_password
 from app.models import EmailToken, TokenPurpose, User
+from app.services import email_accounts
 from tests.accounts import PASSWORD, SITE_URL, add_account, sign_in
 from tests.api.conftest import FakeEmailSender
 from tests.api.test_email_verification import (
@@ -40,8 +41,9 @@ async def add_user(db_session: AsyncSession, verified: bool = True) -> User:
     return await add_account(db_session, new_email(), new_username(), verified=verified)
 
 
-async def stored_tokens(db_session: AsyncSession) -> list[EmailToken]:
-    return list(await db_session.scalars(select(EmailToken)))
+async def stored_tokens(db_session: AsyncSession, *emails: str) -> list[EmailToken]:
+    tokens = select(EmailToken).where(EmailToken.email.in_(emails))
+    return list(await db_session.scalars(tokens))
 
 
 async def current_user(browser: AsyncClient) -> dict[str, object] | None:
@@ -151,12 +153,15 @@ async def test_a_taken_username_in_any_case_returns_409(
 async def test_sign_up_with_an_invalid_address_returns_202_and_stores_nothing(
     browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
 ) -> None:
-    response = await sign_up(browser, f"{new_email()}, {new_email()}")
+    first, second = new_email(), new_email()
+
+    response = await sign_up(browser, f"{first}, {second}")
 
     assert response.status_code == 202
     assert email_sender.sent == []
-    assert list(await db_session.scalars(select(User))) == []
-    assert await stored_tokens(db_session) == []
+    for address in (first, second, f"{first}, {second}"):
+        assert await stored_user(db_session, address) is None
+    assert await stored_tokens(db_session, first, second, f"{first}, {second}") == []
 
 
 async def test_sign_up_for_a_verified_account_returns_409_and_changes_nothing(
@@ -170,7 +175,7 @@ async def test_sign_up_for_a_verified_account_returns_409_and_changes_nothing(
     assert response.status_code == 409
     assert response.json() == ACCOUNT_EXISTS
     assert email_sender.sent == []
-    assert await stored_tokens(db_session) == []
+    assert await stored_tokens(db_session, user.email) == []
     assert user.password_hash == old_hash
 
 
@@ -185,9 +190,36 @@ async def test_sign_up_for_an_unverified_account_returns_409_and_changes_nothing
     assert response.status_code == 409
     assert response.json() == ACCOUNT_EXISTS
     assert len(email_sender.sent) == 1
-    [user] = await db_session.scalars(select(User))
+    user = await stored_user(db_session, address)
+    assert user is not None
     assert user.email_verified is False
     assert await verify_password(user.password_hash, PASSWORD)
+
+
+async def test_losing_a_sign_up_race_returns_409_and_sends_nothing(
+    browser: AsyncClient,
+    email_sender: FakeEmailSender,
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    taken = await add_user(db_session)
+    check_free = email_accounts.check_free
+    checks: list[str] = []
+
+    async def miss_the_first_check(db: AsyncSession, email: str, username: str) -> None:
+        """The first check runs before the other sign-up has saved its user."""
+        checks.append(email)
+        if len(checks) > 1:
+            await check_free(db, email, username)
+
+    monkeypatch.setattr(email_accounts, "check_free", miss_the_first_check)
+
+    response = await sign_up(browser, taken.email)
+
+    assert response.status_code == 409
+    assert response.json() == ACCOUNT_EXISTS
+    assert len(checks) == 2
+    assert email_sender.sent == []
 
 
 async def test_a_bad_return_to_is_refused_whether_or_not_the_account_exists(
@@ -236,6 +268,32 @@ async def test_an_ip_refused_sign_up_creates_nothing(
 
     assert (await sign_up(browser, refused)).status_code == 429
     assert await stored_user(db_session, refused) is None
+
+
+@pytest.mark.parametrize(
+    ("path", "body"),
+    [
+        (
+            "/api/auth/sign-up",
+            {"email": "a@example.com", "password": "secret-password"},
+        ),
+        ("/api/auth/sign-up", {"password": "secret-password", "username": "abc"}),
+        ("/api/auth/password-reset/confirm", {"password": "secret-password"}),
+        ("/api/auth/sign-in", {"password": "secret-password"}),
+    ],
+)
+async def test_a_validation_error_does_not_echo_the_submitted_values(
+    browser: AsyncClient,
+    email_sender: FakeEmailSender,
+    path: str,
+    body: dict[str, str],
+) -> None:
+    response = await post(browser, path, body)
+
+    assert response.status_code == 422
+    assert "secret-password" not in response.text
+    for error in response.json()["detail"]:
+        assert error.keys() == {"loc", "msg", "type"}
 
 
 async def test_sign_up_without_a_csrf_token_is_refused(browser: AsyncClient) -> None:
@@ -297,12 +355,14 @@ async def test_resend_works_after_the_first_link_expired(
 async def test_resend_for_an_address_with_no_account_sends_nothing(
     browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
 ) -> None:
-    response = await resend(browser, new_email())
+    address = new_email()
+
+    response = await resend(browser, address)
 
     assert response.status_code == 202
     assert response.content == b""
     assert email_sender.sent == []
-    assert await stored_tokens(db_session) == []
+    assert await stored_tokens(db_session, address) == []
 
 
 async def test_resend_for_a_verified_account_sends_nothing(
@@ -312,7 +372,7 @@ async def test_resend_for_a_verified_account_sends_nothing(
 
     assert (await resend(browser, user.email)).status_code == 202
     assert email_sender.sent == []
-    assert await stored_tokens(db_session) == []
+    assert await stored_tokens(db_session, user.email) == []
 
 
 async def test_resend_with_a_bad_return_to_is_refused_whether_or_not_it_exists(
@@ -325,6 +385,18 @@ async def test_resend_with_a_bad_return_to_is_refused_whether_or_not_it_exists(
 
     assert known.status_code == unknown.status_code == 400
     assert email_sender.sent == []
+
+
+async def test_a_refused_return_to_does_not_start_the_resend_cooldown(
+    browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
+) -> None:
+    unverified = await add_user(db_session, verified=False)
+
+    refused = await resend(browser, unverified.email, "https://evil.test")
+    accepted = await resend(browser, unverified.email)
+
+    assert (refused.status_code, accepted.status_code) == (400, 202)
+    assert len(email_sender.sent) == 1
 
 
 async def test_resend_shares_the_sign_up_cooldown(
@@ -457,19 +529,21 @@ async def test_a_reset_link_for_an_account_points_to_the_site(
     [(sent_to, link)] = email_sender.sent
     assert sent_to == user.email
     assert link.startswith(f"{SITE_URL}/reset-password?token=")
-    [stored] = await stored_tokens(db_session)
+    [stored] = await stored_tokens(db_session, user.email)
     assert stored.purpose == TokenPurpose.PASSWORD_RESET
 
 
 async def test_a_reset_for_an_unknown_address_looks_the_same_and_sends_nothing(
     browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
 ) -> None:
-    response = await request_reset(browser, new_email())
+    address = new_email()
+
+    response = await request_reset(browser, address)
 
     assert response.status_code == 202
     assert response.content == b""
     assert email_sender.sent == []
-    assert await stored_tokens(db_session) == []
+    assert await stored_tokens(db_session, address) == []
 
 
 async def test_a_reset_for_an_unverified_account_sends_nothing(
@@ -479,7 +553,7 @@ async def test_a_reset_for_an_unverified_account_sends_nothing(
 
     assert (await request_reset(browser, user.email)).status_code == 202
     assert email_sender.sent == []
-    assert await stored_tokens(db_session) == []
+    assert await stored_tokens(db_session, user.email) == []
 
 
 async def test_a_second_reset_for_the_same_address_is_rate_limited(

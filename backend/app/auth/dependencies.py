@@ -25,8 +25,8 @@ def get_auth_settings() -> AuthSettings:
     return AuthSettings()
 
 
-def get_email_sender() -> EmailSender:
-    return EmailSender(EmailSettings())
+def get_email_sender(request: Request) -> EmailSender:
+    return EmailSender(EmailSettings(), request.app.state.http_client)
 
 
 def get_session_store() -> SessionStore:

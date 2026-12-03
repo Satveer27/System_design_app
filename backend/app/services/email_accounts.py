@@ -56,7 +56,6 @@ async def resend_verification(
 ) -> str | None:
     """A new verification token for the address's unverified user, or None if the
     address has no account or a verified one."""
-    return_to = check_return_to(return_to)
     user = await find_user(db, email)
     if user is None or user.email_verified:
         return None

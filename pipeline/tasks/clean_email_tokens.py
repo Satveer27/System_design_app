@@ -1,4 +1,4 @@
-"""Deletes email sign-in tokens that have expired."""
+"""Deletes email verification and password reset tokens that have expired."""
 
 import asyncio
 from datetime import datetime

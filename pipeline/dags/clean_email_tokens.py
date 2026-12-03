@@ -1,4 +1,4 @@
-"""Deletes expired email sign-in tokens every hour."""
+"""Deletes expired email verification and password reset tokens every hour."""
 
 from datetime import UTC, datetime
 

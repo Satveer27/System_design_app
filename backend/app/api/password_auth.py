@@ -21,6 +21,7 @@ from app.auth.rate_limit import (
     limit_sign_ups,
     start_email_cooldown,
 )
+from app.auth.return_to import check_return_to
 from app.config import AuthSettings
 from app.db import get_db_session
 from app.schemas.auth import (
@@ -88,10 +89,11 @@ async def resend_verification_link(
     sender: EmailSenderDependency,
 ) -> None:
     email = normalise_email(body.email)
+    return_to = check_return_to(body.return_to)
     await limit_email_cooldown(email, "sign-up")
     if not is_single_address(email):
         return
-    token = await resend_verification(db, email, body.return_to)
+    token = await resend_verification(db, email, return_to)
     if token:
         link = verify_link(settings, token)
         background_tasks.add_task(sender.send_verification_link, email, link)

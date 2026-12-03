@@ -78,10 +78,13 @@ async def stored_user(db_session: AsyncSession, email: str) -> User | None:
 async def test_the_link_points_to_the_api_and_its_token_is_stored_hashed(
     browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
 ) -> None:
-    token = await signed_up_token(browser, email_sender, new_email())
+    address = new_email()
+    token = await signed_up_token(browser, email_sender, address)
 
     assert email_sender.sent[0][1].startswith(f"{API_URL}/api/auth/verify-email?token=")
-    [stored] = await db_session.scalars(select(EmailToken))
+    [stored] = await db_session.scalars(
+        select(EmailToken).where(EmailToken.email == address)
+    )
     assert stored.purpose == TokenPurpose.VERIFY_EMAIL
     assert stored.token_hash == hash_token(token)
     assert token not in (stored.token_hash, stored.email, stored.return_to)
@@ -217,11 +220,12 @@ async def test_creating_a_token_deletes_expired_tokens(
     )
     await db_session.flush()
 
-    await create_token(db_session, new_email(), TokenPurpose.VERIFY_EMAIL)
+    address = new_email()
+    await create_token(db_session, address, TokenPurpose.VERIFY_EMAIL)
 
-    hashes = list(await db_session.scalars(select(EmailToken.token_hash)))
-    assert "old" not in hashes
-    assert len(hashes) == 1
+    emails = list(await db_session.scalars(select(EmailToken.email)))
+    assert "old@example.com" not in emails
+    assert address in emails
 
 
 async def test_deleting_an_address_removes_all_its_tokens_and_no_others(
@@ -231,9 +235,9 @@ async def test_deleting_an_address_removes_all_its_tokens_and_no_others(
     await create_token(db_session, leaving, TokenPurpose.VERIFY_EMAIL)
     await create_token(db_session, leaving, TokenPurpose.PASSWORD_RESET)
     await create_token(db_session, staying, TokenPurpose.VERIFY_EMAIL)
-    live = await db_session.scalars(select(EmailToken.email))
-    assert sorted(live) == sorted([leaving, leaving, staying])
+    ours = select(EmailToken.email).where(EmailToken.email.in_([leaving, staying]))
+    assert sorted(await db_session.scalars(ours)) == sorted([leaving, leaving, staying])
 
     await delete_tokens_for_email(db_session, leaving.upper())
 
-    assert list(await db_session.scalars(select(EmailToken.email))) == [staying]
+    assert list(await db_session.scalars(ours)) == [staying]

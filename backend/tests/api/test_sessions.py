@@ -45,10 +45,6 @@ async def test_a_signed_in_session_has_exactly_the_user_fields(
     }
 
 
-async def stored_sessions() -> list[str]:
-    return [key async for key in redis_client.scan_iter("session:*")]
-
-
 def assert_protected_cookie(
     response: Response, name: str, lifetime_seconds: int
 ) -> None:
@@ -67,12 +63,18 @@ def assert_protected_cookie(
     }
 
 
-async def test_a_visitor_is_not_stored(browser: AsyncClient) -> None:
+async def test_a_visitor_is_not_stored(
+    browser: AsyncClient, created_session_ids: list[str]
+) -> None:
     session = await browser.get("/api/session")
 
     assert_protected_cookie(session, "visitor", VISITOR_LIFETIME_SECONDS)
     assert "session_id" not in browser.cookies
-    assert await stored_sessions() == []
+    assert not any(
+        header.startswith("session_id=")
+        for header in session.headers.get_list("set-cookie")
+    )
+    assert created_session_ids == []
 
 
 async def test_a_signed_in_session_is_stored_in_redis_with_an_expiry(
@@ -82,8 +84,8 @@ async def test_a_signed_in_session_is_stored_in_redis_with_an_expiry(
 
     assert_protected_cookie(response, "session_id", SESSION_LIFETIME_SECONDS)
     assert "visitor" not in browser.cookies
-    [key] = await stored_sessions()
-    assert key == f"session:{browser.cookies['session_id']}"
+    key = f"session:{browser.cookies['session_id']}"
+    assert await redis_client.exists(key) == 1
     assert 0 < await redis_client.ttl(key) <= SESSION_LIFETIME_SECONDS
 
 

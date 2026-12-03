@@ -18,8 +18,8 @@ class InvalidLinkError(AuthError):
 
 
 class InvalidCredentialsError(AuthError):
-    def __init__(self) -> None:
-        super().__init__("Incorrect email or password")
+    def __init__(self, message: str = "Incorrect email or password") -> None:
+        super().__init__(message)
 
 
 class AccountExistsError(AuthError):
@@ -39,7 +39,7 @@ class EmailNotVerifiedError(AuthError):
 
 class WrongCurrentPasswordError(InvalidCredentialsError):
     def __init__(self) -> None:
-        AuthError.__init__(self, "Current password is incorrect")
+        super().__init__("Current password is incorrect")
 
 
 class InvalidResetLinkError(AuthError):

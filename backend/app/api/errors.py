@@ -1,6 +1,8 @@
 from typing import Any
 
 from fastapi import Request, status
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.auth.errors import (
@@ -61,6 +63,21 @@ async def handle_auth_error(request: Request, error: AuthError) -> JSONResponse:
     return JSONResponse(
         ErrorResponse(detail=str(error)).model_dump(),
         status_code=STATUS_CODES[type(error)],
+    )
+
+
+async def handle_validation_error(
+    request: Request, error: RequestValidationError
+) -> JSONResponse:
+    """A 422 listing each error's location, message and type, without the values the
+    client sent."""
+    errors = [
+        {"loc": item["loc"], "msg": item["msg"], "type": item["type"]}
+        for item in error.errors()
+    ]
+    return JSONResponse(
+        {"detail": jsonable_encoder(errors)},
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
     )
 
 

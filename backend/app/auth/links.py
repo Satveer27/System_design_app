@@ -4,7 +4,7 @@ from app.config import AuthSettings
 
 
 def verify_link(settings: AuthSettings, token: str) -> str:
-    """The API link that signs a person in, or finishes their sign-up."""
+    """The API link that verifies an account's email address and signs it in."""
     base = settings.api_url.rstrip("/")
     return f"{base}/api/auth/verify-email?{urlencode({'token': token})}"
 

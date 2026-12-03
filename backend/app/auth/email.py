@@ -10,15 +10,11 @@ TIMEOUT_SECONDS = 10.0
 
 
 class EmailSender:
-    """Sends links through the Resend API. `transport` replaces the network."""
+    """Sends links through the Resend API with the app's shared HTTP client."""
 
-    def __init__(
-        self,
-        settings: EmailSettings,
-        transport: httpx.AsyncBaseTransport | None = None,
-    ) -> None:
+    def __init__(self, settings: EmailSettings, client: httpx.AsyncClient) -> None:
         self.settings = settings
-        self.transport = transport
+        self.client = client
 
     async def send_verification_link(self, email: str, link: str) -> None:
         await self.send(
@@ -47,17 +43,15 @@ class EmailSender:
 
     async def post_to_resend(self, email: str, subject: str, text: str) -> None:
         api_key = self.settings.resend_api_key.get_secret_value()
-        async with httpx.AsyncClient(
-            timeout=TIMEOUT_SECONDS, transport=self.transport
-        ) as client:
-            response = await client.post(
-                RESEND_URL,
-                headers={"Authorization": f"Bearer {api_key}"},
-                json={
-                    "from": self.settings.email_from,
-                    "to": [email],
-                    "subject": subject,
-                    "text": text,
-                },
-            )
-            response.raise_for_status()
+        response = await self.client.post(
+            RESEND_URL,
+            headers={"Authorization": f"Bearer {api_key}"},
+            json={
+                "from": self.settings.email_from,
+                "to": [email],
+                "subject": subject,
+                "text": text,
+            },
+            timeout=TIMEOUT_SECONDS,
+        )
+        response.raise_for_status()
