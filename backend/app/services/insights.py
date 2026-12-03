@@ -38,7 +38,7 @@ STEP_UP_COLUMNS: dict[Literal["minutes", "points"], InstrumentedAttribute[int]] 
 }
 CHEAP_MAX_PRICE = Decimal("5.0")
 INJURED_LIST_SIZE = 20
-CHEAP_BENCH_STATUSES = ["a", "d"]
+PLAYABLE_STATUSES = ["a", "d"]
 INJURED_STATUSES = ["d", "i", "s"]
 
 
@@ -200,8 +200,8 @@ async def opportunity_insights(session: AsyncSession) -> OpportunityInsights:
 
 
 async def step_ups(session: AsyncSession) -> list[StepUp]:
-    """Per metric, the players whose average over the last `STEP_UP_GAMEWEEKS`
-    finished gameweeks is furthest above their season average."""
+    """Per metric, the available or doubtful players whose average over the last
+    `STEP_UP_GAMEWEEKS` finished gameweeks is furthest above their season average."""
     return [
         step_up
         for metric, column in STEP_UP_COLUMNS.items()
@@ -229,7 +229,7 @@ async def metric_step_ups(
         .join(Club, Player.club_id == Club.id)
         .join(PlayerFixtureStats, PlayerFixtureStats.player_id == Player.id)
         .join(Gameweek, PlayerFixtureStats.gameweek_id == Gameweek.id)
-        .where(Gameweek.finished)
+        .where(Gameweek.finished, Player.status.in_(PLAYABLE_STATUSES))
         .group_by(Player.id, Club.id)
         .having(recent > season)
         .order_by((recent - season).desc(), Player.id)
@@ -257,7 +257,7 @@ async def cheap_bench(session: AsyncSession) -> list[CheapBenchOption]:
         .where(
             Player.price <= CHEAP_MAX_PRICE,
             Player.minutes >= MIN_MINUTES,
-            Player.status.in_(CHEAP_BENCH_STATUSES),
+            Player.status.in_(PLAYABLE_STATUSES),
         )
         .order_by(points_per_million.desc(), Player.id)
         .limit(LIST_SIZE)

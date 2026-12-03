@@ -615,6 +615,38 @@ async def test_step_ups_compare_the_last_three_gameweeks_with_the_season(
         assert set(row["player"]) >= SUMMARY_KEYS
 
 
+@pytest.mark.parametrize("status", ["i", "s", "u", "n"])
+async def test_step_ups_leave_out_players_who_cannot_play(
+    insights_client: AsyncClient,
+    stored_gameweek_one: None,
+    db_session: AsyncSession,
+    status: str,
+) -> None:
+    rising = next(live.id for live in LIVE_GW1 if live.stats.minutes == 90)
+    await db_session.execute(
+        update(Gameweek).values(finished=True).where(Gameweek.id <= 4)
+    )
+    await db_session.execute(
+        update(PlayerFixtureStats)
+        .where(PlayerFixtureStats.player_id == rising)
+        .values(minutes=0, total_points=0)
+    )
+    for gameweek in (2, 3, 4):
+        await add_stats(db_session, rising, gameweek, minutes=90, points=6)
+    await db_session.execute(
+        update(Player).where(Player.id == rising).values(status="d")
+    )
+    listed = await get_opportunities(insights_client)
+    await db_session.execute(
+        update(Player).where(Player.id == rising).values(status=status)
+    )
+
+    body = await get_opportunities(insights_client)
+
+    assert {row["player"]["id"] for row in listed["step_ups"]} == {rising}
+    assert body["step_ups"] == []
+
+
 async def test_step_ups_hold_five_players_per_metric_in_rise_order(
     insights_client: AsyncClient, stored_gameweek_one: None, db_session: AsyncSession
 ) -> None:

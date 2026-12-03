@@ -294,3 +294,6 @@ Clubs are ordered by points, goal difference, goals for, then club id. The table
   Options: follow the issue's "status not available" wording literally, or filter. Filtering gives
   up literal agreement with the issue, and a doubtful player can still miss out; it keeps players
   who cannot play out of both lists.
+- **Step-ups use the same status rule (Sat's decision, trade-off).** Options: rank every player,
+  or only available and doubtful ones. Filtering gives up players who are rising but currently
+  cannot play; it keeps unplayable players out of a list meant for picks.
