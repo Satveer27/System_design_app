@@ -1,7 +1,7 @@
 """imported_squads
 
 Revision ID: 0062d9bac6c9
-Revises: a948b9ca590a
+Revises: c5d8e1f2a4b6
 Create Date: 2026-12-03 21:05:11.412316
 
 """
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0062d9bac6c9"
-down_revision: str | Sequence[str] | None = "a948b9ca590a"
+down_revision: str | Sequence[str] | None = "c5d8e1f2a4b6"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -52,14 +52,21 @@ class RedisSettings(BaseSettings):
 
 
 class AuthSettings(BaseSettings):
-    """The Google OAuth client and the site users return to after signing in."""
+    """The site users return to and the API's public URL."""
 
     model_config = SettingsConfigDict(env_file=ROOT_ENV_FILE, extra="ignore")
 
-    google_client_id: str = Field(min_length=1)
-    google_client_secret: SecretStr = Field(min_length=1)
-    google_redirect_uri: str = Field(min_length=1)
     site_url: str = Field(min_length=1)
+    api_url: str = Field(min_length=1)
+
+
+class EmailSettings(BaseSettings):
+    """The Resend account that sends verification and reset links."""
+
+    model_config = SettingsConfigDict(env_file=ROOT_ENV_FILE, extra="ignore")
+
+    resend_api_key: SecretStr = Field(min_length=1)
+    email_from: str = Field(min_length=1)
 
 
 class VisitorSettings(BaseSettings):

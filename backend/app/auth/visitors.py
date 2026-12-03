@@ -6,16 +6,8 @@ from app.auth.tokens import new_token
 VISITOR_LIFETIME_SECONDS = 2 * 60 * 60
 
 
-class PendingSignIn(BaseModel):
-    """A Google sign-in that has started and not yet returned."""
-
-    state: str = Field(default_factory=new_token)
-    return_to: str
-
-
 class VisitorData(BaseModel):
     csrf_token: str = Field(default_factory=new_token)
-    pending_sign_in: PendingSignIn | None = None
 
 
 class VisitorSigner:

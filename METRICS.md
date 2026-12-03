@@ -13,3 +13,9 @@ session; nothing is estimated.
 - **Change:** <one line on what was changed>
 
 ## Entries
+
+### 2026-12-03: event-loop time per email send (#32)
+- **Before:** median 271.5 ms per send (min 260.6, max 583.1) spent opening an `httpx.AsyncClient`, blocking the event loop
+- **After:** 0 client openings per send; one client is opened at startup
+- **Method:** `time.perf_counter()` around `async with httpx.AsyncClient(timeout=10.0): pass` (what the old sender ran per send), 20 runs in one process on the dev machine; the new sender reuses the lifespan client and opens none per send
+- **Change:** the Resend sender uses one shared client from the app's lifespan instead of a new client per send

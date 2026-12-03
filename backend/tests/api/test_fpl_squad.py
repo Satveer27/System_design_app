@@ -355,6 +355,7 @@ async def test_a_pick_missing_from_our_players_returns_502(
     response = await get_squad(linked)
 
     assert response.status_code == 502
+    assert response.json() == {"detail": "FPL is not reachable right now"}
     assert await db_session.scalar(select(ImportedSquad)) is None
 
 

@@ -2,7 +2,7 @@ import asyncio
 from decimal import Decimal
 
 import httpx
-from sqlalchemy import Select, select
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -48,16 +48,14 @@ async def set_free_transfers(
     return squad_response(row)
 
 
-def squad_query(user_id: int, gameweek: int) -> Select[SquadRow]:
-    return select(SquadRow).where(
-        SquadRow.user_id == user_id, SquadRow.gameweek_id == gameweek
-    )
-
-
 async def stored_squad(
     session: AsyncSession, user_id: int, gameweek: int
 ) -> SquadRow | None:
-    return await session.scalar(squad_query(user_id, gameweek))
+    return await session.scalar(
+        select(SquadRow).where(
+            SquadRow.user_id == user_id, SquadRow.gameweek_id == gameweek
+        )
+    )
 
 
 async def import_squad(
@@ -93,14 +91,12 @@ async def import_squad(
         await session.commit()
     except IntegrityError:
         await session.rollback()
-        return await reread_squad(session, user_id, gameweek)
+        stored = await stored_squad(session, user_id, gameweek)
+        if stored is None:
+            raise
+        return stored
     await session.refresh(row)
     return row
-
-
-async def reread_squad(session: AsyncSession, user_id: int, gameweek: int) -> SquadRow:
-    """The squad another request stored first."""
-    return (await session.scalars(squad_query(user_id, gameweek))).one()
 
 
 async def fetch_current_picks(

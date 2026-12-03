@@ -7,8 +7,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Player, TierList, User
+from tests.accounts import SITE_URL
 from tests.api.test_plans import csrf_headers
-from tests.fake_google import SITE_URL
 
 
 def body(players: list[Player], name: str = "My tiers") -> dict[str, Any]:
