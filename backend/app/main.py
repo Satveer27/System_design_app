@@ -5,6 +5,7 @@ from app.api import (
     clubs,
     fixtures,
     health,
+    insights,
     password_auth,
     plans,
     players,
@@ -31,6 +32,7 @@ def create_app() -> FastAPI:
     app.include_router(fixtures.router, prefix="/api")
     app.include_router(plans.router, prefix="/api")
     app.include_router(tier_lists.router, prefix="/api")
+    app.include_router(insights.router, prefix="/api")
     return app
 
 
