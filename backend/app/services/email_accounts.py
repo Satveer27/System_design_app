@@ -36,10 +36,7 @@ async def start_sign_up(
     db: AsyncSession, email: str, password: str, return_to: str
 ) -> str | None:
     """The token for a new account's verification link, or None if the address
-    already has an account. No user is created until the link is used.
-
-    The return path and password are processed before the lookup, so a refusal or
-    the time taken does not show whether the address has an account."""
+    already has an account. No user is created until the link is used."""
     return_to = check_return_to(return_to)
     password_hash = await hash_password(password)
     if await find_user(db, email):

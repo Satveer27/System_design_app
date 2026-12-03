@@ -16,7 +16,6 @@ from app.services.email_tokens import (
     delete_tokens_for_email,
 )
 from tests.api.conftest import FakeEmailSender
-from tests.conftest import delete_keys
 from tests.fake_google import API_URL, SITE_URL, FakeGoogle, sign_in
 
 LINK_INVALID = f"{SITE_URL}/sign-in?error=link_invalid"
@@ -142,20 +141,6 @@ async def test_requesting_a_link_deletes_expired_tokens(
     hashes = list(await db_session.scalars(select(EmailToken.token_hash)))
     assert "old" not in hashes
     assert len(hashes) == 1
-
-
-async def test_an_ip_refused_request_does_not_count_against_the_address(
-    browser: AsyncClient, email_sender: FakeEmailSender, client_ip: str
-) -> None:
-    victim = new_email()
-    for _ in range(10):
-        await request_link(browser)
-    for _ in range(3):
-        assert (await request_link(browser, victim)).status_code == 429
-
-    await delete_keys(f"rate:email-link:ip:{client_ip}")
-
-    assert (await request_link(browser, victim)).status_code == 202
 
 
 async def test_an_invalid_return_to_is_refused(
@@ -290,17 +275,14 @@ async def test_an_address_can_ask_again_only_after_the_cooldown(
     assert len(email_sender.sent) == 2
 
 
-async def test_requests_from_one_ip_are_rate_limited(
+async def test_sign_in_links_are_not_limited_per_ip(
     browser: AsyncClient, email_sender: FakeEmailSender
 ) -> None:
     statuses = [
         (await request_link(browser, new_email())).status_code for _ in range(11)
     ]
 
-    assert statuses == [202] * 10 + [429]
-    assert (await request_link(browser)).json() == {
-        "detail": "Too many requests, try again later"
-    }
+    assert statuses == [202] * 11
 
 
 async def test_deleting_an_address_removes_all_its_tokens_and_no_others(

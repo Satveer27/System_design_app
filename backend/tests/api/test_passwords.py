@@ -10,6 +10,7 @@ from app.auth.passwords import hash_password, verify_password
 from app.models import EmailToken, TokenPurpose, User
 from tests.api.conftest import FakeEmailSender
 from tests.api.test_email_link import new_email
+from tests.conftest import delete_keys
 from tests.fake_google import API_URL, SITE_URL, FakeGoogle, sign_in
 
 PASSWORD = "correct horse battery"
@@ -169,6 +170,41 @@ async def test_a_second_sign_up_for_the_same_address_is_rate_limited(
     assert (first.status_code, second.status_code) == (202, 429)
     assert second.json() == RATE_LIMITED
     assert len(email_sender.sent) == 1
+
+
+async def test_sign_ups_from_one_ip_are_rate_limited(
+    browser: AsyncClient, email_sender: FakeEmailSender
+) -> None:
+    statuses = [(await sign_up(browser, new_email())).status_code for _ in range(11)]
+
+    assert statuses == [202] * 10 + [429]
+    assert len(email_sender.sent) == 10
+
+
+async def test_an_ip_refused_sign_up_does_not_start_the_address_cooldown(
+    browser: AsyncClient, email_sender: FakeEmailSender, client_ip: str
+) -> None:
+    for _ in range(10):
+        await sign_up(browser, new_email())
+    victim = new_email()
+    assert (await sign_up(browser, victim)).status_code == 429
+
+    await delete_keys(f"rate:sign-up:ip:{client_ip}")
+
+    assert (await sign_up(browser, victim)).status_code == 202
+
+
+async def test_password_resets_are_not_limited_per_ip(
+    browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
+) -> None:
+    statuses = [
+        (
+            await post(browser, "/api/auth/password-reset", {"email": new_email()})
+        ).status_code
+        for _ in range(11)
+    ]
+
+    assert statuses == [202] * 11
 
 
 async def test_sign_up_without_a_csrf_token_is_refused(browser: AsyncClient) -> None:

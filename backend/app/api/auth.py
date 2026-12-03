@@ -1,7 +1,7 @@
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Response, status
 from fastapi.responses import RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,7 +24,7 @@ from app.auth.email import EmailSender
 from app.auth.errors import SignInError
 from app.auth.google import GoogleClient
 from app.auth.links import verify_link
-from app.auth.rate_limit import limit_email_link_requests, limit_google_requests
+from app.auth.rate_limit import limit_email_cooldown, limit_google_requests
 from app.config import AuthSettings
 from app.db import get_db_session
 from app.models import TokenPurpose
@@ -114,14 +114,13 @@ async def google_callback(
 )
 async def request_email_link(
     body: EmailLinkRequest,
-    request: Request,
     background_tasks: BackgroundTasks,
     db: DbDependency,
     settings: SettingsDependency,
     sender: EmailSenderDependency,
 ) -> None:
     email = normalise_email(body.email)
-    await limit_email_link_requests(request, email)
+    await limit_email_cooldown(email)
     if not is_single_address(email):
         return
     token = await create_token(db, email, TokenPurpose.SIGN_IN, body.return_to)

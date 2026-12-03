@@ -6,7 +6,7 @@ from app.auth.tokens import hash_token
 from app.redis_client import redis_client
 
 GOOGLE_REQUESTS_PER_WINDOW = 10
-EMAIL_LINKS_PER_IP_PER_WINDOW = 10
+SIGN_UPS_PER_IP_PER_WINDOW = 10
 EMAIL_LINK_COOLDOWN_SECONDS = 120
 WINDOW_SECONDS = 60
 
@@ -32,17 +32,16 @@ async def limit_google_requests(request: Request) -> None:
         raise RateLimitError
 
 
-async def limit_email_link_requests(
-    request: Request, email: str, action: str = "email-link"
-) -> None:
-    """Counts requests for each client IP, then allows one per address per cooldown.
-
-    Each action (sign-in link, sign-up, password reset) has its own counters.
-    Requests refused for their IP do not start the address's cooldown."""
-    ip_key = f"rate:{action}:ip:{client_ip_of(request)}"
-    email_key = f"rate:{action}:email:{hash_token(email)}"
-    if await count_request(redis_client, ip_key) > EMAIL_LINKS_PER_IP_PER_WINDOW:
+async def limit_sign_ups(request: Request) -> None:
+    """Counts sign-up requests for each client IP."""
+    key = f"rate:sign-up:ip:{client_ip_of(request)}"
+    if await count_request(redis_client, key) > SIGN_UPS_PER_IP_PER_WINDOW:
         raise RateLimitError
+
+
+async def limit_email_cooldown(email: str, action: str = "email-link") -> None:
+    """Allows one emailed link per address per cooldown, separately for each action."""
+    email_key = f"rate:{action}:email:{hash_token(email)}"
     if not await redis_client.set(
         email_key, 1, ex=EMAIL_LINK_COOLDOWN_SECONDS, nx=True
     ):

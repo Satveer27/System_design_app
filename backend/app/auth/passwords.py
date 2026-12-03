@@ -12,8 +12,8 @@ async def hash_password(password: str) -> str:
 
 
 async def verify_password(password_hash: str | None, password: str) -> bool:
-    """Checks the password. A missing hash is checked against an unused one, so the
-    time taken does not show whether the address has a password."""
+    """Checks the password. A missing hash is checked against an unused one and
+    fails."""
     try:
         await asyncio.to_thread(hasher.verify, password_hash or UNUSED_HASH, password)
     except (VerifyMismatchError, InvalidHashError):

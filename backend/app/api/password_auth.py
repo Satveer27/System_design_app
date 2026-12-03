@@ -16,7 +16,7 @@ from app.auth.dependencies import (
 )
 from app.auth.email import EmailSender
 from app.auth.links import reset_link, verify_link
-from app.auth.rate_limit import limit_email_link_requests
+from app.auth.rate_limit import limit_email_cooldown, limit_sign_ups
 from app.config import AuthSettings
 from app.db import get_db_session
 from app.schemas.auth import (
@@ -59,7 +59,8 @@ async def sign_up(
     sender: EmailSenderDependency,
 ) -> None:
     email = normalise_email(body.email)
-    await limit_email_link_requests(request, email, "sign-up")
+    await limit_sign_ups(request)
+    await limit_email_cooldown(email, "sign-up")
     if not is_single_address(email):
         return
     token = await start_sign_up(db, email, body.password, body.return_to)
@@ -94,14 +95,13 @@ async def sign_in(
 )
 async def request_password_reset(
     body: PasswordResetRequest,
-    request: Request,
     background_tasks: BackgroundTasks,
     db: DbDependency,
     settings: SettingsDependency,
     sender: EmailSenderDependency,
 ) -> None:
     email = normalise_email(body.email)
-    await limit_email_link_requests(request, email, "password-reset")
+    await limit_email_cooldown(email, "password-reset")
     if not is_single_address(email):
         return
     token = await start_password_reset(db, email)
