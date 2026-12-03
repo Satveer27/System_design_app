@@ -41,6 +41,7 @@ async def test_a_signed_in_session_has_exactly_the_user_fields(
         "email": "manager@example.com",
         "username": None,
         "fpl_team_id": None,
+        "has_password": False,
     }
 
 
@@ -225,7 +226,13 @@ async def test_openapi_describes_the_session_response(browser: AsyncClient) -> N
     schemas = (await browser.get("/openapi.json")).json()["components"]["schemas"]
 
     assert schemas["SessionResponse"]["required"] == ["user", "csrf_token"]
-    assert schemas["User"]["required"] == ["id", "email", "username", "fpl_team_id"]
+    assert schemas["User"]["required"] == [
+        "id",
+        "email",
+        "username",
+        "fpl_team_id",
+        "has_password",
+    ]
 
 
 async def test_openapi_requires_the_csrf_header_only_on_changes(

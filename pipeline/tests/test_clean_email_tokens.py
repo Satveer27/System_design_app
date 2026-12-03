@@ -1,18 +1,19 @@
 from datetime import UTC, datetime, timedelta
 
-from app.models import EmailSignInToken
+from app.models import EmailToken, TokenPurpose
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tasks.clean_sign_in_tokens import delete_expired_tokens
+from tasks.clean_email_tokens import delete_expired_tokens
 
 NOW = datetime(2026, 12, 2, 12, 0, tzinfo=UTC)
 
 
-def token(name: str, expires_at: datetime, used: bool = False) -> EmailSignInToken:
-    return EmailSignInToken(
+def token(name: str, expires_at: datetime, used: bool = False) -> EmailToken:
+    return EmailToken(
         token_hash=name,
         email=f"{name}@example.com",
+        purpose=TokenPurpose.SIGN_IN,
         return_to="/",
         expires_at=expires_at,
         used_at=NOW if used else None,
@@ -20,13 +21,13 @@ def token(name: str, expires_at: datetime, used: bool = False) -> EmailSignInTok
 
 
 async def stored_hashes(session: AsyncSession) -> set[str]:
-    return set(await session.scalars(select(EmailSignInToken.token_hash)))
+    return set(await session.scalars(select(EmailToken.token_hash)))
 
 
 async def test_expired_tokens_are_deleted_and_live_ones_kept(
     db_session: AsyncSession,
 ) -> None:
-    await db_session.execute(delete(EmailSignInToken))
+    await db_session.execute(delete(EmailToken))
     db_session.add_all(
         [
             token("expired", NOW - timedelta(seconds=1)),
@@ -43,7 +44,7 @@ async def test_expired_tokens_are_deleted_and_live_ones_kept(
 
 
 async def test_running_twice_gives_the_same_result(db_session: AsyncSession) -> None:
-    await db_session.execute(delete(EmailSignInToken))
+    await db_session.execute(delete(EmailToken))
     db_session.add_all([token("expired", NOW - timedelta(hours=1))])
     await db_session.flush()
 
@@ -54,7 +55,7 @@ async def test_running_twice_gives_the_same_result(db_session: AsyncSession) -> 
 
 
 async def test_an_empty_table_is_fine(db_session: AsyncSession) -> None:
-    await db_session.execute(delete(EmailSignInToken))
+    await db_session.execute(delete(EmailToken))
 
     await delete_expired_tokens(db_session, NOW)
 

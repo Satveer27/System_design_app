@@ -1,4 +1,4 @@
-"""email sign-in tokens
+"""email tokens and passwords
 
 Revision ID: c5d8e1f2a4b6
 Revises: a948b9ca590a
@@ -18,12 +18,15 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
+    op.add_column("users", sa.Column("password_hash", sa.String(), nullable=True))
     op.create_table(
-        "email_sign_in_tokens",
+        "email_tokens",
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column("token_hash", sa.String(), nullable=False),
         sa.Column("email", sa.String(), nullable=False),
+        sa.Column("purpose", sa.String(), nullable=False),
         sa.Column("return_to", sa.String(), nullable=False),
+        sa.Column("password_hash", sa.String(), nullable=True),
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("used_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column(
@@ -38,4 +41,5 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_table("email_sign_in_tokens")
+    op.drop_table("email_tokens")
+    op.drop_column("users", "password_hash")

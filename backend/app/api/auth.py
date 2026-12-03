@@ -1,6 +1,5 @@
 import logging
 from typing import Annotated
-from urllib.parse import urlencode
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response, status
 from fastapi.responses import RedirectResponse
@@ -24,15 +23,17 @@ from app.auth.dependencies import (
 from app.auth.email import EmailSender
 from app.auth.errors import SignInError
 from app.auth.google import GoogleClient
+from app.auth.links import verify_link
 from app.auth.rate_limit import limit_email_link_requests, limit_google_requests
 from app.config import AuthSettings
 from app.db import get_db_session
+from app.models import TokenPurpose
 from app.schemas.auth import EmailLinkRequest, SessionResponse, User
-from app.services.email_sign_in import (
-    create_sign_in_token,
+from app.services.email_accounts import use_link
+from app.services.email_tokens import (
+    create_token,
     is_single_address,
     normalise_email,
-    use_sign_in_token,
 )
 from app.services.google_sign_in import finish_sign_in, start_sign_in
 from app.services.sessions import start_session
@@ -123,10 +124,8 @@ async def request_email_link(
     await limit_email_link_requests(request, email)
     if not is_single_address(email):
         return
-    token = await create_sign_in_token(db, email, body.return_to)
-    link = f"{settings.api_url.rstrip('/')}/api/auth/email-link/verify?" + urlencode(
-        {"token": token}
-    )
+    token = await create_token(db, email, TokenPurpose.SIGN_IN, body.return_to)
+    link = verify_link(settings, token)
     background_tasks.add_task(sender.send_sign_in_link, email, link)
 
 
@@ -143,7 +142,7 @@ async def verify_email_link(
     token: str = "",
 ) -> RedirectResponse:
     try:
-        user, return_to = await use_sign_in_token(db, token)
+        user, return_to = await use_link(db, token)
     except SignInError as error:
         logger.warning("Email link sign-in failed: %s", error)
         return redirect_to_site(settings, f"/sign-in?error={error.code}")

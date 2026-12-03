@@ -48,6 +48,12 @@ class FakeEmailSender:
     async def send_sign_in_link(self, email: str, link: str) -> None:
         self.sent.append((email, link))
 
+    async def send_sign_up_link(self, email: str, link: str) -> None:
+        self.sent.append((email, link))
+
+    async def send_password_reset_link(self, email: str, link: str) -> None:
+        self.sent.append((email, link))
+
 
 @pytest.fixture
 def email_sender(browser: AsyncClient) -> FakeEmailSender:

@@ -6,9 +6,12 @@ from fastapi.responses import JSONResponse
 from app.auth.errors import (
     AuthError,
     CsrfError,
+    InvalidCredentialsError,
+    InvalidResetLinkError,
     InvalidReturnToError,
     NotSignedInError,
     RateLimitError,
+    WrongCurrentPasswordError,
 )
 from app.schemas.error import ErrorResponse
 from app.services.errors import (
@@ -24,6 +27,9 @@ from app.services.errors import (
 
 STATUS_CODES: dict[type[AuthError], int] = {
     InvalidReturnToError: status.HTTP_400_BAD_REQUEST,
+    InvalidResetLinkError: status.HTTP_400_BAD_REQUEST,
+    WrongCurrentPasswordError: status.HTTP_400_BAD_REQUEST,
+    InvalidCredentialsError: status.HTTP_401_UNAUTHORIZED,
     CsrfError: status.HTTP_403_FORBIDDEN,
     NotSignedInError: status.HTTP_401_UNAUTHORIZED,
     RateLimitError: status.HTTP_429_TOO_MANY_REQUESTS,

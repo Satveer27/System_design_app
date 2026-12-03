@@ -7,12 +7,16 @@ from app.auth.google import GoogleProfile
 from app.models import User
 
 
-async def find_or_create_email_user(db: AsyncSession, email: str) -> User:
-    """The user with this email address, created on first sign-in. Does not commit."""
+async def find_or_create_email_user(
+    db: AsyncSession, email: str, password_hash: str | None = None
+) -> User:
+    """The user with this email address, created on first sign-in. Does not commit.
+
+    The password hash is stored only on a user created here."""
     user = await db.scalar(select(User).where(User.email == email))
     if user:
         return user
-    user = User(email=email)
+    user = User(email=email, password_hash=password_hash)
     db.add(user)
     try:
         await db.flush()

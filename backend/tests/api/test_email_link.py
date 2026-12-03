@@ -9,11 +9,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.rate_limit import EMAIL_LINK_COOLDOWN_SECONDS
 from app.auth.tokens import hash_token
-from app.models import EmailSignInToken, User
+from app.models import EmailToken, TokenPurpose, User
 from app.redis_client import redis_client
-from app.services.email_sign_in import (
-    create_sign_in_token,
-    delete_sign_in_tokens,
+from app.services.email_tokens import (
+    create_token,
+    delete_tokens_for_email,
 )
 from tests.api.conftest import FakeEmailSender
 from tests.conftest import delete_keys
@@ -67,7 +67,7 @@ async def test_the_token_is_stored_hashed(
 ) -> None:
     token = await sent_token(browser, email_sender)
 
-    [stored] = await db_session.scalars(select(EmailSignInToken))
+    [stored] = await db_session.scalars(select(EmailToken))
     assert stored.token_hash == hash_token(token)
     assert token not in (stored.token_hash, stored.email, stored.return_to)
     assert stored.return_to == "/plans"
@@ -106,7 +106,7 @@ async def test_only_a_single_plain_address_is_sent_or_stored(
 
     assert response.status_code == 202
     assert email_sender.sent == []
-    assert list(await db_session.scalars(select(EmailSignInToken))) == []
+    assert list(await db_session.scalars(select(EmailToken))) == []
 
 
 async def test_the_link_ignores_the_host_header(
@@ -127,9 +127,10 @@ async def test_requesting_a_link_deletes_expired_tokens(
     browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
 ) -> None:
     db_session.add(
-        EmailSignInToken(
+        EmailToken(
             token_hash="old",
             email="old@example.com",
+            purpose=TokenPurpose.SIGN_IN,
             return_to="/",
             expires_at=datetime.now(UTC) - timedelta(minutes=1),
         )
@@ -138,7 +139,7 @@ async def test_requesting_a_link_deletes_expired_tokens(
 
     await request_link(browser)
 
-    hashes = list(await db_session.scalars(select(EmailSignInToken.token_hash)))
+    hashes = list(await db_session.scalars(select(EmailToken.token_hash)))
     assert "old" not in hashes
     assert len(hashes) == 1
 
@@ -246,9 +247,7 @@ async def test_an_expired_link_is_refused(
 ) -> None:
     token = await sent_token(browser, email_sender)
     await db_session.execute(
-        update(EmailSignInToken).values(
-            expires_at=datetime.now(UTC) - timedelta(seconds=1)
-        )
+        update(EmailToken).values(expires_at=datetime.now(UTC) - timedelta(seconds=1))
     )
 
     response = await browser.get("/api/auth/email-link/verify", params={"token": token})
@@ -309,10 +308,10 @@ async def test_deleting_an_address_removes_all_its_tokens_and_no_others(
 ) -> None:
     leaving, staying = new_email(), new_email()
     for address in (leaving, leaving, staying):
-        await create_sign_in_token(db_session, address, "/")
-    live = await db_session.scalars(select(EmailSignInToken.email))
+        await create_token(db_session, address, TokenPurpose.SIGN_IN)
+    live = await db_session.scalars(select(EmailToken.email))
     assert sorted(live) == sorted([leaving, leaving, staying])
 
-    await delete_sign_in_tokens(db_session, leaving.upper())
+    await delete_tokens_for_email(db_session, leaving.upper())
 
-    assert list(await db_session.scalars(select(EmailSignInToken.email))) == [staying]
+    assert list(await db_session.scalars(select(EmailToken.email))) == [staying]

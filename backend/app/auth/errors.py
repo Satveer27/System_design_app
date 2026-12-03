@@ -32,6 +32,21 @@ class GoogleError(SignInError):
         super().__init__("Google sign-in failed, try again")
 
 
+class InvalidCredentialsError(AuthError):
+    def __init__(self) -> None:
+        super().__init__("Incorrect email or password")
+
+
+class WrongCurrentPasswordError(InvalidCredentialsError):
+    def __init__(self) -> None:
+        AuthError.__init__(self, "Current password is incorrect")
+
+
+class InvalidResetLinkError(AuthError):
+    def __init__(self) -> None:
+        super().__init__("This reset link is invalid or has expired")
+
+
 class CsrfError(AuthError):
     def __init__(self) -> None:
         super().__init__("Missing or invalid CSRF token")
