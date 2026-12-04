@@ -32,6 +32,18 @@ _Avoid_: FPL user, entry
 The 15 players a manager owns, within the budget and at most three per club.
 _Avoid_: Team, roster
 
+**Purchase price**:
+What a manager paid for a player in their squad.
+_Avoid_: Buy price, cost price
+
+**Selling price**:
+What a manager gets for selling a player: the purchase price plus half of any rise, rounded down to £0.1m, or the price if it has not risen.
+_Avoid_: Sell value, sale price
+
+**Chip**:
+A one-off boost a manager plays in a gameweek. A wildcard or a Free Hit makes every transfer of that gameweek free.
+_Avoid_: Power-up, boost
+
 ## This site
 
 **User**:

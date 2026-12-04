@@ -15,6 +15,7 @@ class ImportedSquad(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     gameweek_id: Mapped[int] = mapped_column(ForeignKey("gameweeks.id"))
+    source_gameweek: Mapped[int] = mapped_column(ForeignKey("gameweeks.id"))
     captain_id: Mapped[int] = mapped_column(ForeignKey("players.id"))
     vice_captain_id: Mapped[int] = mapped_column(ForeignKey("players.id"))
     bank: Mapped[Decimal] = mapped_column(Numeric(4, 1))  # £m
@@ -38,3 +39,4 @@ class ImportedSquadPlayer(Base):
     player_id: Mapped[int] = mapped_column(ForeignKey("players.id"), primary_key=True)
     slot: Mapped[Slot] = mapped_column(Enum(Slot, native_enum=False))
     bench_order: Mapped[int | None]
+    purchase_price: Mapped[Decimal | None] = mapped_column(Numeric(4, 1))  # £m

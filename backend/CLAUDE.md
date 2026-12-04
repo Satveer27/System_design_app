@@ -65,8 +65,10 @@ pipeline/
 ## FPL rules
 - `rules/` is pure Python with no I/O. Squad validity: 15 players (2 GK, 5 DEF, 5 MID, 3 FWD),
   budget, at most three per club, valid starting formation, captain and vice-captain.
-- Transfers are counted against the imported squad; extra transfers cost 4 points each. Chips are
-  ignored in v1.
+- Transfers are counted against the imported squad; extra transfers cost 4 points each. A Plan
+  marked as a wildcard or Free Hit has no points cost; other chips are ignored in v1.
+- A Plan's budget with an imported squad is the bank plus the squad's selling prices. A player
+  of the imported squad costs his selling price in the Plan.
 - The points calculator is tested against FPL's own `explain` breakdowns from stored gameweeks.
 
 ## Pipeline rules

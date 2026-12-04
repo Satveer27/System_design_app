@@ -5,6 +5,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
 from app.rules.squad import Slot
+from app.rules.transfers import Chip
 
 
 class Plan(Base):
@@ -18,6 +19,7 @@ class Plan(Base):
     name: Mapped[str]
     captain_id: Mapped[int | None] = mapped_column(ForeignKey("players.id"))
     vice_captain_id: Mapped[int | None] = mapped_column(ForeignKey("players.id"))
+    chip: Mapped[Chip | None] = mapped_column(Enum(Chip, native_enum=False))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

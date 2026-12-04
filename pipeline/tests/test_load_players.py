@@ -64,6 +64,7 @@ def expected_player(element: dict[str, Any], fetched_at: datetime) -> Row:
         "club_id": element["team"],
         "position": Position(element["element_type"]),
         "price": Decimal(element["now_cost"]) / 10,
+        "start_price": Decimal(element["now_cost"] - element["cost_change_start"]) / 10,
         "ownership_pct": Decimal(element["selected_by_percent"]),
         "form": Decimal(element["form"]),
         "expected_goals": Decimal(element["expected_goals"]),
@@ -110,6 +111,20 @@ async def test_prices_are_stored_in_millions(
 
     stored = await stored_players(db_session)
     assert stored[response["elements"][0]["id"]]["price"] == Decimal("14.5")
+
+
+async def test_the_start_price_is_the_price_less_the_change_since_the_start(
+    db_session: AsyncSession, store: RawStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    response = player_list()
+    response["elements"][0]["now_cost"] = 145
+    response["elements"][0]["cost_change_start"] = -5
+    save_changed_player_list(store, monkeypatch, response)
+
+    await load_players(db_session, store)
+
+    stored = await stored_players(db_session)
+    assert stored[response["elements"][0]["id"]]["start_price"] == Decimal("15.0")
 
 
 async def test_a_player_without_expected_points_is_loaded(

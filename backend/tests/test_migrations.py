@@ -277,3 +277,51 @@ def test_player_fixture_stats_club_opponent_and_side_are_backfilled(
         )
         == []
     )
+
+
+SQUAD_PRICE_COLUMNS = (
+    "SELECT table_name, column_name, is_nullable FROM information_schema.columns "
+    "WHERE (table_name, column_name) IN (('players', 'start_price'), "
+    "('imported_squads', 'source_gameweek'), "
+    "('imported_squad_players', 'purchase_price'), ('plans', 'chip')) "
+    "ORDER BY table_name"
+)
+SQUAD_SEED = [
+    "INSERT INTO clubs (id, name, short_name, fetched_at) "
+    "VALUES (1, 'club', 'C', now())",
+    "INSERT INTO gameweeks (id, deadline_time, is_current, is_next, finished, "
+    "data_checked, fetched_at) VALUES (1, now(), false, false, true, true, now())",
+    f"INSERT INTO players (id, club_id, {PLAYER_COLUMNS}) "
+    f"VALUES (1, 1, {PLAYER_VALUES})",
+    "INSERT INTO users (id, email) VALUES (1, 'a@example.com')",
+    "INSERT INTO imported_squads (id, user_id, gameweek_id, captain_id, "
+    "vice_captain_id, bank, free_transfers) VALUES (1, 1, 1, 1, 1, 0.5, 1)",
+    "INSERT INTO imported_squad_players (squad_id, player_id, slot) "
+    "VALUES (1, 1, 'PITCH')",
+]
+
+
+def test_squad_price_columns_are_added_and_stored_squads_removed(
+    existing_temporary_database: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DB_NAME", existing_temporary_database)
+    config = Config("alembic.ini")
+    command.upgrade(config, "e9b4c7a15d33")
+    asyncio.run(run_sql(SQUAD_SEED))
+
+    command.upgrade(config, "f2c6a8d91b47")
+
+    assert asyncio.run(query_sql(SQUAD_PRICE_COLUMNS)) == [
+        ("imported_squad_players", "purchase_price", "YES"),
+        ("imported_squads", "source_gameweek", "NO"),
+        ("plans", "chip", "YES"),
+        ("players", "start_price", "YES"),
+    ]
+    assert asyncio.run(query_sql("SELECT count(*) FROM imported_squads")) == [(0,)]
+    assert asyncio.run(query_sql("SELECT count(*) FROM imported_squad_players")) == [
+        (0,)
+    ]
+    command.check(config)
+
+    command.downgrade(config, "e9b4c7a15d33")
+    assert asyncio.run(query_sql(SQUAD_PRICE_COLUMNS)) == []
