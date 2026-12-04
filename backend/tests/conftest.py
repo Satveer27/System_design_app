@@ -96,6 +96,7 @@ async def browser(
     app.dependency_overrides = {}
     for session_id in created_session_ids:
         await redis_client.delete(session_key(session_id))
+    await delete_keys("user-sessions:*")
 
 
 @pytest.fixture

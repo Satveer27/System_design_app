@@ -52,7 +52,7 @@ class SessionResponse(BaseModel):
 
 class MeUpdate(BaseModel):
     username: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_]{3,20}$")
-    fpl_team_id: int | None = Field(default=None, ge=1)
+    fpl_team_id: int | None = Field(default=None, ge=1, le=2**31 - 1)
 
     @model_validator(mode="after")
     def username_is_not_null(self) -> Self:

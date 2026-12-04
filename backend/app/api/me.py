@@ -8,7 +8,6 @@ from app.api.errors import error_responses
 from app.api.fpl_squad import get_fpl_transport
 from app.auth.dependencies import (
     SESSION_COOKIE,
-    CurrentSession,
     SessionStoreDependency,
     SignedInUser,
     delete_cookie,
@@ -22,7 +21,7 @@ router = APIRouter(prefix="/me", responses=error_responses(401, 403))
 DbDependency = Annotated[AsyncSession, Depends(get_db_session)]
 
 
-@router.patch("", responses=error_responses(409, 422, 502))
+@router.patch("", responses=error_responses(409, 422, 429, 502))
 async def update_me(
     body: MeUpdate,
     user: SignedInUser,
@@ -36,11 +35,8 @@ async def update_me(
 async def delete_me(
     response: Response,
     user: SignedInUser,
-    session: CurrentSession,
     store: SessionStoreDependency,
     db: DbDependency,
 ) -> None:
-    await accounts.delete_account(db, user)
-    if session:
-        await store.delete(session.id)
+    await accounts.delete_account(db, user, store)
     delete_cookie(response, SESSION_COOKIE)

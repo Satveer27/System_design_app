@@ -1,10 +1,11 @@
 import httpx
 import pytest
-from httpx import AsyncClient
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import inspect, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.fpl_squad import get_fpl_transport
+from app.auth.sessions import session_key, user_sessions_key
 from app.main import app
 from app.models import (
     EmailToken,
@@ -12,12 +13,15 @@ from app.models import (
     TokenPurpose,
     User,
 )
+from app.redis_client import redis_client
+from app.services.accounts import FPL_CHECKS_PER_WINDOW
 from app.services.email_tokens import create_token
-from tests.accounts import add_account
+from tests.accounts import add_account, sign_in
 from tests.api.test_fpl_squad import TEAM_ID, FakeFpl
 from tests.api.test_plans import create_plan, csrf_headers
 from tests.api.test_tier_lists import body
 from tests.api.test_tier_lists import create as create_tier_list
+from tests.conftest import delete_keys
 
 USER_KEYS = {"id", "email", "username", "fpl_team_id"}
 
@@ -234,3 +238,49 @@ async def rows_left_for(
     if tokens:
         left["email_tokens"] = 1
     return left
+
+
+async def test_delete_removes_every_session_of_the_user(
+    signed_in: AsyncClient, db_session: AsyncSession, created_session_ids: list[str]
+) -> None:
+    user_id = (await stored_user(db_session)).id
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="https://test"
+    ) as second:
+        await sign_in(second, db_session)
+        assert len(created_session_ids) == 2
+        response = await signed_in.delete(
+            "/api/me", headers=await csrf_headers(signed_in)
+        )
+        assert response.status_code == 204
+        assert (await second.get("/api/session")).json()["user"] is None
+    keys = [session_key(id) for id in created_session_ids]
+    keys.append(user_sessions_key(user_id))
+    assert await redis_client.exists(*keys) == 0
+
+
+async def test_username_is_not_saved_when_the_team_is_unknown(
+    signed_in: AsyncClient, db_session: AsyncSession, fake_fpl: FakeFpl
+) -> None:
+    username = (await stored_user(db_session)).username
+    response = await patch_me(signed_in, {"username": "x_new", "fpl_team_id": 999})
+    assert response.status_code == 422
+    await db_session.refresh(await stored_user(db_session))
+    assert (await stored_user(db_session)).username == username
+
+
+async def test_team_checks_are_limited_per_user(
+    signed_in: AsyncClient, fake_fpl: FakeFpl
+) -> None:
+    await delete_keys("rate:fpl-team-check:user:*")
+    for _ in range(FPL_CHECKS_PER_WINDOW):
+        assert (await patch_me(signed_in, {"fpl_team_id": TEAM_ID})).status_code == 200
+    calls = len(fake_fpl.requests)
+    response = await patch_me(signed_in, {"fpl_team_id": TEAM_ID})
+    assert response.status_code == 429
+    assert len(fake_fpl.requests) == calls
+    await delete_keys("rate:fpl-team-check:user:*")
+
+
+async def test_team_id_above_the_column_range_is_422(signed_in: AsyncClient) -> None:
+    assert (await patch_me(signed_in, {"fpl_team_id": 2**31})).status_code == 422

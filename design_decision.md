@@ -342,10 +342,13 @@ Clubs are ordered by points, goal difference, goals for, then club id. The table
 
 - **Unknown FPL team ID is a 422 (`UnknownFplTeamError`), separate from the squad import's 409
   `FplTeamNotFoundError`:** no trade-off. The API contract for `PATCH /api/me` requires 422.
-- **Deleting an account removes only the current session from Redis:** trade-off.
-  - Option A: scan Redis for every session of the user. Costs a scan of all sessions per deletion.
-  - Option B (chosen): delete the current session; any other session of the user gets 401
-    because `require_user` finds no user row.
-  - Given up: other sessions' Redis keys stay until they expire (30 days).
+- **Sessions of a user are tracked in a Redis set (trade-off):**
+  - Option A: scan Redis for every session on deletion. Costs a scan of all sessions.
+  - Option B (chosen): `user-sessions:{id}` holds the user's session IDs, added on sign-in and
+    deleted with the sessions on account deletion.
+  - Given up: one extra Redis write per sign-in; signed-out IDs stay in the set until it expires.
+- **FPL team checks are limited to 5 a minute per user (trade-off):** `PATCH /api/me` calls FPL, so
+  an unlimited loop would send FPL unlimited requests. Uses `count_request`; given up: a user
+  correcting a team ID repeatedly may get 429.
 - **No migration:** the unique index on `lower(username)` already exists (`c5d8e1f2a4b6`).
 - **Google linking not built:** the issue says its criterion and contract are not yet written.
