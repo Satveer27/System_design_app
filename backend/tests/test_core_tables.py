@@ -280,6 +280,9 @@ async def test_player_fixture_stats_are_stored_once_per_player_and_fixture(
         "player_id": player.id,
         "fixture_id": 1,
         "gameweek_id": 1,
+        "club_id": home.id,
+        "opponent_id": away.id,
+        "was_home": True,
     } | stats.model_dump()
     await save(
         db_session,

@@ -494,7 +494,7 @@ async def test_a_player_who_changed_club_keeps_the_fixture_they_played(
     assert await stats_of(db_session, CHANGED_CLUB_PLAYER) == {
         explained["fixture"]: expected_stats(element["stats"], 1)
     }
-    assert fpl.element_summary_requests == []
+    assert fpl.element_summary_requests == [CHANGED_CLUB_PLAYER]
 
 
 async def test_a_player_who_changed_club_does_not_fail_when_their_club_has_no_fixture(
@@ -539,3 +539,64 @@ async def test_a_missing_history_row_of_an_unfinished_fixture_is_skipped(
 
     assert list(await stats_of(db_session, 57)) == [CLUB_3_FIXTURE]
     assert list(await stats_of(db_session, 58)) == [CLUB_3_FIXTURE, MOVED_FIXTURE]
+
+
+async def sides_of(session: AsyncSession, player_id: int) -> dict[int, tuple[Any, ...]]:
+    """The player's stored (club, opponent, was_home) by fixture."""
+    session.expire_all()
+    rows = await session.scalars(
+        select(PlayerFixtureStats).where(PlayerFixtureStats.player_id == player_id)
+    )
+    return {
+        row.fixture_id: (row.club_id, row.opponent_id, row.was_home) for row in rows
+    }
+
+
+async def test_a_single_fixture_row_stores_the_club_opponent_and_side(
+    db_session: AsyncSession, store: RawStore, fpl: Fpl
+) -> None:
+    stop_after_gameweek_1(fpl)
+
+    await run_post_gameweek(db_session, store)
+
+    for player_id in SINGLE_PLAYERS:
+        club_id = await db_session.scalar(
+            select(Player.club_id).where(Player.id == player_id)
+        )
+        ((fixture_id, side),) = (await sides_of(db_session, player_id)).items()
+        item = fixture_in(fpl.fixtures, fixture_id)
+        was_home = item["team_h"] == club_id
+        opponent = item["team_a"] if was_home else item["team_h"]
+        assert side == (club_id, opponent, was_home)
+
+
+async def test_a_double_gameweek_row_stores_the_side_from_the_history(
+    db_session: AsyncSession, store: RawStore, fpl: Fpl
+) -> None:
+    stop_after_gameweek_1(fpl)
+    play_moved_fixture_in_gameweek_1(fpl)
+
+    await run_post_gameweek(db_session, store)
+
+    for player_id in DOUBLE_PLAYERS:
+        history = {
+            row["fixture"]: row for row in saved_element_summary(player_id)["history"]
+        }
+        for fixture_id, side in (await sides_of(db_session, player_id)).items():
+            item = fixture_in(fpl.fixtures, fixture_id)
+            row = history[fixture_id]
+            club_id = item["team_h"] if row["was_home"] else item["team_a"]
+            assert side == (club_id, row["opponent_team"], row["was_home"])
+
+
+async def test_a_player_who_changed_club_stores_the_club_they_played_for(
+    db_session: AsyncSession, store: RawStore, fpl: Fpl
+) -> None:
+    stop_after_gameweek_1(fpl)
+    fpl.live = live_of([CHANGED_CLUB_PLAYER])
+
+    await run_post_gameweek(db_session, store)
+
+    assert await sides_of(db_session, CHANGED_CLUB_PLAYER) == {
+        CLUB_9_FIXTURE: (9, 8, True)
+    }

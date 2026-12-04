@@ -14,6 +14,9 @@ class PlayerFixtureStats(Base):
     player_id: Mapped[int] = mapped_column(ForeignKey("players.id"), primary_key=True)
     fixture_id: Mapped[int] = mapped_column(ForeignKey("fixtures.id"), primary_key=True)
     gameweek_id: Mapped[int] = mapped_column(ForeignKey("gameweeks.id"), index=True)
+    club_id: Mapped[int] = mapped_column(ForeignKey("clubs.id"))
+    opponent_id: Mapped[int] = mapped_column(ForeignKey("clubs.id"))
+    was_home: Mapped[bool]
     minutes: Mapped[int]
     goals_scored: Mapped[int]
     assists: Mapped[int]

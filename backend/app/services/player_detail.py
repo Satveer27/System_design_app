@@ -61,7 +61,7 @@ async def player_matches(
 ) -> list[PlayerMatch]:
     """One entry per fixture the player has stats for, oldest first."""
     rows = await session.execute(
-        select(PlayerFixtureStats, Fixture)
+        select(PlayerFixtureStats)
         .join(Fixture, PlayerFixtureStats.fixture_id == Fixture.id)
         .where(PlayerFixtureStats.player_id == player.id)
         .order_by(PlayerFixtureStats.gameweek_id, Fixture.kickoff_time, Fixture.id)
@@ -70,8 +70,8 @@ async def player_matches(
         PlayerMatch(
             gameweek=stats.gameweek_id,
             fixture_id=stats.fixture_id,
-            opponent=clubs[opponent_id(fixture, player.club_id)],
-            was_home=fixture.home_club_id == player.club_id,
+            opponent=clubs[stats.opponent_id],
+            was_home=stats.was_home,
             minutes=stats.minutes,
             total_points=stats.total_points,
             bps=stats.bps,
@@ -80,7 +80,7 @@ async def player_matches(
             expected_goals=float(stats.expected_goals),
             expected_assists=float(stats.expected_assists),
         )
-        for stats, fixture in rows
+        for stats in rows.scalars()
     ]
 
 
