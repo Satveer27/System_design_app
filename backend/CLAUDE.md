@@ -82,7 +82,7 @@ pipeline/
   stored hourly from kickoff until FPL marks the fixture finished.
 - Handle double and blank gameweeks: a player may have two fixtures or none.
 - FPL's expected points (`ep_next`) are saved before every deadline from phase 1 onwards.
-- Failures, shape changes and missed pre-deadline jobs alert on the Discord webhook.
+- Failures, shape changes and missed pre-deadline snapshots alert on the Discord webhook.
 
 ## ML rules (phase 2)
 - Every training run is logged in MLflow with its data window, features, parameters and scores.
@@ -91,7 +91,7 @@ pipeline/
 - Features use only data available before that gameweek's deadline.
 - A retrained model replaces the current version only if it scores better on the walk-forward
   test.
-- Predictions are made in the pre-deadline job, then locked. Never change a locked prediction.
+- Predictions are made in the hourly sync's snapshot step, then locked. Never change a locked prediction.
 
 ## Testing
 - Write the test first. Each acceptance criterion in the issue gets a test.
