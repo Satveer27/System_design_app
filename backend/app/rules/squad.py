@@ -57,17 +57,20 @@ class SquadCheck:
 
 
 def check_squad(
-    players: list[SquadPlayer], captain_id: int | None, vice_captain_id: int | None
+    players: list[SquadPlayer],
+    captain_id: int | None,
+    vice_captain_id: int | None,
+    budget: Decimal = BUDGET,
 ) -> SquadCheck:
     """Lists every FPL squad rule the players, captain and vice-captain break."""
     problems = [
         *size_problems(players),
-        *budget_problems(players),
+        *budget_problems(players, budget),
         *club_problems(players),
         *formation_problems(players),
         *captain_problems(players, captain_id, vice_captain_id),
     ]
-    budget_remaining = BUDGET - sum((p.price for p in players), Decimal(0))
+    budget_remaining = budget - sum((p.price for p in players), Decimal(0))
     return SquadCheck(budget_remaining, problems)
 
 
@@ -89,9 +92,9 @@ def size_problems(players: list[SquadPlayer]) -> list[Problem]:
     return problems
 
 
-def budget_problems(players: list[SquadPlayer]) -> list[Problem]:
-    if sum((p.price for p in players), Decimal(0)) > BUDGET:
-        return [Problem("over_budget", f"The squad costs more than £{BUDGET}m")]
+def budget_problems(players: list[SquadPlayer], budget: Decimal) -> list[Problem]:
+    if sum((p.price for p in players), Decimal(0)) > budget:
+        return [Problem("over_budget", f"The squad costs more than £{budget}m")]
     return []
 
 

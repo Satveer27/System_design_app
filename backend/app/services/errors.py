@@ -73,3 +73,24 @@ class ImportedSquadNotFoundError(Exception):
 
     def __init__(self) -> None:
         super().__init__("No imported squad for this gameweek")
+
+
+class FplTeamNotFoundError(Exception):
+    """FPL has no team with the linked ID."""
+
+    def __init__(self) -> None:
+        super().__init__("FPL has no team with the linked ID, check it on your account")
+
+
+class PlayerDataOutOfDateError(Exception):
+    """The squad has players that are not in the stored player data."""
+
+    def __init__(self) -> None:
+        super().__init__("Unable to load your squad: our player data is out of date")
+
+
+class ImportCooldownError(Exception):
+    """The last import failed a moment ago."""
+
+    def __init__(self) -> None:
+        super().__init__("Wait a few seconds before importing again")

@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import ExpectedPointsSnapshot, Gameweek, ImportedSquad, Player, User
 from app.models import Plan as PlanRow
 from app.models import PlanPlayer as PlanPlayerRow
-from app.rules.squad import Slot, SquadPlayer, check_squad
+from app.rules.squad import BUDGET, Slot, SquadPlayer, check_squad
 from app.rules.transfers import count_transfers, transfer_cost
 from app.schemas.plans import (
     MAX_PLANS_PER_GAMEWEEK,
@@ -189,7 +189,8 @@ def plan_response(
         expected[p.player_id] = (
             snapshot.expected_points if snapshot else player.fpl_expected_points_next
         )
-    check = check_squad(squad, row.captain_id, row.vice_captain_id)
+    budget = imported.budget if imported else BUDGET
+    check = check_squad(squad, row.captain_id, row.vice_captain_id, budget)
     return Plan(
         id=row.id,
         gameweek=row.gameweek_id,

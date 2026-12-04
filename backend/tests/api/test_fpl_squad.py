@@ -17,10 +17,12 @@ from app.models import (
     Player,
     User,
 )
+from app.redis_client import redis_client
 from app.rules.squad import Slot
 from app.services import squad_import
 from tests.api.stored_responses import FIXTURES_DIR
 from tests.api.test_plans import create_plan, csrf_headers, save
+from tests.conftest import delete_keys
 
 TEAM_ID = 1
 ENTRY = FIXTURES_DIR / "entry" / "entry_1.json"
@@ -76,6 +78,7 @@ async def linked(
     )
     yield signed_in
     app.dependency_overrides.pop(get_fpl_transport)
+    await delete_keys("squad-import-cooldown:*")
 
 
 def expected_players(picks: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -297,6 +300,7 @@ async def store_squad_for_another_user(
             captain_id=CAPTAIN,
             vice_captain_id=VICE_CAPTAIN,
             bank=0,
+            budget=100,
             free_transfers=free_transfers,
             players=[
                 ImportedSquadPlayer(
@@ -355,8 +359,63 @@ async def test_a_pick_missing_from_our_players_returns_502(
     response = await get_squad(linked)
 
     assert response.status_code == 502
-    assert response.json() == {"detail": "FPL is not reachable right now"}
+    assert response.json() == {
+        "detail": "Unable to load your squad: our player data is out of date"
+    }
     assert await db_session.scalar(select(ImportedSquad)) is None
+
+
+async def test_an_unknown_team_id_returns_409(
+    linked: AsyncClient, fpl: FakeFpl, db_session: AsyncSession
+) -> None:
+    fpl.status = 404
+
+    response = await get_squad(linked)
+
+    assert response.status_code == 409
+    assert response.json() == {
+        "detail": "FPL has no team with the linked ID, check it on your account"
+    }
+    assert await db_session.scalar(select(ImportedSquad)) is None
+
+
+async def test_a_failed_import_blocks_the_next_one_for_ten_seconds(
+    linked: AsyncClient, fpl: FakeFpl, user: User
+) -> None:
+    fpl.status = 503
+    await get_squad(linked)
+    calls = len(fpl.requests)
+
+    response = await get_squad(linked)
+
+    assert response.status_code == 429
+    assert response.json() == {"detail": "Wait a few seconds before importing again"}
+    assert len(fpl.requests) == calls
+    key = f"squad-import-cooldown:{user.id}"
+    assert 0 < await redis_client.ttl(key) <= 10
+
+
+async def test_a_successful_import_starts_no_cooldown(
+    linked: AsyncClient, fpl: FakeFpl
+) -> None:
+    await get_squad(linked, gameweek=10)
+
+    assert (await get_squad(linked, gameweek=14)).status_code == 200
+
+
+async def test_an_imported_squad_sets_the_budget_of_its_plans(
+    linked: AsyncClient, stored_players: list[Player]
+) -> None:
+    await get_squad(linked)
+    prices = {p.id: float(p.price) for p in stored_players}
+    cost = sum(prices[pick["element"]] for pick in GW10_PICKS)
+
+    imported = (await create_from_squad(linked)).json()["validation"]
+    blank = (await create_plan(linked)).json()["validation"]
+
+    assert imported["budget_remaining"] == pytest.approx(103.4 - cost)
+    assert "over_budget" not in [p["code"] for p in imported["problems"]]
+    assert blank["budget_remaining"] == 103.4
 
 
 async def test_a_racing_import_returns_the_squad_stored_first(

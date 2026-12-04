@@ -21,7 +21,7 @@ def get_fpl_transport() -> httpx.BaseTransport | None:
     return None
 
 
-@router.get("", responses=error_responses(404, 409, 502))
+@router.get("", responses=error_responses(404, 409, 429, 502))
 async def get_fpl_squad(
     session: Session,
     user: SignedInUser,

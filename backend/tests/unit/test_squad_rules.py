@@ -61,6 +61,16 @@ def test_over_budget() -> None:
     assert result.budget_remaining == Decimal("-0.1")
 
 
+def test_a_larger_budget_allows_a_dearer_squad() -> None:
+    squad = valid_squad()
+    squad[0] = SquadPlayer(1, GK, 0, Decimal("30.1"), Slot.PITCH, None)
+
+    result = check_squad(squad, 10, 9, budget=Decimal("101.0"))
+
+    assert result.problems == []
+    assert result.budget_remaining == Decimal("0.9")
+
+
 def test_exactly_the_budget_is_allowed() -> None:
     squad = valid_squad()
     squad[0] = SquadPlayer(1, GK, 0, Decimal("30.0"), Slot.PITCH, None)

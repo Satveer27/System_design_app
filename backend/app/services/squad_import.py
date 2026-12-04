@@ -8,21 +8,26 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.fpl.client import fetch_entry, fetch_picks
 from app.fpl.entry import Picks, parse_entry, parse_picks
-from app.fpl.errors import FplError
+from app.fpl.errors import FplError, FplNotFoundError
 from app.models import Gameweek, Player, User
 from app.models import ImportedSquad as SquadRow
 from app.models import ImportedSquadPlayer as SquadPlayerRow
+from app.redis_client import redis_client
 from app.rules.squad import STARTERS, Slot
 from app.schemas.fpl_squad import FplSquad, FreeTransfersUpdate
 from app.schemas.plans import PlanPlayer
 from app.services.errors import (
+    FplTeamNotFoundError,
     FplUnreachableError,
     GameweekNotFoundError,
+    ImportCooldownError,
     ImportedSquadNotFoundError,
     NoFplTeamLinkedError,
+    PlayerDataOutOfDateError,
 )
 
 DEFAULT_FREE_TRANSFERS = 1
+FAILED_IMPORT_COOLDOWN_SECONDS = 10
 
 
 async def get_fpl_squad(
@@ -69,20 +74,22 @@ async def import_squad(
     if user.fpl_team_id is None:
         raise NoFplTeamLinkedError
     user_id = user.id
-    picks = await fetch_current_picks(user.fpl_team_id, gameweek, transport)
-    known = set(
-        await session.scalars(
-            select(Player.id).where(Player.id.in_([p.element for p in picks.picks]))
-        )
-    )
-    if known != {pick.element for pick in picks.picks}:
-        raise FplUnreachableError
+    cooldown_key = f"squad-import-cooldown:{user_id}"
+    if await redis_client.exists(cooldown_key):
+        raise ImportCooldownError
+    try:
+        picks = await fetch_current_picks(user.fpl_team_id, gameweek, transport)
+        await require_known_players(session, picks)
+    except (FplTeamNotFoundError, FplUnreachableError, PlayerDataOutOfDateError):
+        await redis_client.set(cooldown_key, 1, ex=FAILED_IMPORT_COOLDOWN_SECONDS)
+        raise
     row = SquadRow(
         user_id=user_id,
         gameweek_id=gameweek,
         captain_id=next(p.element for p in picks.picks if p.is_captain),
         vice_captain_id=next(p.element for p in picks.picks if p.is_vice_captain),
         bank=Decimal(picks.entry_history.bank) / 10,
+        budget=Decimal(picks.entry_history.value + picks.entry_history.bank) / 10,
         free_transfers=DEFAULT_FREE_TRANSFERS,
         players=[squad_player_row(pick.element, pick.position) for pick in picks.picks],
     )
@@ -99,17 +106,31 @@ async def import_squad(
     return row
 
 
+async def require_known_players(session: AsyncSession, picks: Picks) -> None:
+    wanted = {pick.element for pick in picks.picks}
+    known = await session.scalars(select(Player.id).where(Player.id.in_(wanted)))
+    if set(known) != wanted:
+        raise PlayerDataOutOfDateError
+
+
 async def fetch_current_picks(
     team_id: int, gameweek: int, transport: httpx.BaseTransport | None
 ) -> Picks:
     """Picks of the gameweek, or of the team's latest gameweek if it has not started."""
     try:
-        entry = parse_entry(await asyncio.to_thread(fetch_entry, team_id, transport))
+        entry = parse_entry(await fetch_team(team_id, transport))
         picks_gameweek = min(gameweek, entry.current_event or gameweek)
         raw = await asyncio.to_thread(fetch_picks, team_id, picks_gameweek, transport)
         return parse_picks(raw)
     except FplError as error:
         raise FplUnreachableError from error
+
+
+async def fetch_team(team_id: int, transport: httpx.BaseTransport | None) -> bytes:
+    try:
+        return await asyncio.to_thread(fetch_entry, team_id, transport)
+    except FplNotFoundError as error:
+        raise FplTeamNotFoundError from error
 
 
 def squad_player_row(player_id: int, position: int) -> SquadPlayerRow:
