@@ -47,6 +47,13 @@ class PlayerNotFoundError(Exception):
         super().__init__("Player not found")
 
 
+class ClubNotFoundError(Exception):
+    """No stored club matches the request."""
+
+    def __init__(self) -> None:
+        super().__init__("Club not found")
+
+
 class TierListLimitError(Exception):
     """The user already has the most tier lists allowed."""
 
