@@ -20,6 +20,12 @@ session; nothing is estimated.
 - **Method:** a throwaway pytest that replaced `app.fpl.client.fetch` with a counter serving the saved real responses, ran each job's steps once with no fixture started, and printed the calls per job; run once on `origin/main` and once on this branch. The daily totals are the per-run counts times the DAG schedules, not a count over a day. `live` and `element-summary` requests for fixtures in play are unchanged and not counted
 - **Change:** one hourly job loads clubs, gameweeks, players and fixtures and saves the pre-deadline snapshot; the daily sync is removed and `post_gameweek` reads the stored fixtures
 
+### 2026-12-04: players list and top queries (#66)
+- **Before:** median 0.514 to 0.893 ms per query (list: 0.769 / 0.817 / 0.893 ms sorted by total_points / form / price; top MID: 0.514 / 0.542 / 0.631 ms; price filter + total_points sort: 0.850 ms); plan `Seq Scan` + `Sort`
+- **After:** median 0.139 to 0.183 ms (list: 0.161 / 0.183 / 0.149 ms; top MID: 0.183 / 0.154 / 0.139 ms; price filter: 0.151 ms); plan `Index Scan` on the new index, no `Sort`
+- **Method:** `EXPLAIN (ANALYZE, FORMAT JSON)` "Execution Time" of the exact SQL the list and top services build, 30 runs each, median, after `ANALYZE players`, on the 675 players of `tests/fixtures/bootstrap_static.json` in the slot's local PostgreSQL
+- **Change:** three indexes on `players (total_points DESC NULLS LAST, id)`, `(form ...)`, `(price ...)`
+
 ### 2026-12-03: event-loop time per email send (#32)
 - **Before:** median 271.5 ms per send (min 260.6, max 583.1) spent opening an `httpx.AsyncClient`, blocking the event loop
 - **After:** 0 client openings per send; one client is opened at startup

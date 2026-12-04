@@ -360,6 +360,11 @@ Clubs are ordered by points, goal difference, goals for, then club id. The table
 - **Unknown id checked before the write, on DELETE too (no trade-off).** The contract gives 404 for both methods, so the player or club row is looked up first.
 - **`data_updated_at` in the list (no trade-off).** The issue's conventions put it on every list response, as on the Plans list; it is the latest player fetch time.
 
+## #66 Index the players filter and sort columns
+
+- **Sort indexes on `total_points`, `form` and `price` only (trade-off).** Options: no index (a sequential scan and sort, 0.5 to 0.9 ms at 675 rows), indexes on all 16 sort columns, or indexes on the three measured candidates. Each index was kept only because the plan switched from `Seq Scan` + `Sort` to an `Index Scan` and the median fell (see `METRICS.md`). Each index is `(column DESC NULLS LAST, id)` to match `sort_order`. Given up: slower writes on the daily player upsert, and the other sort columns still scan.
+- **No index for `max_price` alone (no trade-off).** The price filter query is served by the sort index; not measured separately.
+
 ## #86 Pipeline: one hourly sync for players, prices, fixtures and expected points
 
 - **One hourly job replaces `daily_sync` and `pre_deadline` (trade-off, Sat's decision).** Options: keep the daily sync and load players in the hourly `pre_deadline` run too, or one hourly job that loads everything. `pre_deadline` already fetched the player list every hour and loaded only gameweeks from it, so prices were up to a day old with the data in hand. Chose one job. Given up: 24 runs a day now write `clubs`, `players` and `fixtures`, and a player list rejected by a shape check stops every table for that hour, not only the snapshot.
