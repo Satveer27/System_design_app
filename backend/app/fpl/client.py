@@ -1,6 +1,6 @@
 import httpx
 
-from app.fpl.errors import FplRequestError
+from app.fpl.errors import FplNotFoundError, FplRequestError
 
 BOOTSTRAP_URL = "https://fantasy.premierleague.com/api/bootstrap-static/"
 FIXTURES_URL = "https://fantasy.premierleague.com/api/fixtures/"
@@ -34,6 +34,18 @@ def fetch_element_summary(
     return fetch(f"{API_URL}/element-summary/{player_id}/", transport)
 
 
+def fetch_entry(team_id: int, transport: httpx.BaseTransport | None = None) -> bytes:
+    """The raw response describing one manager's team."""
+    return fetch(f"{API_URL}/entry/{team_id}/", transport)
+
+
+def fetch_picks(
+    team_id: int, gameweek: int, transport: httpx.BaseTransport | None = None
+) -> bytes:
+    """The raw response with one team's 15 picks and bank for a gameweek."""
+    return fetch(f"{API_URL}/entry/{team_id}/event/{gameweek}/picks/", transport)
+
+
 def fetch(url: str, transport: httpx.BaseTransport | None) -> bytes:
     try:
         with httpx.Client(
@@ -44,6 +56,8 @@ def fetch(url: str, transport: httpx.BaseTransport | None) -> bytes:
             response = client.get(url)
     except httpx.HTTPError as error:
         raise FplRequestError(f"Request to {url} failed: {error}") from error
+    if response.status_code == httpx.codes.NOT_FOUND:
+        raise FplNotFoundError(f"{url} returned {response.status_code}")
     if response.status_code != httpx.codes.OK:
         raise FplRequestError(f"{url} returned {response.status_code}")
     return response.content

@@ -120,6 +120,7 @@ async def test_a_blank_plan_has_the_contract_shape(signed_in: AsyncClient) -> No
         "captain_id": None,
         "vice_captain_id": None,
         "validation": {"valid": False, "budget_remaining": 100.0},
+        "transfers": None,
         "fpl_expected_points_total": 0.0,
         "data_updated_at": "2026-11-30T12:00:00Z",
     }

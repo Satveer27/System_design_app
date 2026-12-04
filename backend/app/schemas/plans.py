@@ -33,6 +33,12 @@ class PlanValidation(BaseModel):
     problems: list[PlanProblem]
 
 
+class Transfers(BaseModel):
+    count: int
+    free: int
+    cost_points: int
+
+
 class Plan(BaseModel):
     id: int
     gameweek: int
@@ -41,6 +47,7 @@ class Plan(BaseModel):
     captain_id: int | None
     vice_captain_id: int | None
     validation: PlanValidation
+    transfers: Transfers | None
     fpl_expected_points_total: float
     data_updated_at: datetime | None
     created_at: datetime
@@ -55,7 +62,7 @@ class PlanList(BaseModel):
 class PlanCreate(BaseModel):
     gameweek: Annotated[int, Field(ge=1, le=38)]
     name: PlanName
-    start_from: Literal["blank"]
+    start_from: Literal["blank", "imported_squad"]
 
 
 class PlanUpdate(BaseModel):
