@@ -97,16 +97,14 @@ async def store_gameweek(
             continue
         fixtures = [pending_by_id[fixture] for fixture in fixture_ids]
         club_id = player_clubs[player.id]
-        if plays_twice(club_id, fixtures, double_clubs) or not any(
-            club_id in (item.home_club_id, item.away_club_id) for item in fixtures
+        if plays_twice(club_id, fixtures, double_clubs) or not played_for_club(
+            club_id, fixtures
         ):
             rows += await history_rows(
                 store, gameweek_id, player.id, pending_by_id, fixture_ids, finished_ids
             )
         else:
-            rows.append(
-                single_fixture_row(gameweek_id, player, fixtures, club_id, fixture_ids)
-            )
+            rows.append(single_fixture_row(gameweek_id, player, fixtures, club_id))
 
     await store_rows(session, rows)
     if unstored_players:
@@ -129,6 +127,10 @@ async def clubs_playing_twice(session: AsyncSession, gameweek_id: int) -> set[in
     return {club for club, count in played.items() if count > 1}
 
 
+def played_for_club(club_id: int, fixtures: list[Fixture]) -> bool:
+    return any(club_id in (item.home_club_id, item.away_club_id) for item in fixtures)
+
+
 def plays_twice(club_id: int, fixtures: list[Fixture], double_clubs: set[int]) -> bool:
     """Whether the player's club, or either club of the fixtures if the player's club
     is not in them, has two fixtures in the gameweek."""
@@ -145,10 +147,10 @@ def single_fixture_row(
     player: LivePlayer,
     fixtures: list[Fixture],
     club_id: int,
-    fixture_ids: list[int],
 ) -> StatsRow:
     """Returns the row of a player whose club plays the one fixture."""
-    if len(fixture_ids) != 1:
+    if len(fixtures) != 1:
+        fixture_ids = [item.id for item in fixtures]
         raise FplShapeError(
             f"Player {player.id} has fixtures {fixture_ids} in gameweek {gameweek_id}, "
             "but their club has one"
@@ -174,8 +176,8 @@ async def history_rows(
     finished_ids: set[int],
 ) -> list[StatsRow]:
     """Returns one row per fixture from the player's `element-summary` history, which
-    has the club the player played for. A fixture missing from it fails the run if the
-    fixture is finished."""
+    has `opponent_team` and `was_home`; the club comes from the fixture. A fixture
+    missing from it fails the run if the fixture is finished."""
     await asyncio.sleep(ELEMENT_SUMMARY_DELAY_SECONDS)
     body = fetch_element_summary(player_id)
     store.save(f"{ELEMENT_SUMMARY_ENDPOINT}/{player_id}", body, gameweek_id)

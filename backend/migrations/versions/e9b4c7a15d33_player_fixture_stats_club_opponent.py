@@ -23,7 +23,7 @@ def upgrade() -> None:
     op.add_column(TABLE, sa.Column("club_id", sa.Integer(), nullable=True))
     op.add_column(TABLE, sa.Column("opponent_id", sa.Integer(), nullable=True))
     op.add_column(TABLE, sa.Column("was_home", sa.Boolean(), nullable=True))
-    # Rows whose player's current club played the fixture are filled from it.
+    # Fills rows whose player's current club played the fixture.
     op.execute(
         """
         UPDATE player_fixture_stats AS stats
@@ -37,8 +37,7 @@ def upgrade() -> None:
           AND players.club_id IN (fixtures.home_club_id, fixtures.away_club_id)
         """
     )
-    # Any other row is deleted and its fixture is marked incomplete for the next
-    # post-gameweek run to store again.
+    # Deletes every other row and marks its fixture's stats incomplete.
     op.execute(
         """
         UPDATE fixtures SET stats_complete = false

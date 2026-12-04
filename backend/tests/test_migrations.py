@@ -183,3 +183,97 @@ def test_player_fixture_stats_table_is_created_and_removed(
 
     command.downgrade(config, "94252e1753d6")
     assert "player_fixture_stats" not in asyncio.run(current_indexes())
+
+
+STATS_COLUMNS = (
+    "minutes, goals_scored, assists, clean_sheets, goals_conceded, saves, bonus, bps, "
+    "expected_goals, expected_assists, expected_goals_conceded, "
+    "defensive_contribution, total_points"
+)
+STATS_VALUES = "90, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0"
+PLAYER_COLUMNS = (
+    "first_name, second_name, web_name, position, price, status, news, ownership_pct, "
+    "form, total_points, minutes, goals_scored, assists, clean_sheets, goals_conceded, "
+    "saves, bonus, bps, expected_goals, expected_assists, fetched_at"
+)
+PLAYER_VALUES = (
+    "'a', 'b', 'c', 'MID', 5.0, 'a', '', 1.0, 1.0, "
+    "0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, now()"
+)
+
+# Fixture 1: club 1 home v club 2. Fixture 2: club 2 home v club 3.
+# Player 1 (club 1) was home in fixture 1, player 2 (club 2) away in fixture 1,
+# player 3 (club 1) is not in fixture 2.
+SEED = [
+    "INSERT INTO clubs (id, name, short_name, fetched_at) "
+    "SELECT n, 'club', 'C', now() FROM generate_series(1, 3) AS n",
+    "INSERT INTO gameweeks (id, deadline_time, is_current, is_next, finished, "
+    "data_checked, fetched_at) VALUES (1, now(), false, false, true, true, now())",
+    "INSERT INTO fixtures (id, gameweek_id, home_club_id, away_club_id, "
+    "home_difficulty, away_difficulty, stats_complete, fetched_at) VALUES "
+    "(1, 1, 1, 2, 2, 3, true, now()), (2, 1, 2, 3, 2, 3, true, now())",
+    f"INSERT INTO players (id, club_id, {PLAYER_COLUMNS}) VALUES "
+    f"(1, 1, {PLAYER_VALUES}), (2, 2, {PLAYER_VALUES}), (3, 1, {PLAYER_VALUES})",
+    f"INSERT INTO player_fixture_stats (player_id, fixture_id, gameweek_id, "
+    f"{STATS_COLUMNS}) VALUES (1, 1, 1, {STATS_VALUES}), (2, 1, 1, {STATS_VALUES}), "
+    f"(3, 2, 1, {STATS_VALUES})",
+]
+
+
+async def run_sql(statements: list[str]) -> None:
+    engine = create_async_engine(Settings().database_url)
+    async with engine.begin() as connection:
+        for statement in statements:
+            await connection.execute(text(statement))
+    await engine.dispose()
+
+
+async def query_sql(statement: str) -> list[tuple[object, ...]]:
+    engine = create_async_engine(Settings().database_url)
+    async with engine.connect() as connection:
+        rows = [tuple(row) for row in await connection.execute(text(statement))]
+    await engine.dispose()
+    return rows
+
+
+def test_player_fixture_stats_club_opponent_and_side_are_backfilled(
+    existing_temporary_database: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DB_NAME", existing_temporary_database)
+    config = Config("alembic.ini")
+    command.upgrade(config, "d7a3b9c41e20")
+    asyncio.run(run_sql(SEED))
+
+    command.upgrade(config, "e9b4c7a15d33")
+
+    assert asyncio.run(
+        query_sql(
+            "SELECT player_id, fixture_id, club_id, opponent_id, was_home "
+            "FROM player_fixture_stats ORDER BY player_id"
+        )
+    ) == [(1, 1, 1, 2, True), (2, 1, 2, 1, False)]
+    assert asyncio.run(
+        query_sql("SELECT id, stats_complete FROM fixtures ORDER BY id")
+    ) == [(1, True), (2, False)]
+    assert (
+        asyncio.run(
+            query_sql(
+                "SELECT column_name FROM information_schema.columns "
+                "WHERE table_name = 'player_fixture_stats' AND is_nullable = 'YES' "
+                "AND column_name IN ('club_id', 'opponent_id', 'was_home')"
+            )
+        )
+        == []
+    )
+
+    command.downgrade(config, "d7a3b9c41e20")
+    assert (
+        asyncio.run(
+            query_sql(
+                "SELECT column_name FROM information_schema.columns "
+                "WHERE table_name = 'player_fixture_stats' "
+                "AND column_name IN ('club_id', 'opponent_id', 'was_home')"
+            )
+        )
+        == []
+    )
