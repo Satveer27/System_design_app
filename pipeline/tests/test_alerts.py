@@ -10,7 +10,7 @@ import pytest
 
 from tasks import alerts
 
-MESSAGE_HEAD = "Airflow task failed\nDAG: daily_sync\nTask: load_players\n"
+MESSAGE_HEAD = "Airflow task failed\nDAG: hourly_sync\nTask: load_players\n"
 
 WEBHOOK_URL = "https://discord.example/api/webhooks/1/secret-token"
 
@@ -34,30 +34,33 @@ def sent_payload(urlopen: MagicMock) -> dict[str, object]:
 
 
 def failure_context(**extra: object) -> dict[str, object]:
-    return {"ti": SimpleNamespace(dag_id="daily_sync", task_id="load_players"), **extra}
+    return {
+        "ti": SimpleNamespace(dag_id="hourly_sync", task_id="load_players"),
+        **extra,
+    }
 
 
 def test_message_names_the_dag_task_and_error() -> None:
-    message = alerts.format_failure("daily_sync", "load_players", KeyError("now_cost"))
+    message = alerts.format_failure("hourly_sync", "load_players", KeyError("now_cost"))
 
     assert message == MESSAGE_HEAD + "Error: KeyError: 'now_cost'"
 
 
 def test_message_accepts_an_error_given_as_text() -> None:
-    message = alerts.format_failure("daily_sync", "load_players", "worker lost")
+    message = alerts.format_failure("hourly_sync", "load_players", "worker lost")
 
     assert message.endswith("\nError: worker lost")
 
 
 def test_message_says_when_the_error_is_unknown() -> None:
-    message = alerts.format_failure("daily_sync", "load_players", None)
+    message = alerts.format_failure("hourly_sync", "load_players", None)
 
     assert message.endswith("\nError: unknown")
 
 
 def test_long_message_is_cut_to_the_discord_limit() -> None:
     message = alerts.format_failure(
-        "daily_sync", "load_players", ValueError("x" * 5000)
+        "hourly_sync", "load_players", ValueError("x" * 5000)
     )
 
     assert len(message) == 2000
@@ -105,7 +108,7 @@ def test_without_a_webhook_the_failure_is_only_logged(
 
     urlopen.assert_not_called()
     assert "DISCORD_WEBHOOK_URL is not set" in caplog.text
-    assert "daily_sync" in caplog.text
+    assert "hourly_sync" in caplog.text
     assert "load_players" in caplog.text
     assert "boom" in caplog.text
 

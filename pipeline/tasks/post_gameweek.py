@@ -15,8 +15,7 @@ from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tasks.daily_sync import run_with_session
-from tasks.load_fixtures import load_fixtures, save_fixtures
+from tasks.hourly_sync import run_with_session
 from tasks.raw_store import RawStore
 
 log = logging.getLogger(__name__)
@@ -30,10 +29,8 @@ StatsRow = dict[str, Any]
 
 
 async def run_post_gameweek(session: AsyncSession, store: RawStore) -> None:
-    """Refreshes the fixtures, then stores the stats of every started fixture whose
-    stats are not complete, one gameweek at a time."""
-    save_fixtures(store)
-    await load_fixtures(session, store)
+    """Stores the stats of every stored started fixture whose stats are not complete,
+    one gameweek at a time."""
     pending = list(
         await session.scalars(
             select(Fixture)
