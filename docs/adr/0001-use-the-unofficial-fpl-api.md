@@ -14,5 +14,5 @@ All current-season data comes from the undocumented endpoints that the FPL websi
 ## Consequences
 
 - FPL's terms forbid automated access and commercial reuse. The site stays free and non-commercial and credits FPL; no permission was sought.
-- The endpoints can change without notice. Every response is stored raw in S3, the daily sync checks the data's shape and alerts on change, and the site shows the last saved data if FPL is unavailable.
-- Requests are few: a handful per day, plus two per team import, stored for the gameweek.
+- The endpoints can change without notice. Every response is stored raw in S3, the hourly sync checks the data's shape and alerts on change, and the site shows the last saved data if FPL is unavailable.
+- Requests are few: two per hourly sync (about 48 a day), a few more while fixtures are in play, plus two per team import, stored for the gameweek.

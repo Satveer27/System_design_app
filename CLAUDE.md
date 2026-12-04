@@ -24,7 +24,8 @@ Work only on the phase your issue belongs to.
 
 ## Architecture
 - FPL API → raw responses in S3 → clean tables in PostgreSQL (RDS in production) → API → site.
-- Airflow on an Oracle server runs the daily sync, the pre-deadline job and the post-gameweek job.
+- Airflow on an Oracle server runs the hourly sync, which also saves the pre-deadline snapshot,
+  and the post-gameweek job.
 - The website only reads stored data. It never calls FPL, except to import a manager's squad.
 - Production: site on Vercel at the root domain, API at `api.` on the Oracle server behind Caddy.
 

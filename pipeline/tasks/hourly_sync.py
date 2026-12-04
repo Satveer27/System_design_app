@@ -1,4 +1,4 @@
-"""Steps of the daily sync. Both responses are saved and every shape check is run,
+"""Steps of the hourly sync. The player list is saved and its shape checks are run,
 including the one against stored players, before any table changes."""
 
 import asyncio
@@ -17,7 +17,8 @@ from tasks.load_clubs_gameweeks import (
 )
 from tasks.load_fixtures import load_fixtures, save_fixtures
 from tasks.load_players import check_enough_players_listed, load_players
-from tasks.raw_store import RawStore
+from tasks.pre_deadline import run_pre_deadline
+from tasks.raw_store import RawStore, utc_now
 
 
 def save_player_list(store: RawStore) -> None:
@@ -32,6 +33,10 @@ async def check_stored_players(session: AsyncSession, store: RawStore) -> None:
     body = store.read_latest(BOOTSTRAP_ENDPOINT).body
     players = parse_bootstrap(body).players
     await check_enough_players_listed(session, {player.id for player in players})
+
+
+async def save_expected_points(session: AsyncSession, store: RawStore) -> None:
+    await run_pre_deadline(session, store, utc_now())
 
 
 def run_with_session(
@@ -53,10 +58,6 @@ def save_player_list_task() -> None:
     save_player_list(RawStore(S3Settings()))
 
 
-def save_fixtures_task() -> None:
-    save_fixtures(RawStore(S3Settings()))
-
-
 def check_stored_players_task() -> None:
     run_with_session(check_stored_players)
 
@@ -67,6 +68,14 @@ def load_clubs_gameweeks_task() -> None:
 
 def load_players_task() -> None:
     run_with_session(load_players)
+
+
+def save_expected_points_task() -> None:
+    run_with_session(save_expected_points)
+
+
+def save_fixtures_task() -> None:
+    save_fixtures(RawStore(S3Settings()))
 
 
 def load_fixtures_task() -> None:

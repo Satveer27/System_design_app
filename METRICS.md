@@ -14,6 +14,12 @@ session; nothing is estimated.
 
 ## Entries
 
+### 2026-12-04: FPL requests by the scheduled jobs, and how often prices are loaded (#86)
+- **Before:** 4 requests in an hour when every job runs (`daily_sync` 2, `pre_deadline` 1, `post_gameweek` 1); by the schedules (1 daily run, 24 + 24 hourly runs) that is 50 a day. `players` was loaded by 1 run a day
+- **After:** 2 requests per hourly run (`hourly_sync` 2, `post_gameweek` 0); by the schedule that is 48 a day. `players` is loaded by 24 runs a day
+- **Method:** a throwaway pytest that replaced `app.fpl.client.fetch` with a counter serving the saved real responses, ran each job's steps once with no fixture started, and printed the calls per job; run once on `origin/main` and once on this branch. The daily totals are the per-run counts times the DAG schedules, not a count over a day. `live` and `element-summary` requests for fixtures in play are unchanged and not counted
+- **Change:** one hourly job loads clubs, gameweeks, players and fixtures and saves the pre-deadline snapshot; the daily sync is removed and `post_gameweek` reads the stored fixtures
+
 ### 2026-12-03: event-loop time per email send (#32)
 - **Before:** median 271.5 ms per send (min 260.6, max 583.1) spent opening an `httpx.AsyncClient`, blocking the event loop
 - **After:** 0 client openings per send; one client is opened at startup
