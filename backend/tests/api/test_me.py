@@ -186,6 +186,10 @@ async def test_delete_removes_everything_of_the_user(
     created = await create_tier_list(signed_in, body(stored_players))
     assert created.status_code == 201
     assert (await signed_in.get("/api/me/fpl-squad?gameweek=10")).status_code == 200
+    player = stored_players[0]
+    for kind, item_id in (("players", player.id), ("clubs", player.club_id)):
+        url = f"/api/favourites/{kind}/{item_id}"
+        assert (await signed_in.put(url, headers=headers)).status_code == 204
     await create_token(db_session, user.email, TokenPurpose.PASSWORD_RESET)
     await create_token(db_session, other.email, TokenPurpose.PASSWORD_RESET)
     user_id = user.id
@@ -195,6 +199,8 @@ async def test_delete_removes_everything_of_the_user(
         "plans",
         "tier_lists",
         "imported_squads",
+        "favourite_players",
+        "favourite_clubs",
     }
 
     response = await signed_in.delete("/api/me", headers=headers)

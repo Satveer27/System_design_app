@@ -1,6 +1,7 @@
 from app.models.club import Club
 from app.models.email_token import EmailToken, TokenPurpose
 from app.models.expected_points_snapshot import ExpectedPointsSnapshot
+from app.models.favourite import FavouriteClub, FavouritePlayer
 from app.models.fixture import Fixture
 from app.models.gameweek import Gameweek
 from app.models.imported_squad import ImportedSquad, ImportedSquadPlayer
@@ -14,6 +15,8 @@ __all__ = [
     "Club",
     "EmailToken",
     "ExpectedPointsSnapshot",
+    "FavouriteClub",
+    "FavouritePlayer",
     "Fixture",
     "Gameweek",
     "ImportedSquad",

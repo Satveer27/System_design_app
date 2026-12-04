@@ -8,6 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from app.api import (
     auth,
     clubs,
+    favourites,
     fixtures,
     fpl_squad,
     health,
@@ -57,6 +58,7 @@ def create_app() -> FastAPI:
     app.include_router(fpl_squad.router, prefix="/api")
     app.include_router(plans.router, prefix="/api")
     app.include_router(tier_lists.router, prefix="/api")
+    app.include_router(favourites.router, prefix="/api")
     app.include_router(insights.router, prefix="/api")
     return app
 

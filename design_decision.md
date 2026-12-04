@@ -352,3 +352,10 @@ Clubs are ordered by points, goal difference, goals for, then club id. The table
   correcting a team ID repeatedly may get 429.
 - **No migration:** the unique index on `lower(username)` already exists (`c5d8e1f2a4b6`).
 - **Google linking not built:** the issue says its criterion and contract are not yet written.
+
+## #41 Favourites API
+
+- **Two tables, composite primary keys (trade-off).** Options: one `favourites` table with a kind column and a polymorphic id, or `favourite_players` and `favourite_clubs`. A single table cannot have a foreign key to both players and clubs. Chose two tables keyed on `(user_id, player_id)` and `(user_id, club_id)`, so the key makes duplicates impossible and the foreign keys keep ids valid. Given up: two near-identical sets of service functions.
+- **Idempotent add with `ON CONFLICT DO NOTHING` (no trade-off).** A second PUT inserts nothing and still returns 204; a DELETE of a non-favourite deletes zero rows and returns 204.
+- **Unknown id checked before the write, on DELETE too (no trade-off).** The contract gives 404 for both methods, so the player or club row is looked up first.
+- **No `data_updated_at` in the list (gap).** The issue's contract lists only `players` and `clubs`, so it is left out.

@@ -20,6 +20,7 @@ from app.auth.errors import (
 )
 from app.schemas.error import ErrorResponse
 from app.services.errors import (
+    ClubNotFoundError,
     FplTeamNotFoundError,
     FplUnreachableError,
     GameweekNotFoundError,
@@ -57,6 +58,7 @@ SERVICE_STATUS_CODES: dict[type[Exception], int] = {
     SharedTierListNotFoundError: status.HTTP_404_NOT_FOUND,
     TierListNotFoundError: status.HTTP_404_NOT_FOUND,
     PlayerNotFoundError: status.HTTP_404_NOT_FOUND,
+    ClubNotFoundError: status.HTTP_404_NOT_FOUND,
     PlanLimitError: status.HTTP_409_CONFLICT,
     NoFplTeamLinkedError: status.HTTP_409_CONFLICT,
     FplTeamNotFoundError: status.HTTP_409_CONFLICT,
