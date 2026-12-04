@@ -4,12 +4,19 @@ import asyncio
 import logging
 from collections import Counter
 from collections.abc import Iterable
+from dataclasses import dataclass
 from itertools import batched
 from typing import Any
 
 from app.fpl.client import fetch_element_summary, fetch_live
 from app.fpl.errors import FplShapeError
-from app.fpl.live import LivePlayer, MatchStats, parse_element_summary, parse_live
+from app.fpl.live import (
+    HistoryRow,
+    LivePlayer,
+    MatchStats,
+    parse_element_summary,
+    parse_live,
+)
 from app.models import Fixture, Player, PlayerFixtureStats
 from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
@@ -26,6 +33,16 @@ ELEMENT_SUMMARY_DELAY_SECONDS = 0.5
 INSERT_BATCH_SIZE = 1000
 
 StatsRow = dict[str, Any]
+REPLACED_COLUMNS = [*MatchStats.model_fields, "club_id", "opponent_id", "was_home"]
+
+
+@dataclass(frozen=True)
+class Side:
+    """The club a player played for in a fixture, its opponent and the side."""
+
+    club_id: int
+    opponent_id: int
+    was_home: bool
 
 
 async def run_post_gameweek(session: AsyncSession, store: RawStore) -> None:
@@ -76,12 +93,15 @@ async def store_gameweek(
             unstored_players.append(player.id)
             continue
         fixtures = [pending_by_id[fixture] for fixture in fixture_ids]
-        if plays_twice(player_clubs[player.id], fixtures, double_clubs):
-            rows += await double_gameweek_rows(
-                store, gameweek_id, player.id, fixture_ids, finished_ids
+        club_id = player_clubs[player.id]
+        if plays_twice(club_id, fixtures, double_clubs) or not played_for_club(
+            club_id, fixtures
+        ):
+            rows += await history_rows(
+                store, gameweek_id, player.id, pending_by_id, fixture_ids, finished_ids
             )
         else:
-            rows.append(single_fixture_row(gameweek_id, player, fixture_ids))
+            rows.append(single_fixture_row(gameweek_id, player, fixtures, club_id))
 
     await store_rows(session, rows)
     if unstored_players:
@@ -104,6 +124,10 @@ async def clubs_playing_twice(session: AsyncSession, gameweek_id: int) -> set[in
     return {club for club, count in played.items() if count > 1}
 
 
+def played_for_club(club_id: int, fixtures: list[Fixture]) -> bool:
+    return any(club_id in (item.home_club_id, item.away_club_id) for item in fixtures)
+
+
 def plays_twice(club_id: int, fixtures: list[Fixture], double_clubs: set[int]) -> bool:
     """Whether the player's club, or either club of the fixtures if the player's club
     is not in them, has two fixtures in the gameweek."""
@@ -116,25 +140,41 @@ def plays_twice(club_id: int, fixtures: list[Fixture], double_clubs: set[int]) -
 
 
 def single_fixture_row(
-    gameweek_id: int, player: LivePlayer, fixture_ids: list[int]
+    gameweek_id: int,
+    player: LivePlayer,
+    fixtures: list[Fixture],
+    club_id: int,
 ) -> StatsRow:
-    if len(fixture_ids) != 1:
+    """Returns the row of a player whose club plays the one fixture."""
+    if len(fixtures) != 1:
+        fixture_ids = [item.id for item in fixtures]
         raise FplShapeError(
             f"Player {player.id} has fixtures {fixture_ids} in gameweek {gameweek_id}, "
             "but their club has one"
         )
-    return stats_row(player.id, fixture_ids[0], gameweek_id, player.stats)
+    (fixture,) = fixtures
+    was_home = fixture.home_club_id == club_id
+    opponent_id = fixture.away_club_id if was_home else fixture.home_club_id
+    return stats_row(
+        player.id,
+        fixture.id,
+        gameweek_id,
+        player.stats,
+        Side(club_id, opponent_id, was_home),
+    )
 
 
-async def double_gameweek_rows(
+async def history_rows(
     store: RawStore,
     gameweek_id: int,
     player_id: int,
+    fixtures: dict[int, Fixture],
     fixture_ids: list[int],
     finished_ids: set[int],
 ) -> list[StatsRow]:
-    """Returns one row per fixture from the player's `element-summary` history. A
-    fixture missing from it fails the run if the fixture is finished."""
+    """Returns one row per fixture from the player's `element-summary` history, which
+    has `opponent_team` and `was_home`; the club comes from the fixture. A fixture
+    missing from it fails the run if the fixture is finished."""
     await asyncio.sleep(ELEMENT_SUMMARY_DELAY_SECONDS)
     body = fetch_element_summary(player_id)
     store.save(f"{ELEMENT_SUMMARY_ENDPOINT}/{player_id}", body, gameweek_id)
@@ -145,19 +185,37 @@ async def double_gameweek_rows(
             f"element-summary of player {player_id} has no row for fixtures {missing}"
         )
     return [
-        stats_row(player_id, fixture, gameweek_id, history[fixture])
+        stats_row(
+            player_id,
+            fixture,
+            gameweek_id,
+            history[fixture],
+            history_side(history[fixture], fixtures[fixture]),
+        )
         for fixture in fixture_ids
         if fixture in history
     ]
 
 
+def history_side(row: HistoryRow, fixture: Fixture) -> Side:
+    club_id = fixture.home_club_id if row.was_home else fixture.away_club_id
+    return Side(club_id, row.opponent_team, row.was_home)
+
+
 def stats_row(
-    player_id: int, fixture_id: int, gameweek_id: int, stats: MatchStats
+    player_id: int,
+    fixture_id: int,
+    gameweek_id: int,
+    stats: MatchStats,
+    side: Side,
 ) -> StatsRow:
     return {
         "player_id": player_id,
         "fixture_id": fixture_id,
         "gameweek_id": gameweek_id,
+        "club_id": side.club_id,
+        "opponent_id": side.opponent_id,
+        "was_home": side.was_home,
     } | stats.model_dump(include=set(MatchStats.model_fields))
 
 
@@ -165,7 +223,7 @@ async def store_rows(session: AsyncSession, rows: Iterable[StatsRow]) -> None:
     """Inserts the rows, replacing the stats of rows that already exist."""
     for batch in batched(rows, INSERT_BATCH_SIZE, strict=False):
         statement = insert(PlayerFixtureStats).values(batch)
-        updated = {name: statement.excluded[name] for name in MatchStats.model_fields}
+        updated = {name: statement.excluded[name] for name in REPLACED_COLUMNS}
         await session.execute(
             statement.on_conflict_do_update(
                 index_elements=["player_id", "fixture_id"], set_=updated

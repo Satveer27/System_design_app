@@ -241,12 +241,19 @@ async def test_expected_goals_sum_player_stats_for_and_against(
     )
     db_session.add_all(player_row(p) for p in (home_player, away_player))
     await db_session.flush()
-    for player, xg in ((home_player, "1.25"), (away_player, "0.50")):
+    sides = (
+        (home_player, "1.25", fixture.home_club_id, fixture.away_club_id, True),
+        (away_player, "0.50", fixture.away_club_id, fixture.home_club_id, False),
+    )
+    for player, xg, club_id, opponent_id, was_home in sides:
         db_session.add(
             PlayerFixtureStats(
                 player_id=player.id,
                 fixture_id=fixture.id,
                 gameweek_id=1,
+                club_id=club_id,
+                opponent_id=opponent_id,
+                was_home=was_home,
                 minutes=90,
                 goals_scored=0,
                 assists=0,

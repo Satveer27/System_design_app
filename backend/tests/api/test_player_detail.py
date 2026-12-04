@@ -52,13 +52,19 @@ def history_of(player_id: int) -> list[HistoryRow]:
 
 
 def stats_rows(player_id: int) -> list[PlayerFixtureStats]:
-    started = {f.id: f.gameweek_id for f in FIXTURES if f.started}
+    started = {f.id: f for f in FIXTURES if f.started}
     return [
         PlayerFixtureStats(
             player_id=player_id,
             fixture_id=row.fixture,
-            gameweek_id=started[row.fixture],
-            **row.model_dump(exclude={"fixture"}),
+            gameweek_id=started[row.fixture].gameweek_id,
+            club_id=(
+                started[row.fixture].home_club_id
+                if row.was_home
+                else started[row.fixture].away_club_id
+            ),
+            opponent_id=row.opponent_team,
+            **row.model_dump(exclude={"fixture", "opponent_team"}),
         )
         for row in history_of(player_id)
         if row.fixture in started
@@ -347,3 +353,24 @@ async def test_openapi_describes_the_player_detail(client: AsyncClient) -> None:
     schema = (await client.get("/openapi.json")).json()["components"]["schemas"]
 
     assert set(schema["PlayerDetail"]["properties"]) == DETAIL_KEYS
+
+
+async def test_match_opponent_and_side_come_from_the_stored_row_not_the_current_club(
+    detail_client: AsyncClient, db_session: AsyncSession, stored_detail: None
+) -> None:
+    other_club = 20
+    await db_session.execute(
+        update(PlayerFixtureStats)
+        .where(
+            PlayerFixtureStats.player_id == PLAYER_ID,
+            PlayerFixtureStats.fixture_id == FIXTURE_IN_GW6,
+        )
+        .values(club_id=other_club, opponent_id=other_club, was_home=True)
+    )
+    await db_session.flush()
+
+    body = await get_detail(detail_client)
+
+    match = next(g for g in body["gameweeks"] if g["fixture_id"] == FIXTURE_IN_GW6)
+    assert match["opponent"]["id"] == other_club
+    assert match["was_home"] is True

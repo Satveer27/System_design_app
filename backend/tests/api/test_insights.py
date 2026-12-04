@@ -50,6 +50,16 @@ def expected_involvements(live: LivePlayer) -> Decimal:
     return live.stats.expected_goals + live.stats.expected_assists
 
 
+def home_side(fixture_id: int) -> dict[str, Any]:
+    """The club, opponent and was_home of a player on the fixture's home side."""
+    fixture = next(item for item in FIXTURES if item.id == fixture_id)
+    return {
+        "club_id": fixture.home_club_id,
+        "opponent_id": fixture.away_club_id,
+        "was_home": True,
+    }
+
+
 @pytest.fixture
 async def stored_gameweek_one(db_session: AsyncSession) -> None:
     """The stored real clubs, players and fixtures with the real stats of gameweek 1,
@@ -77,6 +87,7 @@ async def stored_gameweek_one(db_session: AsyncSession) -> None:
             player_id=live.id,
             fixture_id=live.explain[0].fixture,
             gameweek_id=1,
+            **home_side(live.explain[0].fixture),
             **live.stats.model_dump(),
         )
         for live in LIVE_GW1
@@ -563,6 +574,7 @@ async def add_stats(
             player_id=player_id,
             fixture_id=fixture.id,
             gameweek_id=gameweek,
+            **home_side(fixture.id),
             **{
                 **template.stats.model_dump(),
                 "minutes": minutes,

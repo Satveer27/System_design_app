@@ -365,6 +365,12 @@ Clubs are ordered by points, goal difference, goals for, then club id. The table
 - **Sort indexes on `total_points`, `form` and `price` only (trade-off).** Options: no index (a sequential scan and sort, 0.5 to 0.9 ms at 675 rows), indexes on all 16 sort columns, or indexes on the three measured candidates. Each index was kept only because the plan switched from `Seq Scan` + `Sort` to an `Index Scan` and the median fell (see `METRICS.md`). Each index is `(column DESC NULLS LAST, id)` to match `sort_order`. Given up: slower writes on the daily player upsert, and the other sort columns still scan.
 - **No index for `max_price` alone (no trade-off).** The price filter query is served by the sort index; not measured separately.
 
+## #80 Store opponent and was_home on player_fixture_stats
+
+- **Store `club_id`, `opponent_id` and `was_home` on each row (trade-off).** Options: keep deriving them from the fixture and the player's current club, or store them. Deriving is wrong for a player who changed club. Stored columns are right at the cost of three columns per row and a pipeline that must supply them.
+- **Source of the values (trade-off).** A player whose club plays the one fixture gets them from the fixture, with no extra request. A player on a double gameweek, or whose current club is not in the fixture (moved club), gets them from `element-summary` history (`opponent_team`, `was_home`), because `live` does not carry the club. Given up: one more FPL request per moved player.
+- **Migration backfill (trade-off).** Existing rows are filled from the fixture where the player's current club played it. Other rows are deleted and their fixtures set `stats_complete = false`, so the next post-gameweek run stores them again with correct values. Given up: those rows are briefly absent.
+
 ## #86 Pipeline: one hourly sync for players, prices, fixtures and expected points
 
 - **One hourly job replaces `daily_sync` and `pre_deadline` (trade-off, Sat's decision).** Options: keep the daily sync and load players in the hourly `pre_deadline` run too, or one hourly job that loads everything. `pre_deadline` already fetched the player list every hour and loaded only gameweeks from it, so prices were up to a day old with the data in hand. Chose one job. Given up: 24 runs a day now write `clubs`, `players` and `fixtures`, and a player list rejected by a shape check stops every table for that hour, not only the snapshot.

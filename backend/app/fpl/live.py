@@ -40,6 +40,8 @@ class LiveGameweek(BaseModel):
 
 class HistoryRow(MatchStats):
     fixture: int
+    opponent_team: int
+    was_home: bool
 
 
 class ElementSummary(BaseModel):
