@@ -78,7 +78,13 @@ def test_core_tables_are_created_with_indexes_and_removed(
     command.upgrade(config, "head")
     indexes = asyncio.run(current_indexes())
     assert {"clubs", "gameweeks", "players", "fixtures"} <= indexes.keys()
-    assert indexes["players"] == {("club_id",), ("position",)}
+    assert indexes["players"] == {
+        ("club_id",),
+        ("position",),
+        ("total_points", "id"),
+        ("form", "id"),
+        ("price", "id"),
+    }
     assert indexes["fixtures"] == {
         ("gameweek_id",),
         ("home_club_id",),
