@@ -300,7 +300,6 @@ async def store_squad_for_another_user(
             captain_id=CAPTAIN,
             vice_captain_id=VICE_CAPTAIN,
             bank=0,
-            budget=100,
             free_transfers=free_transfers,
             players=[
                 ImportedSquadPlayer(
@@ -403,19 +402,56 @@ async def test_a_successful_import_starts_no_cooldown(
     assert (await get_squad(linked, gameweek=14)).status_code == 200
 
 
-async def test_an_imported_squad_sets_the_budget_of_its_plans(
+async def test_an_unchanged_imported_plan_has_the_bank_left(
+    linked: AsyncClient,
+) -> None:
+    await get_squad(linked)
+
+    validation = (await create_from_squad(linked)).json()["validation"]
+
+    assert validation["budget_remaining"] == pytest.approx(0.9)
+    assert "over_budget" not in [p["code"] for p in validation["problems"]]
+
+
+async def test_a_swap_changes_the_budget_left_by_the_price_difference(
+    linked: AsyncClient, stored_players: list[Player]
+) -> None:
+    await get_squad(linked)
+    plan = (await create_from_squad(linked)).json()
+    prices = {p.id: float(p.price) for p in stored_players}
+    owned = {p["player_id"] for p in plan["players"]}
+    newcomer = next(p.id for p in stored_players if p.id not in owned)
+    swapped = [
+        {**p, "player_id": newcomer} if index == 0 else p
+        for index, p in enumerate(plan["players"])
+    ]
+
+    saved = await save(
+        linked,
+        plan["id"],
+        {
+            "name": "Swapped",
+            "players": swapped,
+            "captain_id": CAPTAIN,
+            "vice_captain_id": VICE_CAPTAIN,
+        },
+    )
+
+    out = plan["players"][0]["player_id"]
+    expected = 0.9 + prices[out] - prices[newcomer]
+    assert saved.json()["validation"]["budget_remaining"] == pytest.approx(expected)
+
+
+async def test_a_blank_plan_in_an_imported_gameweek_has_the_whole_budget(
     linked: AsyncClient, stored_players: list[Player]
 ) -> None:
     await get_squad(linked)
     prices = {p.id: float(p.price) for p in stored_players}
-    cost = sum(prices[pick["element"]] for pick in GW10_PICKS)
+    squad_cost = sum(prices[pick["element"]] for pick in GW10_PICKS)
 
-    imported = (await create_from_squad(linked)).json()["validation"]
     blank = (await create_plan(linked)).json()["validation"]
 
-    assert imported["budget_remaining"] == pytest.approx(103.4 - cost)
-    assert "over_budget" not in [p["code"] for p in imported["problems"]]
-    assert blank["budget_remaining"] == 103.4
+    assert blank["budget_remaining"] == pytest.approx(0.9 + squad_cost)
 
 
 async def test_a_racing_import_returns_the_squad_stored_first(

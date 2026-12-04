@@ -21,7 +21,6 @@ class Pick(BaseModel):
 
 class EntryHistory(BaseModel):
     bank: int  # tenths of £1m
-    value: int  # tenths of £1m
 
 
 class Picks(BaseModel):

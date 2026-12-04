@@ -26,7 +26,6 @@ def upgrade() -> None:
         sa.Column("captain_id", sa.Integer(), nullable=False),
         sa.Column("vice_captain_id", sa.Integer(), nullable=False),
         sa.Column("bank", sa.Numeric(precision=4, scale=1), nullable=False),
-        sa.Column("budget", sa.Numeric(precision=4, scale=1), nullable=False),
         sa.Column("free_transfers", sa.Integer(), nullable=False),
         sa.Column(
             "imported_at",

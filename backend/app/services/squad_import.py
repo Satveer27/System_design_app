@@ -89,7 +89,6 @@ async def import_squad(
         captain_id=next(p.element for p in picks.picks if p.is_captain),
         vice_captain_id=next(p.element for p in picks.picks if p.is_vice_captain),
         bank=Decimal(picks.entry_history.bank) / 10,
-        budget=Decimal(picks.entry_history.value + picks.entry_history.bank) / 10,
         free_transfers=DEFAULT_FREE_TRANSFERS,
         players=[squad_player_row(pick.element, pick.position) for pick in picks.picks],
     )

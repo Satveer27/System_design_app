@@ -128,7 +128,17 @@ async def require_known_players(session: AsyncSession, request: PlanUpdate) -> N
 
 
 async def plan_responses(session: AsyncSession, rows: list[PlanRow]) -> list[Plan]:
+    squads = {
+        (squad.user_id, squad.gameweek_id): squad
+        for squad in await session.scalars(
+            select(ImportedSquad).where(
+                ImportedSquad.user_id.in_({r.user_id for r in rows}),
+                ImportedSquad.gameweek_id.in_({r.gameweek_id for r in rows}),
+            )
+        )
+    }
     player_ids = {p.player_id for row in rows for p in row.players}
+    player_ids |= {p.player_id for squad in squads.values() for p in squad.players}
     stored = {
         player.id: player
         for player in await session.scalars(
@@ -141,15 +151,6 @@ async def plan_responses(session: AsyncSession, rows: list[PlanRow]) -> list[Pla
             select(ExpectedPointsSnapshot).where(
                 ExpectedPointsSnapshot.gameweek_id.in_({r.gameweek_id for r in rows}),
                 ExpectedPointsSnapshot.player_id.in_(player_ids),
-            )
-        )
-    }
-    squads = {
-        (squad.user_id, squad.gameweek_id): squad
-        for squad in await session.scalars(
-            select(ImportedSquad).where(
-                ImportedSquad.user_id.in_({r.user_id for r in rows}),
-                ImportedSquad.gameweek_id.in_({r.gameweek_id for r in rows}),
             )
         )
     }
@@ -189,7 +190,7 @@ def plan_response(
         expected[p.player_id] = (
             snapshot.expected_points if snapshot else player.fpl_expected_points_next
         )
-    budget = imported.budget if imported else BUDGET
+    budget = budget_of(row.gameweek_id, imported, stored, snapshots)
     check = check_squad(squad, row.captain_id, row.vice_captain_id, budget)
     return Plan(
         id=row.id,
@@ -214,6 +215,22 @@ def plan_response(
         created_at=row.created_at,
         updated_at=row.updated_at,
     )
+
+
+def budget_of(
+    gameweek: int,
+    imported: ImportedSquad | None,
+    stored: dict[int, Player],
+    snapshots: dict[tuple[int, int], ExpectedPointsSnapshot],
+) -> Decimal:
+    """£100m, or with an imported squad its bank plus its players' prices."""
+    if imported is None:
+        return BUDGET
+    prices = (
+        (snapshots.get((gameweek, p.player_id)) or stored[p.player_id]).price
+        for p in imported.players
+    )
+    return imported.bank + sum(prices, Decimal(0))
 
 
 def transfers_against(row: PlanRow, squad: ImportedSquad | None) -> Transfers | None:

@@ -18,7 +18,6 @@ class ImportedSquad(Base):
     captain_id: Mapped[int] = mapped_column(ForeignKey("players.id"))
     vice_captain_id: Mapped[int] = mapped_column(ForeignKey("players.id"))
     bank: Mapped[Decimal] = mapped_column(Numeric(4, 1))  # £m
-    budget: Mapped[Decimal] = mapped_column(Numeric(4, 1))  # squad value plus bank, £m
     free_transfers: Mapped[int]
     imported_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
