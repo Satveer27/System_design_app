@@ -2,7 +2,8 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import FavouriteClub, Player, User
+from app.models import FavouriteClub, FavouritePlayer, Player, User
+from app.schemas.players import PlayerSummary
 from tests.api.test_plans import csrf_headers
 
 KINDS = ["players", "clubs"]
@@ -31,7 +32,8 @@ async def test_a_new_user_has_no_favourites(signed_in: AsyncClient) -> None:
     response = await signed_in.get("/api/favourites")
 
     assert response.status_code == 200
-    assert response.json() == {"players": [], "clubs": []}
+    body = response.json()
+    assert (body["players"], body["clubs"]) == ([], [])
 
 
 async def test_listing_has_the_contract_shape(
@@ -43,11 +45,10 @@ async def test_listing_has_the_contract_shape(
 
     body = (await signed_in.get("/api/favourites")).json()
 
-    assert set(body) == {"players", "clubs"}
+    assert set(body) == {"players", "clubs", "data_updated_at"}
+    assert body["data_updated_at"] is not None
     assert [item["id"] for item in body["players"]] == [player.id]
-    assert {"web_name", "club", "position", "price", "total_points"} <= set(
-        body["players"][0]
-    )
+    assert set(body["players"][0]) == set(PlayerSummary.model_fields)
     assert set(body["clubs"][0]) == {"id", "name", "short_name"}
     assert body["clubs"][0]["id"] == player.club_id
 
@@ -103,3 +104,18 @@ async def test_favourites_are_per_user(
     body = (await signed_in.get("/api/favourites")).json()
     assert body["clubs"] == []
     assert [item["id"] for item in body["players"]] == [stored_players[0].id]
+
+
+async def test_deleting_leaves_another_users_favourite(
+    signed_in: AsyncClient, stored_players: list[Player], db_session: AsyncSession
+) -> None:
+    other = User(email="other@example.com", username="rival")
+    db_session.add(other)
+    await db_session.flush()
+    player_id = stored_players[0].id
+    db_session.add(FavouritePlayer(user_id=other.id, player_id=player_id))
+    await db_session.flush()
+
+    assert await change(signed_in, "DELETE", "players", player_id) == 204
+
+    assert await db_session.get(FavouritePlayer, (other.id, player_id)) is not None
