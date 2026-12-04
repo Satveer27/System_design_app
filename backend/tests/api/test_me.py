@@ -1,3 +1,5 @@
+from collections.abc import AsyncIterator
+
 import httpx
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -269,17 +271,23 @@ async def test_username_is_not_saved_when_the_team_is_unknown(
     assert (await stored_user(db_session)).username == username
 
 
+@pytest.fixture
+async def fresh_team_check_limit() -> AsyncIterator[None]:
+    await delete_keys("rate:fpl-team-check:user:*")
+    yield
+    await delete_keys("rate:fpl-team-check:user:*")
+
+
+@pytest.mark.usefixtures("fresh_team_check_limit")
 async def test_team_checks_are_limited_per_user(
     signed_in: AsyncClient, fake_fpl: FakeFpl
 ) -> None:
-    await delete_keys("rate:fpl-team-check:user:*")
     for _ in range(FPL_CHECKS_PER_WINDOW):
         assert (await patch_me(signed_in, {"fpl_team_id": TEAM_ID})).status_code == 200
     calls = len(fake_fpl.requests)
     response = await patch_me(signed_in, {"fpl_team_id": TEAM_ID})
     assert response.status_code == 429
     assert len(fake_fpl.requests) == calls
-    await delete_keys("rate:fpl-team-check:user:*")
 
 
 async def test_team_id_above_the_column_range_is_422(signed_in: AsyncClient) -> None:

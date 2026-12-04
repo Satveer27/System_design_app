@@ -62,10 +62,12 @@ async def require_fpl_team(team_id: int, transport: httpx.BaseTransport | None) 
 
 async def delete_account(db: AsyncSession, user: User, store: SessionStore) -> None:
     """Deletes the user, whose Plans, tier lists and imported squads go with it, the
-    user's email tokens, import cooldown and every session."""
+    user's email tokens, import cooldown, FPL check count and every session."""
     user_id = user.id
     await delete_tokens_for_email(db, user.email)
     await db.delete(user)
     await db.commit()
-    await redis_client.delete(f"squad-import-cooldown:{user_id}")
+    await redis_client.delete(
+        f"squad-import-cooldown:{user_id}", f"rate:fpl-team-check:user:{user_id}"
+    )
     await store.delete_all_for_user(user_id)
