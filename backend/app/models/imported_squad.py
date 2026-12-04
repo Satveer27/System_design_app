@@ -16,6 +16,7 @@ class ImportedSquad(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     gameweek_id: Mapped[int] = mapped_column(ForeignKey("gameweeks.id"))
     source_gameweek: Mapped[int] = mapped_column(ForeignKey("gameweeks.id"))
+    deadline_gameweek: Mapped[int] = mapped_column(ForeignKey("gameweeks.id"))
     captain_id: Mapped[int] = mapped_column(ForeignKey("players.id"))
     vice_captain_id: Mapped[int] = mapped_column(ForeignKey("players.id"))
     bank: Mapped[Decimal] = mapped_column(Numeric(4, 1))  # £m

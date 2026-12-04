@@ -283,8 +283,9 @@ SQUAD_PRICE_COLUMNS = (
     "SELECT table_name, column_name, is_nullable FROM information_schema.columns "
     "WHERE (table_name, column_name) IN (('players', 'start_price'), "
     "('imported_squads', 'source_gameweek'), "
+    "('imported_squads', 'deadline_gameweek'), "
     "('imported_squad_players', 'purchase_price'), ('plans', 'chip')) "
-    "ORDER BY table_name"
+    "ORDER BY table_name, column_name"
 )
 SQUAD_SEED = [
     "INSERT INTO clubs (id, name, short_name, fetched_at) "
@@ -313,6 +314,7 @@ def test_squad_price_columns_are_added_and_stored_squads_removed(
 
     assert asyncio.run(query_sql(SQUAD_PRICE_COLUMNS)) == [
         ("imported_squad_players", "purchase_price", "YES"),
+        ("imported_squads", "deadline_gameweek", "NO"),
         ("imported_squads", "source_gameweek", "NO"),
         ("plans", "chip", "YES"),
         ("players", "start_price", "YES"),

@@ -1,4 +1,4 @@
-"""squad purchase prices, source gameweek, player start price and plan chip
+"""squad purchase prices and gameweeks, player start price and plan chip
 
 Revision ID: f2c6a8d91b47
 Revises: e9b4c7a15d33
@@ -31,12 +31,11 @@ def upgrade() -> None:
     )
     # Deletes every stored squad; its players go with it.
     op.execute("DELETE FROM imported_squads")
-    op.add_column(
-        "imported_squads", sa.Column("source_gameweek", sa.Integer(), nullable=False)
-    )
-    op.create_foreign_key(
-        None, "imported_squads", "gameweeks", ["source_gameweek"], ["id"]
-    )
+    for column in ("source_gameweek", "deadline_gameweek"):
+        op.add_column(
+            "imported_squads", sa.Column(column, sa.Integer(), nullable=False)
+        )
+        op.create_foreign_key(None, "imported_squads", "gameweeks", [column], ["id"])
     op.add_column(
         "imported_squad_players", sa.Column("purchase_price", PRICE, nullable=True)
     )
@@ -44,6 +43,7 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_column("imported_squad_players", "purchase_price")
+    op.drop_column("imported_squads", "deadline_gameweek")
     op.drop_column("imported_squads", "source_gameweek")
     op.drop_column("plans", "chip")
     op.drop_column("players", "start_price")

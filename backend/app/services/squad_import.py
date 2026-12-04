@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.rate_limit import count_request
 from app.fpl.client import fetch_entry, fetch_history, fetch_picks, fetch_transfers
 from app.fpl.entry import (
     FREE_HIT,
@@ -33,12 +34,15 @@ from app.services.errors import (
     GameweekNotFoundError,
     ImportCooldownError,
     ImportedSquadNotFoundError,
+    ImportLimitError,
     NoFplTeamLinkedError,
     PlayerDataOutOfDateError,
 )
 
 FAILED_IMPORT_COOLDOWN_SECONDS = 10
 REFRESH_COOLDOWN_SECONDS = 20
+IMPORTS_PER_WINDOW = 15
+IMPORT_COUNT_KEY = "rate:fpl-squad-import"
 TENTHS_PER_MILLION = 10
 
 
@@ -47,6 +51,7 @@ class FplSquadData:
     """One team's squad as FPL holds it after a deadline."""
 
     source_gameweek: int
+    deadline_gameweek: int
     started_gameweek: int
     picks: Picks
     free_transfers: int
@@ -71,20 +76,34 @@ async def refresh_fpl_squad(
     gameweek: int,
     transport: httpx.BaseTransport | None,
 ) -> FplSquad:
-    """Imports the squad again and replaces the stored one."""
+    """Imports the squad again and replaces the stored one.
+
+    A stored squad from the latest deadline is returned without calling FPL.
+    """
     user_id = user.id
     team_id = await linked_team(session, user, gameweek)
+    stored = await stored_squad(session, user_id, gameweek)
+    if stored is not None and await from_latest_deadline(session, stored):
+        return await squad_response(session, stored)
     cooldown_key = f"squad-refresh-cooldown:{user_id}"
     if not await redis_client.set(
         cooldown_key, 1, ex=REFRESH_COOLDOWN_SECONDS, nx=True
     ):
         raise ImportCooldownError
     row = await fetch_squad(session, user_id, team_id, gameweek, transport)
-    stored = await stored_squad(session, user_id, gameweek)
     if stored is not None:
         await session.delete(stored)
         await session.flush()
     return await squad_response(session, await save_squad(session, row))
+
+
+async def from_latest_deadline(session: AsyncSession, squad: SquadRow) -> bool:
+    """Whether no deadline up to the squad's gameweek has passed since its import,
+    going by the stored current gameweek."""
+    current = await session.scalar(select(Gameweek.id).where(Gameweek.is_current))
+    if current is None:
+        return False
+    return squad.deadline_gameweek >= min(squad.gameweek_id, current)
 
 
 async def set_free_transfers(
@@ -160,6 +179,8 @@ async def fetch_squad(
     transport: httpx.BaseTransport | None,
 ) -> SquadRow:
     """The team's squad for the gameweek, read from FPL and not stored."""
+    if await count_request(redis_client, IMPORT_COUNT_KEY) > IMPORTS_PER_WINDOW:
+        raise ImportLimitError
     data = await fetch_squad_data(team_id, gameweek, transport)
     picks = data.picks.picks
     await require_known_players(session, data.picks)
@@ -170,6 +191,7 @@ async def fetch_squad(
         user_id=user_id,
         gameweek_id=gameweek,
         source_gameweek=data.source_gameweek,
+        deadline_gameweek=data.deadline_gameweek,
         captain_id=next(p.element for p in picks if p.is_captain),
         vice_captain_id=next(p.element for p in picks if p.is_vice_captain),
         bank=Decimal(data.picks.entry_history.bank) / TENTHS_PER_MILLION,
@@ -237,6 +259,7 @@ async def fetch_squad_data(
         raw = await asyncio.to_thread(fetch_picks, team_id, source_gameweek, transport)
         return FplSquadData(
             source_gameweek=source_gameweek,
+            deadline_gameweek=deadline_gameweek,
             started_gameweek=entry.started_event,
             picks=parse_picks(raw),
             free_transfers=free_transfers_at(history, deadline_gameweek),

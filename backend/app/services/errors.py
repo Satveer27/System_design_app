@@ -103,6 +103,15 @@ class ImportCooldownError(Exception):
         super().__init__("Wait a few seconds before importing again")
 
 
+class ImportLimitError(Exception):
+    """All users together have imported the most squads allowed in a minute."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Too many squads are being imported right now, try again in a minute"
+        )
+
+
 class UnknownFplTeamError(Exception):
     """FPL has no team with the given ID."""
 

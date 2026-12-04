@@ -6,7 +6,7 @@ from typing import Any
 import httpx
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.fpl_squad import get_fpl_transport
@@ -57,6 +57,8 @@ GW10_PRICES = {
 }
 GW10_SELLING_TOTAL = 99.9
 HELD_SINCE_THE_START = 165
+IMPORT_COUNT_KEY = "rate:fpl-squad-import"
+IMPORTS_PER_MINUTE = 15
 
 
 class FakeFpl:
@@ -108,9 +110,11 @@ async def linked(
     app.dependency_overrides[get_fpl_transport] = lambda: httpx.MockTransport(
         fpl.handle
     )
+    await redis_client.delete(IMPORT_COUNT_KEY)
     yield signed_in
     app.dependency_overrides.pop(get_fpl_transport)
     await delete_keys("squad-*-cooldown:*")
+    await redis_client.delete(IMPORT_COUNT_KEY)
 
 
 def expected_squad_players(
@@ -330,11 +334,109 @@ async def test_refresh_replaces_the_stored_squad(
     assert len(fpl.requests) == calls
 
 
-async def test_refresh_works_out_the_free_transfers_again(linked: AsyncClient) -> None:
-    await get_squad(linked)
-    await put_free_transfers(linked, 4)
+async def import_before_fpl_has_gameweek_13(browser: AsyncClient, fpl: FakeFpl) -> Any:
+    """Imports the gameweek 14 squad while FPL's latest gameweek for the team is 10."""
+    fpl.entry["current_event"] = 10
+    return (await get_squad(browser, gameweek=14)).json()
 
-    assert (await refresh(linked)).json()["free_transfers"] == 1
+
+async def test_refresh_works_out_the_free_transfers_again(
+    linked: AsyncClient, fpl: FakeFpl
+) -> None:
+    await import_before_fpl_has_gameweek_13(linked, fpl)
+    await put_free_transfers(linked, 4, gameweek=14)
+    fpl.entry["current_event"] = 13
+
+    assert (await refresh(linked, gameweek=14)).json()["free_transfers"] == 2
+
+
+async def test_refresh_of_a_squad_from_the_latest_deadline_does_not_call_fpl(
+    linked: AsyncClient, fpl: FakeFpl
+) -> None:
+    stored = (await get_squad(linked, gameweek=14)).json()
+    await put_free_transfers(linked, 4, gameweek=14)
+    calls = len(fpl.requests)
+
+    first = await refresh(linked, gameweek=14)
+    second = await refresh(linked, gameweek=14)
+
+    assert (first.status_code, second.status_code) == (200, 200)
+    assert first.json() == second.json() == {**stored, "free_transfers": 4}
+    assert len(fpl.requests) == calls
+
+
+async def test_refresh_of_a_squad_from_before_a_free_hit_does_not_call_fpl(
+    linked: AsyncClient, fpl: FakeFpl
+) -> None:
+    stored = (await get_squad(linked, gameweek=5)).json()
+    calls = len(fpl.requests)
+
+    response = await refresh(linked, gameweek=5)
+
+    assert stored["source_gameweek"] == 4
+    assert response.json() == stored
+    assert len(fpl.requests) == calls
+
+
+async def test_refresh_calls_fpl_when_no_gameweek_is_stored_as_current(
+    linked: AsyncClient, fpl: FakeFpl, db_session: AsyncSession
+) -> None:
+    await get_squad(linked)
+    await db_session.execute(update(Gameweek).values(is_current=False))
+    calls = len(fpl.requests)
+
+    response = await refresh(linked)
+
+    assert response.status_code == 200
+    assert len(fpl.requests) == calls + 4
+
+
+async def test_the_sixteenth_import_in_a_minute_is_429_for_every_user(
+    linked: AsyncClient, fpl: FakeFpl, db_session: AsyncSession
+) -> None:
+    await redis_client.set(IMPORT_COUNT_KEY, IMPORTS_PER_MINUTE, ex=60)
+
+    response = await get_squad(linked)
+
+    assert response.status_code == 429
+    assert response.json() == {
+        "detail": "Too many squads are being imported right now, try again in a minute"
+    }
+    assert fpl.requests == []
+    assert await db_session.scalar(select(ImportedSquad)) is None
+
+
+async def test_the_fifteenth_import_in_a_minute_is_allowed(
+    linked: AsyncClient,
+) -> None:
+    await redis_client.set(IMPORT_COUNT_KEY, IMPORTS_PER_MINUTE - 1, ex=60)
+
+    assert (await get_squad(linked)).status_code == 200
+    assert 0 < await redis_client.ttl(IMPORT_COUNT_KEY) <= 60
+
+
+async def test_a_refresh_over_the_import_limit_keeps_the_stored_squad(
+    linked: AsyncClient, fpl: FakeFpl
+) -> None:
+    stale = await import_before_fpl_has_gameweek_13(linked, fpl)
+    calls = len(fpl.requests)
+    await redis_client.set(IMPORT_COUNT_KEY, IMPORTS_PER_MINUTE, ex=60)
+
+    response = await refresh(linked, gameweek=14)
+
+    assert response.status_code == 429
+    assert len(fpl.requests) == calls
+    assert (await get_squad(linked, gameweek=14)).json() == stale
+
+
+async def test_a_stored_squad_is_served_over_the_import_limit(
+    linked: AsyncClient,
+) -> None:
+    stored = (await get_squad(linked)).json()
+    await redis_client.set(IMPORT_COUNT_KEY, IMPORTS_PER_MINUTE, ex=60)
+
+    assert (await get_squad(linked)).json() == stored
+    assert (await refresh(linked)).json() == stored
 
 
 async def test_refresh_without_a_stored_squad_imports_it(
@@ -350,10 +452,11 @@ async def test_refresh_without_a_stored_squad_imports_it(
 async def test_a_second_refresh_within_twenty_seconds_is_429(
     linked: AsyncClient, fpl: FakeFpl, user: User
 ) -> None:
-    await refresh(linked)
+    await import_before_fpl_has_gameweek_13(linked, fpl)
+    await refresh(linked, gameweek=14)
     calls = len(fpl.requests)
 
-    response = await refresh(linked)
+    response = await refresh(linked, gameweek=14)
 
     assert response.status_code == 429
     assert response.json() == {"detail": "Wait a few seconds before importing again"}
@@ -364,16 +467,19 @@ async def test_a_second_refresh_within_twenty_seconds_is_429(
 async def test_a_failed_refresh_keeps_the_stored_squad_and_starts_the_cooldown(
     linked: AsyncClient, fpl: FakeFpl
 ) -> None:
-    stored = (await get_squad(linked)).json()
-    await put_free_transfers(linked, 4)
+    stored = await import_before_fpl_has_gameweek_13(linked, fpl)
+    await put_free_transfers(linked, 4, gameweek=14)
     fpl.status = 503
 
-    response = await refresh(linked)
+    response = await refresh(linked, gameweek=14)
 
     assert response.status_code == 502
     assert response.json() == {"detail": "FPL is not reachable right now"}
-    assert (await get_squad(linked)).json() == {**stored, "free_transfers": 4}
-    assert (await refresh(linked)).status_code == 429
+    assert (await get_squad(linked, gameweek=14)).json() == {
+        **stored,
+        "free_transfers": 4,
+    }
+    assert (await refresh(linked, gameweek=14)).status_code == 429
 
 
 async def test_a_badly_shaped_transfers_log_saves_nothing(
@@ -569,6 +675,7 @@ async def store_squad_for_another_user(
             user_id=other.id,
             gameweek_id=10,
             source_gameweek=10,
+            deadline_gameweek=10,
             captain_id=CAPTAIN,
             vice_captain_id=VICE_CAPTAIN,
             bank=0,
