@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -45,7 +46,8 @@ def test_transfers_have_the_player_bought_and_the_price_paid() -> None:
         (parse_entry, b'{"current_event": 3}'),
     ],
 )
-def test_a_response_with_the_wrong_shape_is_refused(parse: object, body: bytes) -> None:
-    assert callable(parse)
+def test_a_response_with_the_wrong_shape_is_refused(
+    parse: Callable[[bytes], object], body: bytes
+) -> None:
     with pytest.raises(FplShapeError):
         parse(body)

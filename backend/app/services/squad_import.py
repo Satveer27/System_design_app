@@ -50,7 +50,7 @@ class FplSquadData:
     started_gameweek: int
     picks: Picks
     free_transfers: int
-    prices_paid: dict[int, Decimal]  # £m, by player bought in a transfer
+    purchase_prices: dict[int, Decimal]  # £m, by player bought in a transfer
 
 
 async def get_fpl_squad(
@@ -178,7 +178,7 @@ async def fetch_squad(
             squad_player_row(
                 pick.element,
                 pick.position,
-                data.prices_paid.get(pick.element, first_prices.get(pick.element)),
+                data.purchase_prices.get(pick.element, first_prices.get(pick.element)),
             )
             for pick in picks
         ],
@@ -224,12 +224,12 @@ async def fetch_squad_data(
     try:
         entry = parse_entry(await fetch_team(team_id, transport))
         deadline_gameweek = min(gameweek, entry.current_event or gameweek)
-        history = parse_history(
-            await asyncio.to_thread(fetch_history, team_id, transport)
+        raw_history, raw_transfers = await asyncio.gather(
+            asyncio.to_thread(fetch_history, team_id, transport),
+            asyncio.to_thread(fetch_transfers, team_id, transport),
         )
-        transfers = parse_transfers(
-            await asyncio.to_thread(fetch_transfers, team_id, transport)
-        )
+        history = parse_history(raw_history)
+        transfers = parse_transfers(raw_transfers)
         free_hits = {chip.event for chip in history.chips if chip.name == FREE_HIT}
         source_gameweek = squad_gameweek(
             entry.started_event, deadline_gameweek, free_hits
@@ -240,7 +240,7 @@ async def fetch_squad_data(
             started_gameweek=entry.started_event,
             picks=parse_picks(raw),
             free_transfers=free_transfers_at(history, deadline_gameweek),
-            prices_paid=prices_paid(transfers, deadline_gameweek, free_hits),
+            purchase_prices=purchase_prices(transfers, deadline_gameweek, free_hits),
         )
     except FplError as error:
         raise FplUnreachableError from error
@@ -277,7 +277,7 @@ def free_transfers_at(history: History, deadline_gameweek: int) -> int:
     return free_transfers_after(made, chips)
 
 
-def prices_paid(
+def purchase_prices(
     transfers: list[Transfer], deadline_gameweek: int, free_hits: set[int]
 ) -> dict[int, Decimal]:
     """The price paid in each player's latest transfer in, up to the deadline's
@@ -309,17 +309,24 @@ async def gameweek_prices(
     session: AsyncSession, gameweek: int, player_ids: list[int]
 ) -> dict[int, Decimal]:
     """Each player's price in the gameweek's snapshot, else his stored price."""
-    stored = await session.execute(
-        select(Player.id, Player.price).where(Player.id.in_(player_ids))
-    )
-    snapshots = await session.execute(
-        select(ExpectedPointsSnapshot.player_id, ExpectedPointsSnapshot.price).where(
-            ExpectedPointsSnapshot.gameweek_id == gameweek,
-            ExpectedPointsSnapshot.player_id.in_(player_ids),
+    stored = await session.scalars(select(Player).where(Player.id.in_(player_ids)))
+    snapshots = {
+        snapshot.player_id: snapshot
+        for snapshot in await session.scalars(
+            select(ExpectedPointsSnapshot).where(
+                ExpectedPointsSnapshot.gameweek_id == gameweek,
+                ExpectedPointsSnapshot.player_id.in_(player_ids),
+            )
         )
-    )
-    prices = {player_id: price for player_id, price in stored}
-    return prices | {player_id: price for player_id, price in snapshots}
+    }
+    return {
+        player.id: gameweek_price(snapshots.get(player.id), player) for player in stored
+    }
+
+
+def gameweek_price(snapshot: ExpectedPointsSnapshot | None, player: Player) -> Decimal:
+    """The player's price in the gameweek's snapshot, else his stored price."""
+    return (snapshot or player).price
 
 
 async def squad_response(session: AsyncSession, row: SquadRow) -> FplSquad:

@@ -10,7 +10,7 @@ from app.db import get_db_session
 from app.schemas.fpl_squad import FplSquad, FreeTransfersUpdate
 from app.services import squad_import
 
-router = APIRouter(prefix="/me/fpl-squad", responses=error_responses(401))
+router = APIRouter(prefix="/me/fpl-squad", responses=error_responses(401, 403))
 
 Session = Annotated[AsyncSession, Depends(get_db_session)]
 Gameweek = Annotated[int, Query(ge=1, le=38)]

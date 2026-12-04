@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from app.fpl.entry import parse_history, parse_transfers
-from app.services.squad_import import free_transfers_at, prices_paid, squad_gameweek
+from app.services.squad_import import free_transfers_at, purchase_prices, squad_gameweek
 
 ENTRY_DIR = Path(__file__).parents[1] / "fixtures" / "entry"
 TRANSFERS = parse_transfers((ENTRY_DIR / "transfers_1.json").read_bytes())
@@ -14,21 +14,27 @@ BOUGHT_ON_THE_FREE_HIT = 334
 
 
 def test_a_player_bought_on_a_free_hit_has_no_price_paid() -> None:
-    paid = prices_paid(TRANSFERS, FREE_HIT_GAMEWEEK, {FREE_HIT_GAMEWEEK})
+    paid = purchase_prices(TRANSFERS, FREE_HIT_GAMEWEEK, {FREE_HIT_GAMEWEEK})
 
     assert BOUGHT_ON_THE_FREE_HIT not in paid
-    assert paid == prices_paid(TRANSFERS, FREE_HIT_GAMEWEEK - 1, set())
+    assert paid == purchase_prices(TRANSFERS, FREE_HIT_GAMEWEEK - 1, set())
 
 
 def test_the_price_paid_is_the_latest_one_up_to_the_deadline() -> None:
     bought_on_the_wildcard = 8
 
-    assert prices_paid(TRANSFERS, 13, {FREE_HIT_GAMEWEEK}) == {
-        **prices_paid(TRANSFERS, 11, {FREE_HIT_GAMEWEEK}),
+    assert purchase_prices(TRANSFERS, 13, {FREE_HIT_GAMEWEEK}) == {
+        **purchase_prices(TRANSFERS, 11, {FREE_HIT_GAMEWEEK}),
         BOUGHT_ON_THE_FREE_HIT: Decimal("5.2"),
     }
-    assert prices_paid(TRANSFERS, 13, set())[bought_on_the_wildcard] == Decimal("5.6")
-    assert prices_paid(TRANSFERS, 2, set()) == {}
+    assert purchase_prices(TRANSFERS, 13, set())[bought_on_the_wildcard] == Decimal(
+        "5.6"
+    )
+    assert purchase_prices(TRANSFERS, 2, set()) == {}
+
+
+def test_a_player_bought_twice_has_the_later_purchase_price() -> None:
+    assert purchase_prices(TRANSFERS, 13, set())[334] == Decimal("5.2")
 
 
 @pytest.mark.parametrize(

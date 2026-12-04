@@ -28,7 +28,7 @@ from app.services.errors import (
     UnknownPlayersError,
 )
 from app.services.players import data_updated_at
-from app.services.squad_import import stored_squad
+from app.services.squad_import import gameweek_price, stored_squad
 
 
 async def list_plans(session: AsyncSession, user: User, gameweek: int) -> PlanList:
@@ -234,7 +234,7 @@ def selling_prices(
     return {
         p.player_id: selling_price(
             p.purchase_price,
-            (snapshots.get((gameweek, p.player_id)) or stored[p.player_id]).price,
+            gameweek_price(snapshots.get((gameweek, p.player_id)), stored[p.player_id]),
         )
         for p in imported.players
     }
