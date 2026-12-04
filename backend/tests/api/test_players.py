@@ -47,9 +47,10 @@ SORT_VALUES = {
 def player_row(source: Any) -> Player:
     return Player(
         **source.model_dump(
-            exclude={"now_cost", "selected_by_percent", "ep_next"},
+            exclude={"now_cost", "cost_change_start", "selected_by_percent", "ep_next"},
         ),
         price=Decimal(source.now_cost) / 10,
+        start_price=Decimal(source.now_cost - source.cost_change_start) / 10,
         ownership_pct=Decimal(str(source.selected_by_percent)),
         fpl_expected_points_next=(
             None if source.ep_next is None else Decimal(str(source.ep_next))

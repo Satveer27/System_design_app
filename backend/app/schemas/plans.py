@@ -4,6 +4,7 @@ from typing import Annotated, Literal, Self
 from pydantic import BaseModel, Field, model_validator
 
 from app.rules.squad import Slot
+from app.rules.transfers import Chip
 
 PlanName = Annotated[str, Field(min_length=1, max_length=50)]
 BenchOrder = Annotated[int, Field(ge=1, le=4)]
@@ -48,6 +49,7 @@ class Plan(BaseModel):
     vice_captain_id: int | None
     validation: PlanValidation
     transfers: Transfers | None
+    chip: Chip | None
     fpl_expected_points_total: float
     data_updated_at: datetime | None
     created_at: datetime
@@ -70,6 +72,7 @@ class PlanUpdate(BaseModel):
     players: Annotated[list[PlanPlayer], Field(max_length=15)]
     captain_id: int | None
     vice_captain_id: int | None
+    chip: Chip | None = None
 
     @model_validator(mode="after")
     def players_are_distinct(self) -> Self:

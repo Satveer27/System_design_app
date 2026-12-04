@@ -26,6 +26,7 @@ from app.services.errors import (
     GameweekNotFoundError,
     ImportCooldownError,
     ImportedSquadNotFoundError,
+    ImportLimitError,
     NoFplTeamLinkedError,
     PlanLimitError,
     PlanNotFoundError,
@@ -66,6 +67,7 @@ SERVICE_STATUS_CODES: dict[type[Exception], int] = {
     UnknownFplTeamError: status.HTTP_422_UNPROCESSABLE_CONTENT,
     PlayerDataOutOfDateError: status.HTTP_502_BAD_GATEWAY,
     ImportCooldownError: status.HTTP_429_TOO_MANY_REQUESTS,
+    ImportLimitError: status.HTTP_429_TOO_MANY_REQUESTS,
     TierListLimitError: status.HTTP_409_CONFLICT,
     UnknownPlayersError: status.HTTP_422_UNPROCESSABLE_CONTENT,
 }

@@ -20,6 +20,7 @@ class Player(FetchedFromFpl, Base):
         Enum(Position, native_enum=False), index=True
     )
     price: Mapped[Decimal] = mapped_column(Numeric(4, 1))  # £m
+    start_price: Mapped[Decimal | None] = mapped_column(Numeric(4, 1))  # £m
     status: Mapped[str]  # FPL's status letter
     news: Mapped[str]
     chance_of_playing_next_round: Mapped[int | None]

@@ -38,6 +38,7 @@ class Player(BaseModel):
     club_id: int = Field(validation_alias="team")
     position: Position = Field(validation_alias="element_type")
     now_cost: int  # tenths of £1m
+    cost_change_start: int  # tenths of £1m
     status: Literal["a", "d", "i", "s", "u", "n"]
     news: str
     chance_of_playing_next_round: int | None

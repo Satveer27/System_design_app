@@ -46,6 +46,18 @@ def fetch_picks(
     return fetch(f"{API_URL}/entry/{team_id}/event/{gameweek}/picks/", transport)
 
 
+def fetch_history(team_id: int, transport: httpx.BaseTransport | None = None) -> bytes:
+    """The raw response with one team's gameweeks and the chips it has played."""
+    return fetch(f"{API_URL}/entry/{team_id}/history/", transport)
+
+
+def fetch_transfers(
+    team_id: int, transport: httpx.BaseTransport | None = None
+) -> bytes:
+    """The raw response with every transfer one team made up to the last deadline."""
+    return fetch(f"{API_URL}/entry/{team_id}/transfers/", transport)
+
+
 def fetch(url: str, transport: httpx.BaseTransport | None) -> bytes:
     try:
         with httpx.Client(

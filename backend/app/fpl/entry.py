@@ -1,14 +1,25 @@
-"""Typed models of FPL's `entry/{id}` and `entry/{id}/event/{gw}/picks` responses."""
+"""Typed models of FPL's `entry/{id}` responses: the team, its picks, history and
+transfers."""
 
 from typing import Self
 
-from pydantic import BaseModel, ValidationError, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    TypeAdapter,
+    ValidationError,
+    model_validator,
+)
 
 from app.fpl.bootstrap import describe_problems
 from app.fpl.errors import FplShapeError
 
+FREE_HIT = "freehit"
+WILDCARD = "wildcard"
+
 
 class Entry(BaseModel):
+    started_event: int
     current_event: int | None
 
 
@@ -39,6 +50,31 @@ class Picks(BaseModel):
         return self
 
 
+class HistoryGameweek(BaseModel):
+    event: int
+    event_transfers: int
+
+
+class PlayedChip(BaseModel):
+    name: str
+    event: int
+
+
+class History(BaseModel):
+    current: list[HistoryGameweek]
+    chips: list[PlayedChip]
+
+
+class Transfer(BaseModel):
+    element_in: int
+    element_in_cost: int  # tenths of £1m
+    event: int
+    time: AwareDatetime
+
+
+TRANSFERS = TypeAdapter(list[Transfer])
+
+
 def parse_entry(raw: bytes) -> Entry:
     try:
         return Entry.model_validate_json(raw)
@@ -49,6 +85,20 @@ def parse_entry(raw: bytes) -> Entry:
 def parse_picks(raw: bytes) -> Picks:
     try:
         return Picks.model_validate_json(raw)
+    except ValidationError as error:
+        raise shape_error(error) from error
+
+
+def parse_history(raw: bytes) -> History:
+    try:
+        return History.model_validate_json(raw)
+    except ValidationError as error:
+        raise shape_error(error) from error
+
+
+def parse_transfers(raw: bytes) -> list[Transfer]:
+    try:
+        return TRANSFERS.validate_json(raw)
     except ValidationError as error:
         raise shape_error(error) from error
 

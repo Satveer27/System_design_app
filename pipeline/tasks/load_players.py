@@ -54,7 +54,10 @@ async def check_enough_players_listed(
 
 def player_row(player: FplPlayer) -> dict[str, Any]:
     row = player.model_dump()
-    row["price"] = Decimal(row.pop("now_cost")) / TENTHS_PER_MILLION
+    now_cost = row.pop("now_cost")
+    start_cost = now_cost - row.pop("cost_change_start")
+    row["price"] = Decimal(now_cost) / TENTHS_PER_MILLION
+    row["start_price"] = Decimal(start_cost) / TENTHS_PER_MILLION
     row["ownership_pct"] = row.pop("selected_by_percent")
     row["fpl_expected_points_next"] = row.pop("ep_next")
     return row
