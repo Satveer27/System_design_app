@@ -12,6 +12,7 @@ from app.api import (
     fpl_squad,
     health,
     insights,
+    me,
     password_auth,
     plans,
     players,
@@ -48,6 +49,7 @@ def create_app() -> FastAPI:
         app.exception_handler(error_type)(handle_service_error)
     app.include_router(health.router, prefix="/api")
     app.include_router(auth.router, prefix="/api")
+    app.include_router(me.router, prefix="/api")
     app.include_router(password_auth.router, prefix="/api")
     app.include_router(players.router, prefix="/api")
     app.include_router(clubs.router, prefix="/api")

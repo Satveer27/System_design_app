@@ -46,7 +46,9 @@ class FakeFpl:
         if self.status != 200:
             return httpx.Response(self.status)
         path = request.url.path
-        if path == f"/api/entry/{TEAM_ID}/":
+        if "/event/" not in path:
+            if path != f"/api/entry/{TEAM_ID}/":
+                return httpx.Response(404)
             return httpx.Response(200, content=ENTRY.read_bytes())
         gameweek = int(path.split("/")[-3])
         if gameweek not in PICKS:

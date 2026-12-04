@@ -33,6 +33,7 @@ from app.services.errors import (
     SharedTierListNotFoundError,
     TierListLimitError,
     TierListNotFoundError,
+    UnknownFplTeamError,
     UnknownPlayersError,
 )
 
@@ -60,6 +61,7 @@ SERVICE_STATUS_CODES: dict[type[Exception], int] = {
     NoFplTeamLinkedError: status.HTTP_409_CONFLICT,
     FplTeamNotFoundError: status.HTTP_409_CONFLICT,
     FplUnreachableError: status.HTTP_502_BAD_GATEWAY,
+    UnknownFplTeamError: status.HTTP_422_UNPROCESSABLE_CONTENT,
     PlayerDataOutOfDateError: status.HTTP_502_BAD_GATEWAY,
     ImportCooldownError: status.HTTP_429_TOO_MANY_REQUESTS,
     TierListLimitError: status.HTTP_409_CONFLICT,
