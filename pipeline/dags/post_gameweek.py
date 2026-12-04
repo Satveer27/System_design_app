@@ -1,4 +1,5 @@
-"""Checks hourly and stores player stats for fixtures that have started."""
+"""Stores player stats for fixtures that have started, ten minutes after each hourly
+sync."""
 
 from datetime import UTC, datetime, timedelta
 
@@ -9,7 +10,7 @@ from tasks import post_gameweek
 
 with DAG(
     dag_id="post_gameweek",
-    schedule="@hourly",
+    schedule="10 * * * *",
     start_date=datetime(2026, 1, 1, tzinfo=UTC),
     catchup=False,
     max_active_runs=1,

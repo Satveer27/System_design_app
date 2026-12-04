@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from tasks import post_gameweek
 from tasks.load_clubs_gameweeks import load_clubs_gameweeks
-from tasks.load_fixtures import load_fixtures
+from tasks.load_fixtures import load_fixtures, save_fixtures
 from tasks.load_players import load_players
 from tasks.post_gameweek import run_post_gameweek
 from tasks.raw_store import RawStore
@@ -83,6 +83,7 @@ class Fpl:
     def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
         self.fixtures = saved_fixtures()
         self.live = live_of(SINGLE_PLAYERS + DOUBLE_PLAYERS)
+        self.fixtures_requests = 0
         self.live_requests: list[int] = []
         self.element_summary_requests: list[int] = []
         monkeypatch.setattr(post_gameweek, "ELEMENT_SUMMARY_DELAY_SECONDS", 0)
@@ -90,10 +91,11 @@ class Fpl:
         monkeypatch.setattr(
             post_gameweek, "fetch_element_summary", self.fetch_element_summary
         )
-        monkeypatch.setattr(
-            "tasks.load_fixtures.fetch_fixtures",
-            lambda: json.dumps(self.fixtures).encode(),
-        )
+        monkeypatch.setattr("tasks.load_fixtures.fetch_fixtures", self.fetch_fixtures)
+
+    def fetch_fixtures(self) -> bytes:
+        self.fixtures_requests += 1
+        return json.dumps(self.fixtures).encode()
 
     def fetch_live(self, gameweek: int) -> bytes:
         self.live_requests.append(gameweek)
@@ -119,6 +121,13 @@ async def players_loaded(
     await load_players(db_session, store)
     kept = SINGLE_PLAYERS + DOUBLE_PLAYERS + [CHANGED_CLUB_PLAYER]
     await db_session.execute(delete(Player).where(Player.id.not_in(kept)))
+
+
+async def run_after_hourly_sync(session: AsyncSession, store: RawStore) -> None:
+    """Loads FPL's fixtures as the hourly sync does, then runs the job."""
+    save_fixtures(store)
+    await load_fixtures(session, store)
+    await run_post_gameweek(session, store)
 
 
 async def stored_fixtures(session: AsyncSession) -> dict[int, Fixture]:
@@ -184,7 +193,7 @@ async def test_single_fixture_players_get_the_stats_from_live(
 ) -> None:
     stop_after_gameweek_1(fpl)
 
-    await run_post_gameweek(db_session, store)
+    await run_after_hourly_sync(db_session, store)
 
     for element in fpl.live["elements"]:
         if element["id"] in DOUBLE_PLAYERS:
@@ -201,12 +210,11 @@ async def test_saves_the_live_response_before_storing_rows(
 ) -> None:
     stop_after_gameweek_1(fpl)
 
-    await run_post_gameweek(db_session, store)
+    await run_after_hourly_sync(db_session, store)
 
     (key,) = keys(s3, "live/gw1/")
     saved = s3.get_object(Bucket=BUCKET, Key=key)["Body"].read()
     assert json.loads(saved) == fpl.live
-    assert len(keys(s3, "fixtures/")) == 1
 
 
 async def test_a_double_gameweek_gives_a_row_for_each_fixture(
@@ -215,7 +223,7 @@ async def test_a_double_gameweek_gives_a_row_for_each_fixture(
     stop_after_gameweek_1(fpl)
     play_moved_fixture_in_gameweek_1(fpl)
 
-    await run_post_gameweek(db_session, store)
+    await run_after_hourly_sync(db_session, store)
 
     for player_id, own_fixture in [
         (57, CLUB_3_FIXTURE),
@@ -244,7 +252,7 @@ async def test_double_gameweek_rows_do_not_use_the_combined_live_stats(
         if element["id"] == 57:
             element["stats"]["total_points"] = 99
 
-    await run_post_gameweek(db_session, store)
+    await run_after_hourly_sync(db_session, store)
 
     points = {row["total_points"] for row in (await stats_of(db_session, 57)).values()}
     assert 99 not in points
@@ -256,7 +264,7 @@ async def test_only_started_fixtures_of_a_double_gameweek_are_stored(
     stop_after_gameweek_1(fpl)
     move_fixture_into_gameweek_1(fpl, started=False, finished=False)
 
-    await run_post_gameweek(db_session, store)
+    await run_after_hourly_sync(db_session, store)
 
     assert list(await stats_of(db_session, 57)) == [CLUB_3_FIXTURE]
     assert (await stored_fixtures(db_session))[MOVED_FIXTURE].stats_complete is False
@@ -268,7 +276,7 @@ async def test_a_blank_gameweek_gives_no_rows(
     stop_after_gameweek_1(fpl)
     fixture_in(fpl.fixtures, CLUB_3_FIXTURE)["event"] = None
 
-    await run_post_gameweek(db_session, store)
+    await run_after_hourly_sync(db_session, store)
 
     assert await stats_of(db_session, 57) == {}
     assert await stats_of(db_session, 58) == {}
@@ -281,7 +289,7 @@ async def test_a_double_gameweek_in_the_stored_fixtures_is_found_before_it_is_pl
     stop_after_gameweek_1(fpl)
     move_fixture_into_gameweek_1(fpl, started=False, finished=False)
 
-    await run_post_gameweek(db_session, store)
+    await run_after_hourly_sync(db_session, store)
 
     assert sorted(fpl.element_summary_requests) == sorted(DOUBLE_PLAYERS)
 
@@ -294,7 +302,7 @@ async def test_started_fixtures_are_stored_and_not_flagged_until_finished(
         if item["id"] == CLUB_9_FIXTURE:
             item["finished"] = False
 
-    await run_post_gameweek(db_session, store)
+    await run_after_hourly_sync(db_session, store)
 
     fixtures = await stored_fixtures(db_session)
     assert fixtures[CLUB_9_FIXTURE].stats_complete is False
@@ -307,12 +315,12 @@ async def test_a_later_run_replaces_the_stats_of_an_unfinished_fixture(
 ) -> None:
     stop_after_gameweek_1(fpl)
     fixture_in(fpl.fixtures, CLUB_9_FIXTURE)["finished"] = False
-    await run_post_gameweek(db_session, store)
+    await run_after_hourly_sync(db_session, store)
     element = next(e for e in fpl.live["elements"] if e["id"] == 209)
     element["stats"]["total_points"] += 3
     fixture_in(fpl.fixtures, CLUB_9_FIXTURE)["finished"] = True
 
-    await run_post_gameweek(db_session, store)
+    await run_after_hourly_sync(db_session, store)
 
     fixture_id = element["explain"][0]["fixture"]
     assert (await stats_of(db_session, 209))[fixture_id]["total_points"] == element[
@@ -325,11 +333,11 @@ async def test_a_run_after_every_fixture_is_complete_changes_nothing(
     db_session: AsyncSession, store: RawStore, fpl: Fpl
 ) -> None:
     stop_after_gameweek_1(fpl)
-    await run_post_gameweek(db_session, store)
+    await run_after_hourly_sync(db_session, store)
     before = {p: await stats_of(db_session, p) for p in SINGLE_PLAYERS}
     count = await row_count(db_session)
 
-    await run_post_gameweek(db_session, store)
+    await run_after_hourly_sync(db_session, store)
 
     assert fpl.live_requests == [1]
     assert await row_count(db_session) == count
@@ -342,11 +350,11 @@ async def test_a_second_run_of_an_unfinished_gameweek_gives_the_same_rows(
     stop_after_gameweek_1(fpl)
     fixture_in(fpl.fixtures, CLUB_3_FIXTURE)["finished"] = False
     play_moved_fixture_in_gameweek_1(fpl)
-    await run_post_gameweek(db_session, store)
+    await run_after_hourly_sync(db_session, store)
     before = {p: await stats_of(db_session, p) for p in SINGLE_PLAYERS + DOUBLE_PLAYERS}
     count = await row_count(db_session)
 
-    await run_post_gameweek(db_session, store)
+    await run_after_hourly_sync(db_session, store)
 
     after = {p: await stats_of(db_session, p) for p in SINGLE_PLAYERS + DOUBLE_PLAYERS}
     assert after == before
@@ -360,7 +368,7 @@ async def test_nothing_is_fetched_before_a_fixture_starts(
         item["started"] = False
         item["finished"] = False
 
-    await run_post_gameweek(db_session, store)
+    await run_after_hourly_sync(db_session, store)
 
     assert fpl.live_requests == []
     assert await row_count(db_session) == 0
@@ -370,41 +378,36 @@ async def test_the_next_gameweek_is_stored_once_its_fixtures_start(
     db_session: AsyncSession, store: RawStore, fpl: Fpl
 ) -> None:
     stop_after_gameweek_1(fpl)
-    await run_post_gameweek(db_session, store)
+    await run_after_hourly_sync(db_session, store)
     for item in fpl.fixtures:
         if item["event"] == 2:
             item["started"] = True
             item["finished"] = True
 
-    await run_post_gameweek(db_session, store)
+    await run_after_hourly_sync(db_session, store)
 
     assert fpl.live_requests == [1, 2]
 
 
-async def test_fixtures_are_refreshed_with_scores_and_status(
-    db_session: AsyncSession,
-    store: RawStore,
-    fpl: Fpl,
+async def test_fixtures_are_read_from_the_stored_ones_without_a_request(
+    db_session: AsyncSession, store: RawStore, fpl: Fpl
 ) -> None:
     stop_after_gameweek_1(fpl)
-    await run_post_gameweek(db_session, store)
-    live_fixture = fixture_in(fpl.fixtures, CLUB_9_FIXTURE)
-    live_fixture["team_h_score"] = 7
-    live_fixture["team_a_score"] = 6
+    save_fixtures(store)
+    await load_fixtures(db_session, store)
 
     await run_post_gameweek(db_session, store)
 
-    stored = (await stored_fixtures(db_session))[CLUB_9_FIXTURE]
-    assert (stored.home_score, stored.away_score) == (7, 6)
-    assert stored.started is True
-    assert stored.finished is True
+    assert fpl.fixtures_requests == 1
+    assert fpl.live_requests == [1]
+    assert (await stored_fixtures(db_session))[CLUB_3_FIXTURE].stats_complete is True
 
 
 async def test_refreshing_fixtures_keeps_the_complete_flag(
     db_session: AsyncSession, store: RawStore, fpl: Fpl
 ) -> None:
     stop_after_gameweek_1(fpl)
-    await run_post_gameweek(db_session, store)
+    await run_after_hourly_sync(db_session, store)
 
     await load_fixtures(db_session, store)
 
@@ -418,7 +421,7 @@ async def test_a_live_response_missing_a_stat_stores_nothing(
     del fpl.live["elements"][3]["stats"]["bps"]
 
     with pytest.raises(FplShapeError):
-        await run_post_gameweek(db_session, store)
+        await run_after_hourly_sync(db_session, store)
 
     assert await row_count(db_session) == 0
     assert all(
@@ -449,7 +452,7 @@ async def test_an_element_summary_without_the_fixture_stores_nothing(
     )
 
     with pytest.raises(FplShapeError, match=str(MOVED_FIXTURE)):
-        await run_post_gameweek(db_session, store)
+        await run_after_hourly_sync(db_session, store)
 
     assert await row_count(db_session) == 0
 
@@ -464,7 +467,7 @@ async def test_a_player_who_is_not_stored_is_skipped_and_stored_once_they_are(
     stop_after_gameweek_1(fpl)
     await db_session.execute(delete(Player).where(Player.id == 1))
 
-    await run_post_gameweek(db_session, store)
+    await run_after_hourly_sync(db_session, store)
 
     assert "Players not stored, skipped: [1]" in caplog.text
     assert await stats_of(db_session, 1) == {}
@@ -474,7 +477,7 @@ async def test_a_player_who_is_not_stored_is_skipped_and_stored_once_they_are(
 
     save_player_list(store, monkeypatch, FIXTURE.read_bytes(), LATER)
     await load_players(db_session, store)
-    await run_post_gameweek(db_session, store)
+    await run_after_hourly_sync(db_session, store)
 
     assert len(await stats_of(db_session, 1)) == 1
     fixtures = await stored_fixtures(db_session)
@@ -489,7 +492,7 @@ async def test_a_player_who_changed_club_keeps_the_fixture_they_played(
     element = fpl.live["elements"][0]
     (explained,) = element["explain"]
 
-    await run_post_gameweek(db_session, store)
+    await run_after_hourly_sync(db_session, store)
 
     assert await stats_of(db_session, CHANGED_CLUB_PLAYER) == {
         explained["fixture"]: expected_stats(element["stats"], 1)
@@ -508,7 +511,7 @@ async def test_a_player_who_changed_club_does_not_fail_when_their_club_has_no_fi
         update(Player).where(Player.id == CHANGED_CLUB_PLAYER).values(club_id=3)
     )
 
-    await run_post_gameweek(db_session, store)
+    await run_after_hourly_sync(db_session, store)
 
     assert len(await stats_of(db_session, CHANGED_CLUB_PLAYER)) == 1
 
@@ -535,7 +538,7 @@ async def test_a_missing_history_row_of_an_unfinished_fixture_is_skipped(
         ),
     )
 
-    await run_post_gameweek(db_session, store)
+    await run_after_hourly_sync(db_session, store)
 
     assert list(await stats_of(db_session, 57)) == [CLUB_3_FIXTURE]
     assert list(await stats_of(db_session, 58)) == [CLUB_3_FIXTURE, MOVED_FIXTURE]
@@ -557,7 +560,7 @@ async def test_a_single_fixture_row_stores_the_club_opponent_and_side(
 ) -> None:
     stop_after_gameweek_1(fpl)
 
-    await run_post_gameweek(db_session, store)
+    await run_after_hourly_sync(db_session, store)
 
     for player_id in SINGLE_PLAYERS:
         club_id = await db_session.scalar(
@@ -576,7 +579,7 @@ async def test_a_double_gameweek_row_stores_the_side_from_the_history(
     stop_after_gameweek_1(fpl)
     play_moved_fixture_in_gameweek_1(fpl)
 
-    await run_post_gameweek(db_session, store)
+    await run_after_hourly_sync(db_session, store)
 
     for player_id in DOUBLE_PLAYERS:
         history = {
@@ -595,7 +598,7 @@ async def test_a_player_who_changed_club_stores_the_club_they_played_for(
     stop_after_gameweek_1(fpl)
     fpl.live = live_of([CHANGED_CLUB_PLAYER])
 
-    await run_post_gameweek(db_session, store)
+    await run_after_hourly_sync(db_session, store)
 
     assert await sides_of(db_session, CHANGED_CLUB_PLAYER) == {
         CLUB_9_FIXTURE: (9, 8, True)
