@@ -23,6 +23,10 @@ def session_key(session_id: str) -> str:
     return f"session:{session_id}"
 
 
+def user_sessions_key(user_id: int) -> str:
+    return f"user-sessions:{user_id}"
+
+
 class SessionStore:
     """Signed-in sessions held in Redis under an opaque random ID."""
 
@@ -36,6 +40,9 @@ class SessionStore:
             data.model_dump_json(),
             ex=SESSION_LIFETIME_SECONDS,
         )
+        sessions_key = user_sessions_key(data.user_id)
+        await self.redis.sadd(sessions_key, session.id)
+        await self.redis.expire(sessions_key, SESSION_LIFETIME_SECONDS)
         return session
 
     async def load(self, session_id: str) -> Session | None:
@@ -50,3 +57,10 @@ class SessionStore:
 
     async def delete(self, session_id: str) -> None:
         await self.redis.delete(session_key(session_id))
+
+    async def delete_all_for_user(self, user_id: int) -> None:
+        """Deletes every session created for this user that has not been deleted."""
+        sessions_key = user_sessions_key(user_id)
+        session_ids = await self.redis.smembers(sessions_key)
+        keys = [session_key(str(session_id)) for session_id in session_ids]
+        await self.redis.delete(sessions_key, *keys)

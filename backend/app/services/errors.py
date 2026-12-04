@@ -94,3 +94,10 @@ class ImportCooldownError(Exception):
 
     def __init__(self) -> None:
         super().__init__("Wait a few seconds before importing again")
+
+
+class UnknownFplTeamError(Exception):
+    """FPL has no team with the given ID."""
+
+    def __init__(self) -> None:
+        super().__init__("FPL has no team with this ID")

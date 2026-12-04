@@ -1,6 +1,6 @@
-from typing import Annotated
+from typing import Annotated, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 NewPassword = Annotated[str, Field(min_length=10, max_length=128)]
 
@@ -48,3 +48,14 @@ class SetPasswordRequest(BaseModel):
 class SessionResponse(BaseModel):
     user: User | None
     csrf_token: str
+
+
+class MeUpdate(BaseModel):
+    username: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_]{3,20}$")
+    fpl_team_id: int | None = Field(default=None, ge=1, le=2**31 - 1)
+
+    @model_validator(mode="after")
+    def username_is_not_null(self) -> Self:
+        if "username" in self.model_fields_set and self.username is None:
+            raise ValueError("username cannot be null")
+        return self

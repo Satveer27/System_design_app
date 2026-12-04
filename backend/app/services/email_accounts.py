@@ -26,6 +26,10 @@ async def check_free(db: AsyncSession, email: str, username: str) -> None:
     any case."""
     if await find_user(db, email):
         raise AccountExistsError
+    await check_username_free(db, username)
+
+
+async def check_username_free(db: AsyncSession, username: str) -> None:
     taken = select(User.id).where(func.lower(User.username) == username.lower())
     if await db.scalar(taken):
         raise UsernameTakenError

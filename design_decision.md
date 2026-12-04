@@ -337,3 +337,18 @@ Clubs are ordered by points, goal difference, goals for, then club id. The table
 - **Budget of a Plan in an imported gameweek: bank plus the imported players' prices from our data (trade-off, Sat's decision).** Options: keep the fixed £100m, use FPL's `value` plus bank, or use the bank plus the imported players' prices in our own tables. The fixed budget flagged team 1's real squad as over budget (-£1.7m). FPL's value is at selling prices on the import day while Plans are costed from our prices, so an unchanged squad showed £1.7m left against a real bank of £0.9m. Chose bank plus our prices for the imported players, worked out when a Plan is read (no extra column), so an unchanged squad shows exactly the bank and a swap changes the budget left by the price difference. It applies to every Plan of that user and gameweek; Plans without an import keep £100m. Given up: selling a player whose price rose is credited at the full current price, while FPL pays only part of the rise; fixing it needs each player's purchase price from the team's transfer history, which was not checked or built (not worth the extra FPL calls for v1).
 - **Failed imports wait 10 seconds (trade-off, Sat's decision).** Options: no limit, a per-user cooldown after a failed import, or a general request rate limit. A failed import stores nothing, so each retry would call FPL again. Chose a Redis key per user that lasts 10 seconds after a failure and returns 429 meanwhile. Given up: a user who fixes the cause (such as the team ID) waits up to 10 seconds; it is not a general rate limit.
 - **Clear errors for bad imports (no trade-off).** FPL answering 404 on `entry` is 409 "FPL has no team with the linked ID" and players missing from our data is 502 "our player data is out of date"; both used to say FPL was unreachable.
+
+## #33 Accounts: username, FPL team ID and deletion
+
+- **Unknown FPL team ID is a 422 (`UnknownFplTeamError`), separate from the squad import's 409
+  `FplTeamNotFoundError`:** no trade-off. The API contract for `PATCH /api/me` requires 422.
+- **Sessions of a user are tracked in a Redis set (trade-off):**
+  - Option A: scan Redis for every session on deletion. Costs a scan of all sessions.
+  - Option B (chosen): `user-sessions:{id}` holds the user's session IDs, added on sign-in and
+    deleted with the sessions on account deletion.
+  - Given up: one extra Redis write per sign-in; signed-out IDs stay in the set until it expires.
+- **FPL team checks are limited to 5 a minute per user (trade-off):** `PATCH /api/me` calls FPL, so
+  an unlimited loop would send FPL unlimited requests. Uses `count_request`; given up: a user
+  correcting a team ID repeatedly may get 429.
+- **No migration:** the unique index on `lower(username)` already exists (`c5d8e1f2a4b6`).
+- **Google linking not built:** the issue says its criterion and contract are not yet written.
