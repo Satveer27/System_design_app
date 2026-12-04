@@ -24,7 +24,7 @@ def upgrade() -> None:
         op.create_index(
             f"ix_players_{column}",
             "players",
-            [sa.text(f"{column} DESC NULLS LAST"), "id"],
+            [sa.column(column).desc().nulls_last(), sa.column("id")],
         )
 
 
