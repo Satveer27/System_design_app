@@ -359,3 +359,8 @@ Clubs are ordered by points, goal difference, goals for, then club id. The table
 - **Idempotent add with `ON CONFLICT DO NOTHING` (no trade-off).** A second PUT inserts nothing and still returns 204; a DELETE of a non-favourite deletes zero rows and returns 204.
 - **Unknown id checked before the write, on DELETE too (no trade-off).** The contract gives 404 for both methods, so the player or club row is looked up first.
 - **`data_updated_at` in the list (no trade-off).** The issue's conventions put it on every list response, as on the Plans list; it is the latest player fetch time.
+
+## #66 Index the players filter and sort columns
+
+- **Sort indexes on `total_points`, `form` and `price` only (trade-off).** Options: no index (a sequential scan and sort, 0.5 to 0.9 ms at 675 rows), indexes on all 16 sort columns, or indexes on the three measured candidates. Each index was kept only because the plan switched from `Seq Scan` + `Sort` to an `Index Scan` and the median fell (see `METRICS.md`). Each index is `(column DESC NULLS LAST, id)` to match `sort_order`. Given up: slower writes on the daily player upsert, and the other sort columns still scan.
+- **No index for `max_price` alone (no trade-off).** The price filter query is served by the sort index; not measured separately.

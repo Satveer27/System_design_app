@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from sqlalchemy import Enum, ForeignKey, Numeric
+from sqlalchemy import Enum, ForeignKey, Index, Numeric
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -37,3 +37,7 @@ class Player(FetchedFromFpl, Base):
     expected_goals: Mapped[Decimal] = mapped_column(Numeric(5, 2))
     expected_assists: Mapped[Decimal] = mapped_column(Numeric(5, 2))
     fpl_expected_points_next: Mapped[Decimal | None] = mapped_column(Numeric(4, 1))
+
+
+for sort_column in (Player.total_points, Player.form, Player.price):
+    Index(f"ix_players_{sort_column.key}", sort_column.desc().nulls_last(), Player.id)
