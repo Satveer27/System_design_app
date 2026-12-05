@@ -58,7 +58,7 @@ async def test_an_unlisted_origin_gets_no_cors_headers(api: AsyncClient) -> None
         assert "access-control-allow-origin" not in each.headers
 
 
-async def test_no_origin_is_allowed_by_default(
+def test_no_origin_is_allowed_by_default(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.delenv("CORS_ORIGINS", raising=False)
@@ -66,7 +66,7 @@ async def test_no_origin_is_allowed_by_default(
     assert CorsSettings(_env_file=tmp_path / "missing.env").cors_origins == []
 
 
-async def test_origins_are_read_as_a_list(
+def test_origins_are_read_as_a_list(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.delenv("CORS_ORIGINS", raising=False)

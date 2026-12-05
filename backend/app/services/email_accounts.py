@@ -36,7 +36,8 @@ async def start_sign_up(
     username and password, and returns the token for its verification link.
 
     A verified address is refused. Returns None for an unverified address while
-    its sign-up email cooldown runs: the link sent then stays valid."""
+    its sign-up email cooldown runs: the link sent then stays valid, with its
+    return_to, and this return_to is not used."""
     return_to = check_return_to(return_to)
     user = await find_user(db, email)
     if user is not None and user.email_verified:

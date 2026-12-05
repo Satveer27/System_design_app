@@ -74,20 +74,22 @@ def limit_failed_password_changes(user_id: int) -> AbstractAsyncContextManager[N
     return limit_failures(key, FAILED_PASSWORD_CHANGES_PER_USER)
 
 
+def email_cooldown_key(email: str, action: str) -> str:
+    return f"rate:{action}:email:{hash_token(email)}"
+
+
 async def start_email_cooldown(email: str, action: str) -> None:
     """Starts the address's cooldown for this action."""
-    key = f"rate:{action}:email:{hash_token(email)}"
+    key = email_cooldown_key(email, action)
     await redis_client.set(key, 1, ex=EMAIL_LINK_COOLDOWN_SECONDS)
 
 
 async def email_cooldown_running(email: str, action: str) -> bool:
-    return bool(await redis_client.exists(f"rate:{action}:email:{hash_token(email)}"))
+    return bool(await redis_client.exists(email_cooldown_key(email, action)))
 
 
 async def limit_email_cooldown(email: str, action: str) -> None:
     """Allows one emailed link per address per cooldown, separately for each action."""
-    email_key = f"rate:{action}:email:{hash_token(email)}"
-    if not await redis_client.set(
-        email_key, 1, ex=EMAIL_LINK_COOLDOWN_SECONDS, nx=True
-    ):
+    key = email_cooldown_key(email, action)
+    if not await redis_client.set(key, 1, ex=EMAIL_LINK_COOLDOWN_SECONDS, nx=True):
         raise RateLimitError

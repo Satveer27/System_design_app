@@ -104,8 +104,7 @@ async def browser(
     session_user_ids: set[int],
 ) -> AsyncIterator[AsyncClient]:
     """HTTPS client with a cookie jar and a rolled-back database. The test's
-    sessions and sign-in counters by IP are deleted after it, and no other keys, so
-    test runs can share the Redis database."""
+    sessions and sign-in counters by IP are deleted after it."""
     app.dependency_overrides = {
         get_db_session: lambda: db_session,
         get_auth_settings: lambda: AUTH_SETTINGS,
