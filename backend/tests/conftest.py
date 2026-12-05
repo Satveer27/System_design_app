@@ -9,7 +9,13 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import get_auth_settings
-from app.auth.sessions import Session, SessionData, SessionStore, session_key
+from app.auth.sessions import (
+    Session,
+    SessionData,
+    SessionStore,
+    session_key,
+    user_sessions_key,
+)
 from app.config import Settings
 from app.db import engine, get_db_session
 from app.main import app
@@ -20,6 +26,8 @@ from scripts.create_db import (
     server_connection,
 )
 from tests.accounts import AUTH_SETTINGS
+
+DEFAULT_CLIENT_IP = "127.0.0.1"
 
 if not os.environ.get("SESSION_SECRET"):
     os.environ["SESSION_SECRET"] = "test-only-" * 4
@@ -65,7 +73,15 @@ def client_ip() -> str:
 
 
 @pytest.fixture
-def created_session_ids(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+def session_user_ids() -> set[int]:
+    """Ids of the users the test creates sessions for."""
+    return set()
+
+
+@pytest.fixture
+def created_session_ids(
+    monkeypatch: pytest.MonkeyPatch, session_user_ids: set[int]
+) -> list[str]:
     """Ids of the sessions the test creates, which are deleted after it."""
     ids: list[str] = []
     create = SessionStore.create
@@ -73,6 +89,7 @@ def created_session_ids(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     async def record_create(self: SessionStore, data: SessionData) -> Session:
         session = await create(self, data)
         ids.append(session.id)
+        session_user_ids.add(data.user_id)
         return session
 
     monkeypatch.setattr(SessionStore, "create", record_create)
@@ -84,9 +101,11 @@ async def browser(
     db_session: AsyncSession,
     client_ip: str,
     created_session_ids: list[str],
+    session_user_ids: set[int],
 ) -> AsyncIterator[AsyncClient]:
-    """HTTPS client with a cookie jar and a rolled-back database. Sign-in and
-    password change counters are deleted after the test."""
+    """HTTPS client with a cookie jar and a rolled-back database. The test's
+    sessions and sign-in counters by IP are deleted after it, and no other keys, so
+    test runs can share the Redis database."""
     app.dependency_overrides = {
         get_db_session: lambda: db_session,
         get_auth_settings: lambda: AUTH_SETTINGS,
@@ -97,9 +116,11 @@ async def browser(
     app.dependency_overrides = {}
     for session_id in created_session_ids:
         await redis_client.delete(session_key(session_id))
-    await delete_keys("user-sessions:*")
-    await delete_keys("rate:sign-in*")
-    await delete_keys("rate:password-change-failed:*")
+    for user_id in session_user_ids:
+        await redis_client.delete(user_sessions_key(user_id))
+    await redis_client.delete(
+        f"rate:sign-in:ip:{client_ip}", f"rate:sign-in:ip:{DEFAULT_CLIENT_IP}"
+    )
 
 
 @pytest.fixture
