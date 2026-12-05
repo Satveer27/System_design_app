@@ -74,6 +74,8 @@ async def sign_up(
     if not is_single_address(email):
         return
     token = await start_sign_up(db, email, body.username, body.password, body.return_to)
+    if token is None:
+        return
     await start_email_cooldown(email, "sign-up")
     link = verify_link(settings, token)
     background_tasks.add_task(sender.send_verification_link, email, link)

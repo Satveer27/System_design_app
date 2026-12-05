@@ -307,7 +307,7 @@ async def test_sign_up_again_with_another_accounts_username_returns_409(
     assert await verify_password(user.password_hash, PASSWORD)
 
 
-async def test_sign_up_again_within_the_cooldown_returns_429_and_changes_nothing(
+async def test_sign_up_again_within_the_cooldown_sends_no_new_link(
     browser: AsyncClient, email_sender: FakeEmailSender, db_session: AsyncSession
 ) -> None:
     address = new_email()
@@ -315,13 +315,38 @@ async def test_sign_up_again_within_the_cooldown_returns_429_and_changes_nothing
 
     response = await sign_up(browser, address, OTHER_PASSWORD, "second_name")
 
-    assert response.status_code == 429
-    assert response.json() == RATE_LIMITED
-    assert len(email_sender.sent) == 1
+    assert response.status_code == 202
+    assert response.content == b""
+    [(_, link)] = email_sender.sent
     user = await stored_user(db_session, address)
     assert user is not None
-    assert user.username == "first_name"
-    assert await verify_password(user.password_hash, PASSWORD)
+    assert user.username == "second_name"
+    assert await verify_password(user.password_hash, OTHER_PASSWORD)
+    assert (await verify(browser, token_in(link))).headers["location"] == (
+        f"{SITE_URL}/plans"
+    )
+    browser.cookies.clear()
+    assert (await sign_in_with(browser, address, OTHER_PASSWORD)).status_code == 200
+
+
+async def test_a_resend_by_the_squatter_cannot_block_the_owners_sign_up(
+    browser: AsyncClient, email_sender: FakeEmailSender
+) -> None:
+    victim = new_email()
+    await sign_up(browser, victim, "attackers password")
+    await clear_cooldown("sign-up", victim)
+    await post(browser, "/api/auth/sign-up/resend", {"email": victim})
+
+    owner_sign_up = await sign_up(browser, victim, OTHER_PASSWORD)
+    await verify(browser, token_in(email_sender.sent[-1][1]))
+    browser.cookies.clear()
+
+    assert owner_sign_up.status_code == 202
+    assert len(email_sender.sent) == 2
+    assert (await sign_in_with(browser, victim, "attackers password")).status_code == (
+        401
+    )
+    assert (await sign_in_with(browser, victim, OTHER_PASSWORD)).status_code == 200
 
 
 async def test_a_new_address_signs_up_after_a_resend_for_it(

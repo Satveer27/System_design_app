@@ -80,10 +80,8 @@ async def start_email_cooldown(email: str, action: str) -> None:
     await redis_client.set(key, 1, ex=EMAIL_LINK_COOLDOWN_SECONDS)
 
 
-async def require_no_email_cooldown(email: str, action: str) -> None:
-    """Refuses the request while the address's cooldown for this action runs."""
-    if await redis_client.exists(f"rate:{action}:email:{hash_token(email)}"):
-        raise RateLimitError
+async def email_cooldown_running(email: str, action: str) -> bool:
+    return bool(await redis_client.exists(f"rate:{action}:email:{hash_token(email)}"))
 
 
 async def limit_email_cooldown(email: str, action: str) -> None:

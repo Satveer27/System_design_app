@@ -12,7 +12,7 @@ from app.auth.errors import (
     WrongCurrentPasswordError,
 )
 from app.auth.passwords import hash_password, verify_password
-from app.auth.rate_limit import require_no_email_cooldown
+from app.auth.rate_limit import email_cooldown_running
 from app.auth.return_to import check_return_to
 from app.auth.sessions import SessionStore
 from app.models import TokenPurpose, User
@@ -31,18 +31,16 @@ async def check_username_free(db: AsyncSession, username: str) -> None:
 
 async def start_sign_up(
     db: AsyncSession, email: str, username: str, password: str, return_to: str
-) -> str:
+) -> str | None:
     """Creates an unverified user, or gives the address's unverified user this
     username and password, and returns the token for its verification link.
 
-    A verified address is refused, and an unverified one while its sign-up email
-    cooldown runs."""
+    A verified address is refused. Returns None for an unverified address while
+    its sign-up email cooldown runs: the link sent then stays valid."""
     return_to = check_return_to(return_to)
     user = await find_user(db, email)
     if user is not None and user.email_verified:
         raise AccountExistsError
-    if user is not None:
-        await require_no_email_cooldown(email, "sign-up")
     if user is None or (user.username or "").lower() != username.lower():
         await check_username_free(db, username)
     password_hash = await hash_password(password)
@@ -57,6 +55,9 @@ async def start_sign_up(
         await db.rollback()
         await check_username_free(db, username)
         raise AccountExistsError from error
+    if user is not None and await email_cooldown_running(email, "sign-up"):
+        await db.commit()
+        return None
     return await create_token(db, email, TokenPurpose.VERIFY_EMAIL, return_to)
 
 
