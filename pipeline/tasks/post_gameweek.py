@@ -1,4 +1,5 @@
-"""Stores player stats for each started fixture every hour until it finishes."""
+"""Stores player stats for each started fixture every hour until FPL has checked its
+gameweek's data."""
 
 import asyncio
 import logging

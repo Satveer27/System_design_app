@@ -311,18 +311,14 @@ async def test_unavailable_players_are_in_the_list(
 async def test_ids_return_only_those_players_with_the_list_shape(
     players_client: AsyncClient, stored_players: list[Player]
 ) -> None:
-    wanted = [stored_players[5].id, stored_players[2].id, stored_players[9].id]
-
-    body = await get_list(players_client, ids=wanted)
     everything = await get_list(players_client, limit=100)
+    chosen = [everything["items"][i] for i in (0, 7, 30)]
+
+    body = await get_list(players_client, ids=[item["id"] for item in chosen])
 
     assert body.keys() == everything.keys()
     assert body["total"] == 3
-    assert {item["id"] for item in body["items"]} == set(wanted)
-    by_id = {item["id"]: item for item in everything["items"]}
-    assert all(
-        item == by_id[item["id"]] for item in body["items"] if item["id"] in by_id
-    )
+    assert body["items"] == chosen
 
 
 async def test_ids_that_are_not_stored_are_left_out(

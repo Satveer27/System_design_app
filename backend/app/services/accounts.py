@@ -16,6 +16,7 @@ from app.schemas.auth import MeUpdate
 from app.services.email_accounts import check_username_free
 from app.services.email_tokens import delete_tokens_for_email
 from app.services.errors import FplUnreachableError, UnknownFplTeamError
+from app.services.squad_import import import_cooldown_key, refresh_cooldown_key
 
 FPL_CHECKS_PER_WINDOW = 5
 
@@ -27,7 +28,9 @@ async def update_account(
     transport: httpx.BaseTransport | None,
 ) -> User:
     """Applies the fields the request sent: a new username, or a new or cleared FPL
-    team ID. A team ID must exist at FPL."""
+    team ID. A team ID must exist at FPL. A changed team ID deletes the user's imported
+    squads and their cooldowns."""
+    user_id = user.id
     if "fpl_team_id" in changes.model_fields_set and changes.fpl_team_id is not None:
         await limit_fpl_checks(user.id)
         await require_fpl_team(changes.fpl_team_id, transport)
@@ -35,28 +38,23 @@ async def update_account(
         if changes.username.lower() != (user.username or "").lower():
             await check_username_free(db, changes.username)
         user.username = changes.username
-    if (
+    team_changed = (
         "fpl_team_id" in changes.model_fields_set
         and changes.fpl_team_id != user.fpl_team_id
-    ):
-        await forget_imported_squads(db, user.id)
+    )
+    if team_changed:
+        await db.execute(delete(ImportedSquad).where(ImportedSquad.user_id == user_id))
         user.fpl_team_id = changes.fpl_team_id
     try:
         await db.commit()
     except IntegrityError as error:
         await db.rollback()
         raise UsernameTakenError from error
+    if team_changed:
+        await redis_client.delete(
+            import_cooldown_key(user_id), refresh_cooldown_key(user_id)
+        )
     return user
-
-
-async def forget_imported_squads(db: AsyncSession, user_id: int) -> None:
-    """Deletes the user's imported squads and their import and refresh cooldowns."""
-    await db.execute(delete(ImportedSquad).where(ImportedSquad.user_id == user_id))
-    await redis_client.delete(*squad_cooldown_keys(user_id))
-
-
-def squad_cooldown_keys(user_id: int) -> list[str]:
-    return [f"squad-import-cooldown:{user_id}", f"squad-refresh-cooldown:{user_id}"]
 
 
 async def limit_fpl_checks(user_id: int) -> None:
@@ -83,6 +81,8 @@ async def delete_account(db: AsyncSession, user: User, store: SessionStore) -> N
     await db.delete(user)
     await db.commit()
     await redis_client.delete(
-        *squad_cooldown_keys(user_id), f"rate:fpl-team-check:user:{user_id}"
+        import_cooldown_key(user_id),
+        refresh_cooldown_key(user_id),
+        f"rate:fpl-team-check:user:{user_id}",
     )
     await store.delete_all_for_user(user_id)
