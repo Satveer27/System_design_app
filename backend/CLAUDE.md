@@ -51,7 +51,8 @@ pipeline/
 - Sign-up with email, username and password; sign-in with email and password. Passwords are
   hashed with bcrypt and are at most 72 bytes. An account is created unverified and can sign in
   only after an emailed link confirms its address. Signing up again with an unverified address
-  replaces its username and password.
+  replaces its username and password. An account still unverified a week after sign-up is
+  deleted by the weekly `clean_unverified_accounts` DAG.
 - Password reset and password change delete every session of the user.
 - Sessions live server-side in Redis; the browser gets an opaque session ID in an `HttpOnly`,
   `Secure`, `SameSite=Lax` cookie. Rotate the ID on sign-in.
