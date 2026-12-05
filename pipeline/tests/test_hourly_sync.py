@@ -39,6 +39,7 @@ def fpl_responses(
 
 def at(monkeypatch: pytest.MonkeyPatch, moment: datetime) -> None:
     monkeypatch.setattr(raw_store, "utc_now", lambda: moment)
+    monkeypatch.setattr(hourly_sync, "utc_now", lambda: moment)
 
 
 async def run_job(session: AsyncSession, store: RawStore) -> None:
@@ -333,6 +334,7 @@ def test_the_dag_task_functions_load_every_table_in_dag_order(
     store: RawStore, monkeypatch: pytest.MonkeyPatch, task_engine: AsyncEngine
 ) -> None:
     fpl_responses(monkeypatch)
+    at(monkeypatch, FETCHED_AT)
 
     hourly_sync.save_player_list_task()
     hourly_sync.check_stored_players_task()
