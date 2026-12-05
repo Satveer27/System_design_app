@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import Depends, FastAPI
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import (
     auth,
@@ -28,6 +29,7 @@ from app.api.errors import (
 from app.api.openapi import ApiWithCsrfHeader
 from app.auth.dependencies import require_csrf_token
 from app.auth.errors import AuthError
+from app.config import CorsSettings
 
 
 @asynccontextmanager
@@ -38,11 +40,18 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         yield
 
 
-def create_app() -> FastAPI:
+def create_app(cors: CorsSettings) -> FastAPI:
     app = ApiWithCsrfHeader(
         title="FPL Analytics API",
         dependencies=[Depends(require_csrf_token)],
         lifespan=lifespan,
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cors.cors_origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=["Content-Type", "X-CSRF-Token"],
     )
     app.exception_handler(AuthError)(handle_auth_error)
     app.exception_handler(RequestValidationError)(handle_validation_error)
@@ -63,4 +72,4 @@ def create_app() -> FastAPI:
     return app
 
 
-app = create_app()
+app = create_app(CorsSettings())

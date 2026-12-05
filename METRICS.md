@@ -14,6 +14,12 @@ session; nothing is estimated.
 
 ## Entries
 
+### 2026-12-05: memory per password hash (#94)
+- **Before:** 63.3 MiB of peak working set added by one argon2 hash (argon2-cffi defaults, `t=3`, `m=64 MiB`, `p=4`); 74.7 ms per hash
+- **After:** 0.03 MiB added by one bcrypt hash (cost 12, the library default); 206.4 ms per hash
+- **Method:** a throwaway script hashed one password in a fresh Python process and read `PeakWorkingSetSize` from `K32GetProcessMemoryInfo` before and after, 3 runs each, same figure every run; time is the mean of 10 hashes with `time.perf_counter()`, on the dev machine
+- **Change:** passwords are hashed with bcrypt instead of argon2; memory falls, CPU time per hash rises
+
 ### 2026-12-04: FPL requests by the scheduled jobs, and how often prices are loaded (#86)
 - **Before:** 4 requests in an hour when every job runs (`daily_sync` 2, `pre_deadline` 1, `post_gameweek` 1); by the schedules (1 daily run, 24 + 24 hourly runs) that is 50 a day. `players` was loaded by 1 run a day
 - **After:** 2 requests per hourly run (`hourly_sync` 2, `post_gameweek` 0); by the schedule that is 48 a day. `players` is loaded by 24 runs a day
