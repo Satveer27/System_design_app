@@ -31,7 +31,7 @@ frontend/src/
     plans/      # Plan pitch builder, squad import, Best Squad
     tier-lists/ # tier list builder and shared view
     favourites/ # bookmarked players and clubs
-    auth/       # Google and email-link sign-in, sign out
+    auth/       # sign-up, email verification, sign-in, password reset and change, sign out
     account/    # settings, linked FPL team ID, account deletion
     legal/      # privacy page
     scorecard/  # phase 2: how the predictions performed

@@ -55,8 +55,9 @@ class SessionStore:
             return None
         return Session(id=session_id, data=data)
 
-    async def delete(self, session_id: str) -> None:
-        await self.redis.delete(session_key(session_id))
+    async def delete(self, session: Session) -> None:
+        await self.redis.delete(session_key(session.id))
+        await self.redis.srem(user_sessions_key(session.data.user_id), session.id)
 
     async def delete_all_for_user(self, user_id: int) -> None:
         """Deletes every session created for this user that has not been deleted."""

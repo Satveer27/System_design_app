@@ -17,7 +17,7 @@ from app.fpl.live import (
     parse_element_summary,
     parse_live,
 )
-from app.models import Fixture, Player, PlayerFixtureStats
+from app.models import Fixture, Gameweek, Player, PlayerFixtureStats
 from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -70,8 +70,9 @@ async def store_gameweek(
     pending: list[Fixture],
 ) -> None:
     """Saves the gameweek's live response, stores the rows of the pending fixtures,
-    flags the finished ones as complete, then commits. Players not yet stored are
-    skipped and no fixture is flagged complete until they are stored."""
+    flags the finished ones as complete once FPL has checked the gameweek's data,
+    then commits. Players not yet stored are skipped and no fixture is flagged
+    complete until they are stored."""
     body = fetch_live(gameweek_id)
     store.save(LIVE_ENDPOINT, body, gameweek_id)
     live = parse_live(body)
@@ -106,7 +107,10 @@ async def store_gameweek(
     await store_rows(session, rows)
     if unstored_players:
         log.warning("Players not stored, skipped: %s", unstored_players)
-    complete_ids = [] if unstored_players else finished_ids
+    data_checked = await session.scalar(
+        select(Gameweek.data_checked).where(Gameweek.id == gameweek_id)
+    )
+    complete_ids = finished_ids if data_checked and not unstored_players else set()
     await session.execute(
         update(Fixture).where(Fixture.id.in_(complete_ids)).values(stats_complete=True)
     )

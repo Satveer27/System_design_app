@@ -7,5 +7,5 @@ async def start_session(
 ) -> Session:
     """A new signed-in session for the user, replacing any old one."""
     if old_session:
-        await store.delete(old_session.id)
+        await store.delete(old_session)
     return await store.create(SessionData(user_id=user.id))

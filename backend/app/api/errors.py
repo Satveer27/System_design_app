@@ -1,3 +1,4 @@
+import logging
 from typing import Any
 
 from fastapi import Request, status
@@ -38,6 +39,8 @@ from app.services.errors import (
     UnknownFplTeamError,
     UnknownPlayersError,
 )
+
+log = logging.getLogger(__name__)
 
 STATUS_CODES: dict[type[AuthError], int] = {
     InvalidReturnToError: status.HTTP_400_BAD_REQUEST,
@@ -100,7 +103,9 @@ async def handle_validation_error(
 
 
 async def handle_service_error(request: Request, error: Exception) -> JSONResponse:
+    status_code = SERVICE_STATUS_CODES[type(error)]
+    if status_code >= status.HTTP_500_INTERNAL_SERVER_ERROR:
+        log.warning("%s: %s", type(error).__name__, error, exc_info=error)
     return JSONResponse(
-        ErrorResponse(detail=str(error)).model_dump(),
-        status_code=SERVICE_STATUS_CODES[type(error)],
+        ErrorResponse(detail=str(error)).model_dump(), status_code=status_code
     )

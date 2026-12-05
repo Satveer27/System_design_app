@@ -1,3 +1,4 @@
+import logging
 from collections.abc import AsyncIterator
 
 import httpx
@@ -11,6 +12,7 @@ from app.auth.sessions import session_key, user_sessions_key
 from app.main import app
 from app.models import (
     EmailToken,
+    ImportedSquad,
     Player,
     TokenPurpose,
     User,
@@ -19,7 +21,7 @@ from app.redis_client import redis_client
 from app.services.accounts import FPL_CHECKS_PER_WINDOW
 from app.services.email_tokens import create_token
 from tests.accounts import add_account, sign_in
-from tests.api.test_fpl_squad import TEAM_ID, FakeFpl
+from tests.api.test_fpl_squad import TEAM_ID, FakeFpl, refresh
 from tests.api.test_plans import create_plan, csrf_headers
 from tests.api.test_tier_lists import body
 from tests.api.test_tier_lists import create as create_tier_list
@@ -125,6 +127,34 @@ async def test_fpl_unreachable_is_502_and_not_saved(
     assert (await stored_user(db_session)).fpl_team_id is None
 
 
+async def test_an_fpl_502_is_logged_with_its_cause(
+    signed_in: AsyncClient, fake_fpl: FakeFpl, caplog: pytest.LogCaptureFixture
+) -> None:
+    fake_fpl.status = 503
+
+    with caplog.at_level(logging.WARNING, logger="app.api.errors"):
+        response = await patch_me(signed_in, {"fpl_team_id": TEAM_ID})
+
+    assert response.status_code == 502
+    (record,) = [r for r in caplog.records if r.name == "app.api.errors"]
+    assert record.levelno == logging.WARNING
+    assert "FplUnreachableError" in record.getMessage()
+    assert record.exc_info is not None
+    error = record.exc_info[1]
+    assert error is not None
+    assert error.__cause__ is not None
+
+
+async def test_an_fpl_404_is_not_logged(
+    signed_in: AsyncClient, fake_fpl: FakeFpl, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.WARNING, logger="app.api.errors"):
+        response = await patch_me(signed_in, {"fpl_team_id": 999})
+
+    assert response.status_code == 422
+    assert [r for r in caplog.records if r.name == "app.api.errors"] == []
+
+
 async def test_null_team_id_unlinks_without_calling_fpl(
     signed_in: AsyncClient, db_session: AsyncSession, fake_fpl: FakeFpl
 ) -> None:
@@ -193,6 +223,7 @@ async def test_delete_removes_everything_of_the_user(
     await create_token(db_session, user.email, TokenPurpose.PASSWORD_RESET)
     await create_token(db_session, other.email, TokenPurpose.PASSWORD_RESET)
     user_id = user.id
+    await redis_client.set(f"squad-refresh-cooldown:{user_id}", 1)
     assert set(await rows_left_for(db_session, user_id, user.email)) == {
         "users",
         "email_tokens",
@@ -209,6 +240,7 @@ async def test_delete_removes_everything_of_the_user(
     assert (await signed_in.get("/api/session")).json()["user"] is None
     assert (await signed_in.get("/api/me/fpl-squad?gameweek=10")).status_code == 401
     assert await rows_left_for(db_session, user_id, user.email) == {}
+    assert await redis_client.exists(*cooldown_keys(user_id)) == 0
     assert await db_session.get(User, other.id) is not None
     remaining = list(await db_session.scalars(select(EmailToken.email)))
     assert remaining == [other.email]
@@ -265,6 +297,90 @@ async def test_delete_removes_every_session_of_the_user(
     keys = [session_key(id) for id in created_session_ids]
     keys.append(user_sessions_key(user_id))
     assert await redis_client.exists(*keys) == 0
+
+
+def cooldown_keys(user_id: int) -> list[str]:
+    return [
+        f"squad-import-cooldown:{user_id}",
+        f"squad-refresh-cooldown:{user_id}",
+    ]
+
+
+async def import_squad_of_team_2(
+    signed_in: AsyncClient, db_session: AsyncSession
+) -> User:
+    """Imports team 1's squad, then makes the stored team ID 2."""
+    user = await stored_user(db_session)
+    user.fpl_team_id = TEAM_ID
+    await db_session.flush()
+    assert (await signed_in.get("/api/me/fpl-squad?gameweek=10")).status_code == 200
+    user.fpl_team_id = 2
+    await db_session.flush()
+    return user
+
+
+@pytest.mark.usefixtures("stored_players")
+async def test_changing_the_team_deletes_the_imported_squads_and_cooldowns(
+    signed_in: AsyncClient, db_session: AsyncSession, fake_fpl: FakeFpl
+) -> None:
+    user = await import_squad_of_team_2(signed_in, db_session)
+    for key in cooldown_keys(user.id):
+        await redis_client.set(key, 1)
+
+    response = await patch_me(signed_in, {"fpl_team_id": TEAM_ID})
+
+    assert response.status_code == 200
+    assert await db_session.scalar(select(ImportedSquad)) is None
+    assert await redis_client.exists(*cooldown_keys(user.id)) == 0
+
+
+@pytest.mark.usefixtures("stored_players")
+async def test_unlinking_the_team_deletes_the_imported_squads(
+    signed_in: AsyncClient, db_session: AsyncSession, fake_fpl: FakeFpl
+) -> None:
+    await import_squad_of_team_2(signed_in, db_session)
+
+    assert (await patch_me(signed_in, {"fpl_team_id": None})).status_code == 200
+
+    assert await db_session.scalar(select(ImportedSquad)) is None
+
+
+@pytest.mark.usefixtures("stored_players")
+async def test_saving_the_same_team_keeps_the_imported_squads(
+    signed_in: AsyncClient, db_session: AsyncSession, fake_fpl: FakeFpl
+) -> None:
+    user = await import_squad_of_team_2(signed_in, db_session)
+    user.fpl_team_id = TEAM_ID
+    await db_session.flush()
+
+    assert (await patch_me(signed_in, {"fpl_team_id": TEAM_ID})).status_code == 200
+
+    assert await db_session.scalar(select(ImportedSquad)) is not None
+
+
+@pytest.mark.usefixtures("stored_players")
+async def test_a_rejected_team_keeps_the_imported_squads(
+    signed_in: AsyncClient, db_session: AsyncSession, fake_fpl: FakeFpl
+) -> None:
+    await import_squad_of_team_2(signed_in, db_session)
+
+    assert (await patch_me(signed_in, {"fpl_team_id": 999})).status_code == 422
+
+    assert await db_session.scalar(select(ImportedSquad)) is not None
+
+
+@pytest.mark.usefixtures("stored_players")
+async def test_the_new_team_gets_its_own_squad_after_a_change(
+    signed_in: AsyncClient, db_session: AsyncSession, fake_fpl: FakeFpl
+) -> None:
+    await import_squad_of_team_2(signed_in, db_session)
+    assert (await patch_me(signed_in, {"fpl_team_id": TEAM_ID})).status_code == 200
+    calls = len(fake_fpl.requests)
+
+    response = await refresh(signed_in)
+
+    assert response.status_code == 200
+    assert len(fake_fpl.requests) > calls
 
 
 async def test_username_is_not_saved_when_the_team_is_unknown(

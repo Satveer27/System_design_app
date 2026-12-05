@@ -89,6 +89,6 @@ async def sign_out(
     response: Response, session: CurrentSession, store: SessionStoreDependency
 ) -> None:
     if session:
-        await store.delete(session.id)
+        await store.delete(session)
     delete_cookie(response, SESSION_COOKIE)
     delete_cookie(response, VISITOR_COOKIE)
