@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 from httpx import ASGITransport, AsyncClient
+from pydantic import ValidationError
 
 from app.config import CorsSettings
 from app.main import create_app
@@ -73,3 +74,8 @@ async def test_origins_are_read_as_a_list(
     env_file.write_text(f'CORS_ORIGINS=["{SITE}", "https://site.test"]\n')
 
     assert CorsSettings(_env_file=env_file).cors_origins == [SITE, "https://site.test"]
+
+
+def test_a_wildcard_origin_is_refused() -> None:
+    with pytest.raises(ValidationError, match="list each origin"):
+        CorsSettings(cors_origins=[SITE, "*"])

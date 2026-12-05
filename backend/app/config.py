@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -66,6 +66,13 @@ class CorsSettings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ROOT_ENV_FILE, extra="ignore")
 
     cors_origins: list[str] = []
+
+    @field_validator("cors_origins")
+    @classmethod
+    def no_wildcard(cls, origins: list[str]) -> list[str]:
+        if "*" in origins:
+            raise ValueError("CORS_ORIGINS cannot be *: list each origin")
+        return origins
 
 
 class EmailSettings(BaseSettings):

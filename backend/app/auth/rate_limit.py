@@ -50,15 +50,18 @@ async def limit_sign_ins(request: Request) -> None:
 
 @asynccontextmanager
 async def limit_failures(key: str, limit: int) -> AsyncIterator[None]:
-    """Refuses the attempt once `limit` failures are counted under `key`, and counts
-    the attempt as a failure if it raises InvalidCredentialsError."""
-    if int(await redis_client.get(key) or 0) >= limit:
+    """Counts the attempt under `key` before it runs and refuses it over `limit`.
+    The count is taken back unless the attempt raises InvalidCredentialsError."""
+    if await count_request(redis_client, key, FAILURE_WINDOW_SECONDS) > limit:
         raise RateLimitError
     try:
         yield
     except InvalidCredentialsError:
-        await count_request(redis_client, key, FAILURE_WINDOW_SECONDS)
         raise
+    except Exception:
+        await redis_client.decr(key)
+        raise
+    await redis_client.decr(key)
 
 
 def limit_failed_sign_ins(email: str) -> AbstractAsyncContextManager[None]:
