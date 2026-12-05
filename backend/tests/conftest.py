@@ -85,7 +85,8 @@ async def browser(
     client_ip: str,
     created_session_ids: list[str],
 ) -> AsyncIterator[AsyncClient]:
-    """HTTPS client with a cookie jar and a rolled-back database."""
+    """HTTPS client with a cookie jar and a rolled-back database. Sign-in and
+    password change counters are deleted after the test."""
     app.dependency_overrides = {
         get_db_session: lambda: db_session,
         get_auth_settings: lambda: AUTH_SETTINGS,
@@ -97,6 +98,8 @@ async def browser(
     for session_id in created_session_ids:
         await redis_client.delete(session_key(session_id))
     await delete_keys("user-sessions:*")
+    await delete_keys("rate:sign-in*")
+    await delete_keys("rate:password-change-failed:*")
 
 
 @pytest.fixture

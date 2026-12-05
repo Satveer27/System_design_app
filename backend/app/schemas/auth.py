@@ -1,8 +1,21 @@
 from typing import Annotated, Self
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
-NewPassword = Annotated[str, Field(min_length=10, max_length=128)]
+from app.auth.passwords import MAX_PASSWORD_BYTES
+
+
+def fits_in_bytes(password: str) -> str:
+    if len(password.encode()) > MAX_PASSWORD_BYTES:
+        raise ValueError(f"Password must be at most {MAX_PASSWORD_BYTES} bytes")
+    return password
+
+
+NewPassword = Annotated[
+    str,
+    Field(min_length=10, max_length=MAX_PASSWORD_BYTES),
+    AfterValidator(fits_in_bytes),
+]
 
 
 class User(BaseModel):

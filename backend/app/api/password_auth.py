@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.errors import error_responses
 from app.auth.dependencies import (
+    SESSION_COOKIE,
     VISITOR_COOKIE,
     CurrentSession,
     SessionStoreDependency,
@@ -18,6 +19,9 @@ from app.auth.email import EmailSender
 from app.auth.links import reset_link, verify_link
 from app.auth.rate_limit import (
     limit_email_cooldown,
+    limit_failed_password_changes,
+    limit_failed_sign_ins,
+    limit_sign_ins,
     limit_sign_ups,
     start_email_cooldown,
 )
@@ -101,17 +105,20 @@ async def resend_verification_link(
 
 @router.post(
     "/auth/sign-in",
-    responses=error_responses(401, 403),
+    responses=error_responses(401, 403, 429),
 )
 async def sign_in(
     body: PasswordSignInRequest,
+    request: Request,
     response: Response,
     session: CurrentSession,
     store: SessionStoreDependency,
     db: DbDependency,
 ) -> User:
     email = normalise_email(body.email)
-    user = await sign_in_with_password(db, email, body.password)
+    await limit_sign_ins(request)
+    async with limit_failed_sign_ins(email):
+        user = await sign_in_with_password(db, email, body.password)
     set_session_cookie(response, await start_session(store, session, user))
     delete_cookie(response, VISITOR_COOKIE)
     return User.model_validate(user)
@@ -145,16 +152,24 @@ async def request_password_reset(
     status_code=status.HTTP_204_NO_CONTENT,
     responses=error_responses(400, 403, 422),
 )
-async def confirm_reset(body: PasswordResetConfirmRequest, db: DbDependency) -> None:
-    await confirm_password_reset(db, body.token, body.password)
+async def confirm_reset(
+    body: PasswordResetConfirmRequest, db: DbDependency, store: SessionStoreDependency
+) -> None:
+    await confirm_password_reset(db, store, body.token, body.password)
 
 
 @router.put(
     "/me/password",
     status_code=status.HTTP_204_NO_CONTENT,
-    responses=error_responses(400, 401, 403, 422),
+    responses=error_responses(400, 401, 403, 422, 429),
 )
 async def change_password(
-    body: SetPasswordRequest, user: SignedInUser, db: DbDependency
+    body: SetPasswordRequest,
+    response: Response,
+    user: SignedInUser,
+    db: DbDependency,
+    store: SessionStoreDependency,
 ) -> None:
-    await set_password(db, user, body.current_password, body.password)
+    async with limit_failed_password_changes(user.id):
+        await set_password(db, store, user, body.current_password, body.password)
+    delete_cookie(response, SESSION_COOKIE)

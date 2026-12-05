@@ -60,6 +60,14 @@ class AuthSettings(BaseSettings):
     api_url: str = Field(min_length=1)
 
 
+class CorsSettings(BaseSettings):
+    """The sites whose pages may call the API with the user's cookies."""
+
+    model_config = SettingsConfigDict(env_file=ROOT_ENV_FILE, extra="ignore")
+
+    cors_origins: list[str] = []
+
+
 class EmailSettings(BaseSettings):
     """The Resend account that sends verification and reset links."""
 

@@ -49,15 +49,19 @@ pipeline/
 
 ## Auth and accounts
 - Sign-up with email, username and password; sign-in with email and password. Passwords are
-  hashed with argon2. An account is created unverified and can sign in only after an emailed
-  link confirms its address.
+  hashed with bcrypt and are at most 72 bytes. An account is created unverified and can sign in
+  only after an emailed link confirms its address. Signing up again with an unverified address
+  replaces its username and password.
+- Password reset and password change delete every session of the user.
 - Sessions live server-side in Redis; the browser gets an opaque session ID in an `HttpOnly`,
   `Secure`, `SameSite=Lax` cookie. Rotate the ID on sign-in.
 - CSRF token required on every state-changing request.
 - Emailed links (verification, password reset) are single-use, expire, and are stored hashed.
-  Resend and reset never reveal whether an account exists; sign-up returns 409 for a taken
-  email or username. Sign-up is rate-limited per IP and every email per address. Email is sent
-  outside the request.
+  Resend and reset never reveal whether an account exists; sign-up returns 409 for a verified
+  email or a taken username. Sign-up and sign-in are rate-limited per IP, failed sign-ins per
+  email, failed password changes per user, and every email per address. Email is sent outside
+  the request.
+- Cross-origin requests are allowed only from the `CORS_ORIGINS` list, with credentials.
 - Stored per user: email, username, password hash, verified flag, optional FPL team ID, Plans,
   tier lists, favourites. Account deletion removes all of it and is covered by a test.
 - A shared tier list link is read-only and exposes nothing else about its owner.
