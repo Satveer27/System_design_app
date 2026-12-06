@@ -3,6 +3,7 @@ import type { RouteObject } from 'react-router'
 import { AppShell } from '@/components/app-shell'
 import { LoadingTiles } from '@/components/states'
 import { ClubsPage } from '@/features/clubs/clubs-page'
+import { FixturesPage } from '@/features/clubs/fixtures-page'
 import { HomePage } from '@/features/home/home-page'
 import { NotFoundPage } from '@/features/not-found/not-found-page'
 import { RouteErrorPage } from '@/features/route-error/route-error-page'
@@ -27,6 +28,7 @@ export const routes: RouteObject[] = [
     hydrateFallbackElement: <LoadingTiles />,
     children: [
       { path: 'clubs', element: <ClubsPage /> },
+      { path: 'fixtures', element: <FixturesPage /> },
       ...developmentRoutes,
       {
         path: 'players/:playerId',
