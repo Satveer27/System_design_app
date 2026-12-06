@@ -6,6 +6,11 @@ import { cn } from '@/lib/utils'
 
 const REPOSITORY_URL = 'https://github.com/Satveer27/System_design_app'
 
+const NAV_LINKS = [
+  { to: '/clubs', label: 'Clubs' },
+  { to: '/fixtures', label: 'Fixtures' },
+]
+
 export function PageContainer({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
@@ -22,21 +27,26 @@ function SiteHeader() {
         <PageContainer className="flex h-14 items-center justify-between gap-4 sm:gap-6">
           <Link to="/" className="flex items-center gap-2">
             <CircleDot aria-hidden className="size-[22px]" />
-            <span className="text-[15px] font-semibold tracking-tight whitespace-nowrap">
+            <span className="text-[15px] font-semibold tracking-tight whitespace-nowrap max-[400px]:sr-only">
               FPL Analytics
             </span>
           </Link>
-          <NavLink
-            to="/clubs"
-            className={({ isActive }) =>
-              cn(
-                'text-[13px] text-muted-foreground transition-colors hover:text-foreground',
-                isActive && 'text-foreground',
-              )
-            }
-          >
-            Clubs
-          </NavLink>
+          <div className="flex items-center gap-4 sm:gap-6">
+            {NAV_LINKS.map((link) => (
+              <NavLink
+                key={link.to}
+                to={link.to}
+                className={({ isActive }) =>
+                  cn(
+                    'text-[13px] text-muted-foreground transition-colors hover:text-foreground',
+                    isActive && 'text-foreground',
+                  )
+                }
+              >
+                {link.label}
+              </NavLink>
+            ))}
+          </div>
           <a
             href="/#start"
             className="inline-flex h-8 items-center rounded-full bg-primary px-4 text-[13px] font-medium whitespace-nowrap text-primary-foreground transition-opacity hover:opacity-85"

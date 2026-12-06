@@ -25,6 +25,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Toaster } from '@/components/ui/sonner'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
 export function StyleguidePage() {
@@ -100,6 +101,20 @@ export function StyleguidePage() {
             ))}
             <BlankChip />
           </div>
+        </Tile>
+        <Tile title="Filter chips" className="md:col-span-6">
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            size="sm"
+            spacing={2}
+            defaultValue="all"
+            aria-label="Position"
+          >
+            <ToggleGroupItem value="all">All</ToggleGroupItem>
+            <ToggleGroupItem value="def">DEF</ToggleGroupItem>
+            <ToggleGroupItem value="mid">MID</ToggleGroupItem>
+          </ToggleGroup>
         </Tile>
         <Tile title="Stat cells" className="md:col-span-6">
           <div className="grid grid-cols-2 gap-2">
