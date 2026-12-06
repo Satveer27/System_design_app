@@ -43,17 +43,27 @@ frontend/src/
 ```
 
 ## API contract
-- Types in `src/api/` are generated from the backend OpenAPI schema (`pnpm gen:api`). Never
-  hand-write types for backend responses.
-- `VITE_API_URL` is the API base. Leave it empty in dev to use the proxy.
+- Types in `src/api/schema.ts` are generated from the deployed API's OpenAPI schema
+  (`pnpm gen:api`); commit the result. Never hand-write types for backend responses.
+- Every call uses the typed client `api` from `src/api/client.ts`. Wrap it in `unwrap(...)` to get
+  the data or an `ApiError` carrying the HTTP status. One function per endpoint in `src/api/`,
+  used through TanStack Query.
+- `VITE_API_URL` is the API base. Leave it empty in dev: `pnpm dev` forwards `/api` to the
+  deployed API, so any `WEB_PORT` works without CORS errors. To use another API, such as a local
+  backend, set `API_PROXY_TARGET` (for example `http://localhost:$API_PORT`) before `pnpm dev`.
 - Only call endpoints that exist and are merged. If the issue needs one that doesn't, the issue
   is blocked: comment and stop.
 - All fetches go through `src/api/`, never directly in components.
+- The dev server uses the production API and its real data. Reading is fine. Before building
+  anything that changes data (`POST`, `PUT`, `PATCH` or `DELETE`: Plans, tier lists, Favourites,
+  account settings, sign-in), list the endpoints on the issue and wait for Sat's answer. Send no
+  such request, even to test, until he has agreed.
 - Never call FPL from the browser.
 
 ## Sessions and auth
 - Server-side sessions in an HttpOnly cookie; all requests use `credentials: "include"`.
-- State-changing requests send the CSRF token; the fetch wrapper adds it.
+- State-changing requests send the CSRF token: pass `params: { header: await csrfHeader() }`.
+  The generated types make the header required.
 - Never store tokens or session IDs in `localStorage` or `sessionStorage`.
 - On a 401 from a protected page, redirect to sign-in keeping the return path. Public pages
   (analytics, shared tier lists, privacy, sign-in) never redirect.
@@ -78,6 +88,8 @@ frontend/src/
 - Keyboard accessible: real buttons, labelled inputs, visible focus. Drag and drop also works by
   keyboard.
 - Keep components small. Logic in hooks, rendering in components.
+- Connect pages: a top-level page is linked from the top bar, a player's name links to the player
+  page and a club code to the club page. Link only to routes that exist on `main`.
 - No new dependencies without saying why in the PR description.
 
 ## Browser (Playwright MCP)
@@ -96,7 +108,4 @@ frontend/src/
 - First run in a slot: `pnpm install`
 - Dev: `pnpm dev --port $WEB_PORT`
 - Checks: `pnpm lint && pnpm tsc --noEmit && pnpm build`
-- Regenerate API types: `pnpm gen:api`
-
-## Not set up yet
-Everything: the first frontend ticket creates the project from these rules.
+- Regenerate API types: `pnpm gen:api` (reads `https://api.fplanalytics.app/openapi.json`)

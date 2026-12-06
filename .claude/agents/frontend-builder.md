@@ -23,22 +23,24 @@ Follow `docs/agents/triage-labels.md`. Labels go on the **issue**.
    `gh issue edit <N> --remove-label ready-for-agent --add-label in-progress`
 3. Check the issue's blockers (usually its backend issue) are closed and merged. If not, comment on
    the issue and stop. Never build against an endpoint that isn't on main.
-4. Check your branch with `git branch --show-current`. `/orchestrate` normally creates
+4. Your dev server uses the production API and its real data. If the issue needs any endpoint that
+   changes data (`POST`, `PUT`, `PATCH` or `DELETE`, for example saving a Plan, a tier list, a
+   Favourite or account settings, or signing in), comment on the issue before building: list each
+   endpoint and what it would write. Set `needs-info` and stop. Build that part only after Sat
+   answers, and only as he says. Pages that only read data need no answer.
+5. Check your branch with `git branch --show-current`. `/orchestrate` normally creates
    `issue-<N>-<slug>` for you. If you are on `main` or detached, run `git fetch origin`, then
    `git switch -c issue-<N>-<slug> origin/main`.
-5. Check the root `.env` exists for this slot (its own `API_PORT`, `WEB_PORT`, `DB_NAME` and
-   `REDIS_DB`). If it does not, comment and stop.
-6. Reference sites named in the issue: open them with Playwright, 1-2 screenshots each. Browse
+6. Check the root `.env` exists for this slot (its own `WEB_PORT`). If it does not, comment and
+   stop.
+7. Reference sites named in the issue: open them with Playwright, 1-2 screenshots each. Browse
    nothing else. Open `/styleguide` to see the shared pieces and reuse them.
-7. Start the stack:
-   - from the repo root: `set -a; source .env; set +a`, then `docker compose up -d --wait db redis`
-   - in `backend/`: `uv sync`, `uv run python -m scripts.create_db`, `uv run alembic upgrade head`,
-     then `uv run uvicorn app.main:app --port $API_PORT` in the background
-   - in `frontend/`: `pnpm install`, then `pnpm dev --port $WEB_PORT` in the background
-8. If the issue needs API types, run `pnpm gen:api` so they match the backend on main. If that
-   script does not exist yet and the issue does not ask you to create it, comment and stop. Never
+8. Start the frontend: from the repo root `set -a; source .env; set +a`, then in `frontend/`
+   `pnpm install` and `pnpm dev --port $WEB_PORT` in the background. It forwards `/api` to the
+   deployed API, so no local backend or Docker is needed.
+9. If the issue needs new API types, run `pnpm gen:api` so they match the deployed backend. Never
    hand-write the types.
-9. If anything is ambiguous, comment a specific question on the issue, set `needs-info` and stop.
+10. If anything is ambiguous, comment a specific question on the issue, set `needs-info` and stop.
 
 ## Which tool for what
 - **shadcn MCP** (`mcp__shadcn__*`): before writing a UI piece, search the official `@shadcn`
@@ -51,9 +53,11 @@ Follow `docs/agents/triage-labels.md`. Labels go on the **issue**.
 
 ## Build
 v1 has no automated frontend tests. For each acceptance criterion:
-1. Build the UI against the merged API.
-2. Cover loading, empty and error states.
-3. Check it in the browser at 1440px and 375px before moving on.
+1. Build the UI against the deployed API. Send no request that changes data unless Sat agreed to
+   it on the issue (Start step 4), and that includes the self-check.
+2. Connect the page to the rest of the site, as `frontend/CLAUDE.md` describes under UI rules.
+3. Cover loading, empty and error states.
+4. Check it in the browser at 1440px and 375px before moving on.
 
 ## Self-check
 Open your page with Playwright at `http://localhost:$WEB_PORT`, walk through every acceptance
@@ -95,7 +99,7 @@ When the issue is labelled `review-fix1` or `review-fix2`:
 1. `gh issue edit <N> --remove-label <review-fix1 or review-fix2> --add-label in-progress`
 2. Read the latest `Review round` comment on the issue and the review on the PR
    (`gh pr view <PR> --comments`).
-3. `gh pr checkout <PR>`, then start the stack as in step 7. You may not be the session that wrote it.
+3. `gh pr checkout <PR>`, then start the frontend as in step 8. You may not be the session that wrote it.
 4. Fix every blocking item; non-blocking items are optional.
 5. Rerun all checks and the self-check, commit, push, wait for CI (`gh pr checks <PR> --watch`),
    and comment on the PR listing what you fixed.
