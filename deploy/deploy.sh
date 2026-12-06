@@ -6,6 +6,6 @@ cd "$(dirname "$0")"
 
 docker compose build
 docker compose run --rm api alembic upgrade head
-docker compose run --rm airflow-scheduler airflow db migrate
+docker compose run --rm airflow-apiserver airflow db migrate
 docker compose up --detach --wait
 docker image prune --force
