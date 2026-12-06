@@ -32,7 +32,7 @@ async def update_account(
     squads and their cooldowns."""
     user_id = user.id
     if "fpl_team_id" in changes.model_fields_set and changes.fpl_team_id is not None:
-        await limit_fpl_checks(user.id)
+        await limit_fpl_checks(user_id)
         await require_fpl_team(changes.fpl_team_id, transport)
     if changes.username is not None:
         if changes.username.lower() != (user.username or "").lower():

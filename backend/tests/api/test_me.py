@@ -378,7 +378,7 @@ async def test_the_new_team_gets_its_own_squad_after_a_change(
     response = await refresh(signed_in)
 
     assert response.status_code == 200
-    assert fake_fpl.requests[calls:][0] == f"/api/entry/{TEAM_ID}/"
+    assert fake_fpl.requests[calls] == f"/api/entry/{TEAM_ID}/"
 
 
 async def test_username_is_not_saved_when_the_team_is_unknown(
