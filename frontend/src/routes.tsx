@@ -3,6 +3,7 @@ import type { RouteObject } from 'react-router'
 import { AppShell } from '@/components/app-shell'
 import { LoadingTiles } from '@/components/states'
 import { HomePage } from '@/features/home/home-page'
+import { InsightsPage } from '@/features/insights/insights-page'
 import { NotFoundPage } from '@/features/not-found/not-found-page'
 import { RouteErrorPage } from '@/features/route-error/route-error-page'
 
@@ -25,6 +26,7 @@ export const routes: RouteObject[] = [
     errorElement: <RouteErrorPage />,
     hydrateFallbackElement: <LoadingTiles />,
     children: [
+      { path: 'insights', element: <InsightsPage /> },
       ...developmentRoutes,
       { path: '*', element: <NotFoundPage /> },
     ],

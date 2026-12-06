@@ -17,19 +17,27 @@
   --color-primary: var(--primary);
   --color-primary-foreground: var(--bg);
   --color-secondary: var(--surface-3);
+  --color-surface-2: var(--surface-2);
   --color-secondary-foreground: var(--text);
   --color-muted: var(--surface-3);
   --color-muted-foreground: var(--text-muted);
+  --color-subtle: var(--text-subtle);
+  --color-faint: var(--text-faint);
   --color-accent: var(--surface-3);
   --color-accent-foreground: var(--text);
   --color-destructive: var(--bad);
   --color-border: var(--border);
+  --color-divider: var(--divider);
   --color-input: var(--border);
   --color-ring: var(--link);
   --color-background-alt: var(--bg-alt);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
+  --color-shade-gk: var(--shade-gk);
+  --color-shade-def: var(--shade-def);
+  --color-shade-mid: var(--shade-mid);
+  --color-shade-fwd: var(--shade-fwd);
 }
 
 @layer base {

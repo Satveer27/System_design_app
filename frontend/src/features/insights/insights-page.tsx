@@ -1,0 +1,132 @@
+import type { components } from '@/api/schema'
+import { PageContainer } from '@/components/app-shell'
+import { BentoGrid } from '@/components/bento'
+import { DataUpdated } from '@/components/data-updated'
+
+import { InsightPanel } from './insight-panel'
+import {
+  cheapBenchRow,
+  injuredRow,
+  outOfFormRow,
+  performanceRow,
+  stepUpRow,
+} from './insight-rows'
+import { PlayerTable } from './player-table'
+import { PERFORMANCE_WINDOW, useOpportunityInsights, usePerformanceInsights } from './use-insights'
+
+const THIRD_WIDTH_FROM_1100 = 'min-[1100px]:col-span-4'
+
+export function InsightsPage() {
+  const performance = usePerformanceInsights()
+  const opportunities = useOpportunityInsights()
+  const updatedAt = (performance.data ?? opportunities.data)?.data_updated_at
+
+  return (
+    <PageContainer className="flex flex-col gap-8 py-12">
+      <header className="flex flex-col gap-2">
+        <h1 className="text-[34px] leading-tight font-semibold tracking-[-0.04em]">
+          Insights. <span className="text-subtle">Five lists to read before the deadline.</span>
+        </h1>
+        {updatedAt !== undefined && <DataUpdated at={updatedAt} />}
+      </header>
+
+      <BentoGrid>
+        <InsightPanel
+          title="Over- and under-performing"
+          description={`Goals plus assists against expected goals plus assists (xGI), last ${PERFORMANCE_WINDOW} gameweeks.`}
+          query={performance}
+        >
+          {(data) => <PerformanceTables data={data} />}
+        </InsightPanel>
+
+        <InsightPanel
+          title="Popular but out of form"
+          description={`Owned by 10% of managers or more, with the fewest points in the last ${PERFORMANCE_WINDOW} gameweeks.`}
+          query={performance}
+          className={THIRD_WIDTH_FROM_1100}
+        >
+          {(data) => (
+            <PlayerTable
+              label="Popular but out of form"
+              valueLabel={`Pts, last ${PERFORMANCE_WINDOW}`}
+              rows={data.popular_out_of_form.map(outOfFormRow)}
+              emptyMessage="No popular player is out of form right now."
+            />
+          )}
+        </InsightPanel>
+
+        <InsightPanel
+          title="Step-ups"
+          description="Biggest rise in minutes or points per gameweek over the last 3 gameweeks, against the season average."
+          query={opportunities}
+          className={THIRD_WIDTH_FROM_1100}
+        >
+          {(data) => (
+            <PlayerTable
+              label="Step-ups"
+              valueLabel="Rise per GW"
+              rows={data.step_ups.map(stepUpRow)}
+              emptyMessage="No player has stepped up over the last 3 gameweeks."
+            />
+          )}
+        </InsightPanel>
+
+        <InsightPanel
+          title="Cheap bench"
+          description="Most points per £m among players at £5.0m or less."
+          query={opportunities}
+          className={THIRD_WIDTH_FROM_1100}
+        >
+          {(data) => (
+            <PlayerTable
+              label="Cheap bench"
+              valueLabel="Pts per £m"
+              rows={data.cheap_bench.map(cheapBenchRow)}
+              emptyMessage="No player at £5.0m or less has played enough minutes yet."
+            />
+          )}
+        </InsightPanel>
+
+        <InsightPanel
+          title="Injured and doubtful"
+          description="Every player FPL flags as not fully available, with FPL's news."
+          query={opportunities}
+        >
+          {(data) => (
+            <PlayerTable
+              label="Injured and doubtful"
+              valueLabel="Status"
+              rows={data.injured.map(injuredRow)}
+              emptyMessage="FPL has no injured or doubtful players listed."
+            />
+          )}
+        </InsightPanel>
+      </BentoGrid>
+    </PageContainer>
+  )
+}
+
+function PerformanceTables({ data }: { data: components['schemas']['PerformanceInsights'] }) {
+  return (
+    <div className="grid gap-8 min-[900px]:grid-cols-2">
+      <div>
+        <h3 className="mb-2 text-xs font-medium text-muted-foreground">Over-performing</h3>
+        <PlayerTable
+          label="Over-performing"
+          valueLabel="G+A vs xGI"
+          rows={data.overperforming.map(performanceRow)}
+          emptyMessage={`No player has beaten his xGI over the last ${PERFORMANCE_WINDOW} gameweeks.`}
+        />
+      </div>
+      <div>
+        <h3 className="mb-2 text-xs font-medium text-muted-foreground">Under-performing</h3>
+        <PlayerTable
+          label="Under-performing"
+          valueLabel="G+A vs xGI"
+          rows={data.underperforming.map(performanceRow)}
+          emptyMessage={`No player has fallen short of his xGI over the last ${PERFORMANCE_WINDOW} gameweeks.`}
+        />
+      </div>
+    </div>
+  )
+}
