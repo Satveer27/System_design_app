@@ -37,3 +37,32 @@ Stop only Airflow with
 A plain `docker compose stop` also stops the database and Redis.
 
 The `failing` DAG always fails, to check the Discord alert set by `DISCORD_WEBHOOK_URL`.
+
+## Deploying the API
+
+The API runs on the Oracle server at `https://api.fplanalytics.app`, as the services in
+`deploy/docker-compose.yml`: the API, Redis, and Caddy, which serves HTTPS and passes requests to
+the API. The API connects to RDS over SSL and checks the server's certificate against Amazon's
+certificate authorities.
+
+Every push to `main` is deployed by the `deploy` job in `.github/workflows/ci.yml` once the other
+jobs pass. The same deploy can be run by hand:
+
+    ssh ubuntu@api.fplanalytics.app "cd fpl && git fetch origin && git checkout --detach origin/main && deploy/deploy.sh"
+
+`deploy/deploy.sh` builds the API image from the checked-out commit, runs the migrations and
+restarts the services. To go back to an earlier version, use its commit in place of `origin/main`;
+migrations are not downgraded.
+
+### Setting up a server
+
+1. Install Docker, open ports 80 and 443, and point the `api.` DNS record at the server.
+2. Allow the server's address in the RDS security group.
+3. Clone the repository and fill in the settings:
+
+       git clone https://github.com/Satveer27/System_design_app.git fpl
+       cp fpl/deploy/.env.example fpl/deploy/.env
+
+4. Add the public half of a deploy key to `~/.ssh/authorized_keys`, and the private half to the
+   `DEPLOY_SSH_KEY` secret of the `production` environment on GitHub.
+5. Put the server's SSH host key in `deploy/known_hosts` (`ssh-keyscan -t ed25519 <host>`).
