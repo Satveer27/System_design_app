@@ -3,7 +3,12 @@ from typing import Annotated
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.errors import error_responses
+from app.api.errors import (
+    CSRF_REJECTED,
+    NOT_SIGNED_IN,
+    RATE_LIMITED,
+    error_responses,
+)
 from app.auth.dependencies import (
     SESSION_COOKIE,
     VISITOR_COOKIE,
@@ -48,7 +53,9 @@ from app.services.email_accounts import (
 from app.services.email_tokens import is_single_address, normalise_email
 from app.services.sessions import start_session
 
-router = APIRouter()
+router = APIRouter(tags=["accounts"])
+
+BAD_RETURN_TO = "The return_to path is not a path on this site."
 
 DbDependency = Annotated[AsyncSession, Depends(get_db_session)]
 SettingsDependency = Annotated[AuthSettings, Depends(get_auth_settings)]
@@ -57,9 +64,18 @@ EmailSenderDependency = Annotated[EmailSender, Depends(get_email_sender)]
 
 @router.post(
     "/auth/sign-up",
+    summary="Sign up with an email address",
     status_code=status.HTTP_202_ACCEPTED,
     response_class=Response,
-    responses=error_responses(400, 403, 409, 422, 429),
+    responses=error_responses(
+        {
+            400: BAD_RETURN_TO,
+            403: CSRF_REJECTED,
+            409: "The email is already verified or the username is taken.",
+            422: "The email, username or password is invalid.",
+            429: RATE_LIMITED,
+        }
+    ),
 )
 async def sign_up(
     body: SignUpRequest,
@@ -69,6 +85,8 @@ async def sign_up(
     settings: SettingsDependency,
     sender: EmailSenderDependency,
 ) -> None:
+    """Creates an unverified account and emails a verification link. Signing up again
+    with an unverified email replaces its username and password. Anyone may call it."""
     email = normalise_email(body.email)
     await limit_sign_ups(request)
     if not is_single_address(email):
@@ -83,9 +101,12 @@ async def sign_up(
 
 @router.post(
     "/auth/sign-up/resend",
+    summary="Resend the verification email",
     status_code=status.HTTP_202_ACCEPTED,
     response_class=Response,
-    responses=error_responses(400, 403, 429),
+    responses=error_responses(
+        {400: BAD_RETURN_TO, 403: CSRF_REJECTED, 429: RATE_LIMITED}
+    ),
 )
 async def resend_verification_link(
     body: ResendVerificationRequest,
@@ -94,6 +115,8 @@ async def resend_verification_link(
     settings: SettingsDependency,
     sender: EmailSenderDependency,
 ) -> None:
+    """Emails a new verification link if an unverified account has this email. The
+    response is the same whether or not it does. Anyone may call it."""
     email = normalise_email(body.email)
     return_to = check_return_to(body.return_to)
     await limit_email_cooldown(email, "sign-up")
@@ -107,7 +130,14 @@ async def resend_verification_link(
 
 @router.post(
     "/auth/sign-in",
-    responses=error_responses(401, 403, 429),
+    summary="Sign in with email and password",
+    responses=error_responses(
+        {
+            401: "The email or password is wrong.",
+            403: "The email is not verified, or the CSRF token is missing or wrong.",
+            429: RATE_LIMITED,
+        }
+    ),
 )
 async def sign_in(
     body: PasswordSignInRequest,
@@ -117,6 +147,8 @@ async def sign_in(
     store: SessionStoreDependency,
     db: DbDependency,
 ) -> User:
+    """Signs in with email and password, sets the session cookie and returns the user.
+    Anyone may call it."""
     email = normalise_email(body.email)
     await limit_sign_ins(request)
     async with limit_failed_sign_ins(email):
@@ -128,9 +160,10 @@ async def sign_in(
 
 @router.post(
     "/auth/password-reset",
+    summary="Request a password reset",
     status_code=status.HTTP_202_ACCEPTED,
     response_class=Response,
-    responses=error_responses(403, 429),
+    responses=error_responses({403: CSRF_REJECTED, 429: RATE_LIMITED}),
 )
 async def request_password_reset(
     body: PasswordResetRequest,
@@ -139,6 +172,8 @@ async def request_password_reset(
     settings: SettingsDependency,
     sender: EmailSenderDependency,
 ) -> None:
+    """Emails a password reset link if an account has this email. The response is the
+    same whether or not it does. Anyone may call it."""
     email = normalise_email(body.email)
     await limit_email_cooldown(email, "password-reset")
     if not is_single_address(email):
@@ -151,19 +186,37 @@ async def request_password_reset(
 
 @router.post(
     "/auth/password-reset/confirm",
+    summary="Set a new password from a reset link",
     status_code=status.HTTP_204_NO_CONTENT,
-    responses=error_responses(400, 403, 422),
+    responses=error_responses(
+        {
+            400: "The reset link is invalid, used or expired.",
+            403: CSRF_REJECTED,
+            422: "The new password is invalid.",
+        }
+    ),
 )
 async def confirm_reset(
     body: PasswordResetConfirmRequest, db: DbDependency, store: SessionStoreDependency
 ) -> None:
+    """Sets a new password using the emailed token and ends every session of the user.
+    Anyone with the token may call it."""
     await confirm_password_reset(db, store, body.token, body.password)
 
 
 @router.put(
     "/me/password",
+    summary="Change the password",
     status_code=status.HTTP_204_NO_CONTENT,
-    responses=error_responses(400, 401, 403, 422, 429),
+    responses=error_responses(
+        {
+            400: "The current password is wrong.",
+            401: NOT_SIGNED_IN,
+            403: CSRF_REJECTED,
+            422: "The new password is invalid.",
+            429: RATE_LIMITED,
+        }
+    ),
 )
 async def change_password(
     body: SetPasswordRequest,
@@ -172,6 +225,7 @@ async def change_password(
     db: DbDependency,
     store: SessionStoreDependency,
 ) -> None:
+    """Changes the signed-in user's password and ends every session of the user."""
     async with limit_failed_password_changes(user.id):
         await set_password(db, store, user, body.current_password, body.password)
     delete_cookie(response, SESSION_COOKIE)
