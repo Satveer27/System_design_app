@@ -15,8 +15,6 @@ import { formatPrice } from '@/lib/format'
 import { cn, FOCUS_RING } from '@/lib/utils'
 
 export type PlayerRow = {
-  /** The row's React key; the player's ID when not set. */
-  key?: string
   player: PlayerSummary
   value: ReactNode
   detail: string
@@ -36,31 +34,31 @@ export function PlayerTable({ label, valueLabel, rows, emptyMessage }: PlayerTab
   }
 
   return (
-    <Table aria-label={label} className="table-fixed">
-      <TableHeader>
-        <TableRow className="hover:bg-transparent">
-          <TableHead scope="col" className="pl-0">
-            Player
-          </TableHead>
-          <TableHead scope="col" className="w-29 pr-0 text-right">
-            {valueLabel}
-          </TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.map((row) => (
-          <TableRow key={row.key ?? row.player.id} className="hover:bg-transparent">
-            <TableCell className="py-1.5 pl-0 whitespace-normal">
-              <PlayerCell player={row.player} note={row.note} />
-            </TableCell>
-            <TableCell className="py-1.5 pr-0 text-right font-mono tabular-nums">
-              <div className="text-[13px] font-semibold">{row.value}</div>
-              <div className="text-[11px] text-muted-foreground">{row.detail}</div>
-            </TableCell>
+    <div className="-mx-2">
+      <Table aria-label={label} className="table-fixed">
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead scope="col">Player</TableHead>
+            <TableHead scope="col" className="w-31 text-right">
+              {valueLabel}
+            </TableHead>
           </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+        </TableHeader>
+        <TableBody>
+          {rows.map((row) => (
+            <TableRow key={row.player.id}>
+              <TableCell className="whitespace-normal">
+                <PlayerCell player={row.player} note={row.note} />
+              </TableCell>
+              <TableCell className="text-right font-mono tabular-nums">
+                <div className="text-[13px] font-semibold">{row.value}</div>
+                <div className="text-[11px] text-muted-foreground">{row.detail}</div>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
   )
 }
 
@@ -68,7 +66,7 @@ function PlayerCell({ player, note }: Pick<PlayerRow, 'player' | 'note'>) {
   return (
     <div className="flex min-w-0 items-center gap-3">
       <PlayerPortrait position={player.position} />
-      <div className="min-w-0">
+      <div className="min-w-0 leading-4.5">
         <Link
           to={`/players/${player.id}`}
           className={cn(

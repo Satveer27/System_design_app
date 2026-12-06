@@ -34,7 +34,6 @@ export function outOfFormRow(entry: OutOfForm): PlayerRow {
 
 export function stepUpRow(stepUp: StepUp): PlayerRow {
   return {
-    key: `${stepUp.player.id}-${stepUp.metric}`,
     player: stepUp.player,
     value: `${formatSigned(stepUp.rise)} ${STEP_UP_UNIT[stepUp.metric]}`,
     detail: `${stepUp.season_average.toFixed(1)} to ${stepUp.recent_average.toFixed(1)} ${STEP_UP_UNIT[stepUp.metric]}`,

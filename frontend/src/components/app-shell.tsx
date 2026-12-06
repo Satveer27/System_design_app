@@ -37,7 +37,7 @@ function SiteHeader() {
                 key={link.to}
                 to={link.to}
                 className={cn(
-                  'rounded-sm text-[13px] text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:text-foreground',
+                  'rounded-sm py-2 text-[13px] text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:text-foreground',
                   FOCUS_RING,
                 )}
               >

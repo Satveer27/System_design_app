@@ -1,7 +1,10 @@
-import type { PerformanceInsights } from '@/api/insights'
+import type { ReactNode } from 'react'
+
+import type { PerformanceInsights, StepUp } from '@/api/insights'
 import { PageContainer } from '@/components/app-shell'
 import { BentoGrid } from '@/components/bento'
 import { LastUpdated } from '@/components/last-updated'
+import { Skeleton } from '@/components/ui/skeleton'
 
 import { InsightPanel } from './insight-panel'
 import {
@@ -23,11 +26,12 @@ export function InsightsPage() {
 
   return (
     <PageContainer className="flex flex-col gap-8 py-8">
+      <title>Insights · FPL Analytics</title>
       <header className="flex flex-col gap-2">
         <h1 className="text-[34px] leading-tight font-semibold tracking-[-0.04em]">
           Insights. <span className="text-subtle">Five lists to read before the deadline.</span>
         </h1>
-        {updatedAt !== undefined && <LastUpdated at={updatedAt} />}
+        <UpdateTime at={updatedAt} loading={performance.isPending || opportunities.isPending} />
       </header>
 
       <BentoGrid>
@@ -61,14 +65,7 @@ export function InsightsPage() {
           query={opportunities}
           className={THIRD_WIDTH_FROM_1100}
         >
-          {(data) => (
-            <PlayerTable
-              label="Step-ups"
-              valueLabel="Rise per GW"
-              rows={data.step_ups.map(stepUpRow)}
-              emptyMessage="No player has stepped up over the last 3 gameweeks."
-            />
-          )}
+          {(data) => <StepUpTables stepUps={data.step_ups} />}
         </InsightPanel>
 
         <InsightPanel
@@ -106,27 +103,67 @@ export function InsightsPage() {
   )
 }
 
+type UpdateTimeProps = { at: string | null | undefined; loading: boolean }
+
+/** The update time once either endpoint has answered, and a placeholder while both are loading. */
+function UpdateTime({ at, loading }: UpdateTimeProps) {
+  if (at !== undefined) {
+    return <LastUpdated at={at} />
+  }
+  return loading ? <Skeleton aria-hidden className="h-4 w-40" /> : null
+}
+
+function SubList({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div>
+      <h3 className="mb-2 text-xs font-medium text-muted-foreground">{title}</h3>
+      {children}
+    </div>
+  )
+}
+
 function PerformanceTables({ data }: { data: PerformanceInsights }) {
   return (
     <div className="grid gap-8 min-[900px]:grid-cols-2">
-      <div>
-        <h3 className="mb-2 text-xs font-medium text-muted-foreground">Over-performing</h3>
+      <SubList title="Over-performing">
         <PlayerTable
           label="Over-performing"
           valueLabel="G+A vs xGI"
           rows={data.overperforming.map(performanceRow)}
           emptyMessage={`No player has beaten his xGI over the last ${PERFORMANCE_WINDOW} gameweeks.`}
         />
-      </div>
-      <div>
-        <h3 className="mb-2 text-xs font-medium text-muted-foreground">Under-performing</h3>
+      </SubList>
+      <SubList title="Under-performing">
         <PlayerTable
           label="Under-performing"
           valueLabel="G+A vs xGI"
           rows={data.underperforming.map(performanceRow)}
           emptyMessage={`No player has fallen short of his xGI over the last ${PERFORMANCE_WINDOW} gameweeks.`}
         />
-      </div>
+      </SubList>
+    </div>
+  )
+}
+
+function StepUpTables({ stepUps }: { stepUps: StepUp[] }) {
+  return (
+    <div className="grid gap-8">
+      <SubList title="Minutes">
+        <PlayerTable
+          label="Step-ups in minutes"
+          valueLabel="Rise per GW"
+          rows={stepUps.filter((stepUp) => stepUp.metric === 'minutes').map(stepUpRow)}
+          emptyMessage="No player has stepped up in minutes over the last 3 gameweeks."
+        />
+      </SubList>
+      <SubList title="Points">
+        <PlayerTable
+          label="Step-ups in points"
+          valueLabel="Rise per GW"
+          rows={stepUps.filter((stepUp) => stepUp.metric === 'points').map(stepUpRow)}
+          emptyMessage="No player has stepped up in points over the last 3 gameweeks."
+        />
+      </SubList>
     </div>
   )
 }
