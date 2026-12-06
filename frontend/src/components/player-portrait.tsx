@@ -22,8 +22,8 @@ export function PlayerPortrait({ position, className }: { position: Position; cl
       )}
     >
       <svg viewBox="0 0 220 300" className="block size-full">
-        <ellipse cx="110" cy="96" rx="34" ry="40" className="fill-background" fillOpacity={0.88} />
-        <path d="M95 128 L125 128 L128 162 L92 162 Z" className="fill-background" fillOpacity={0.88} />
+        <ellipse cx="110" cy="96" rx="34" ry="40" className="fill-faint" />
+        <path d="M95 128 L125 128 L128 162 L92 162 Z" className="fill-faint" />
         <path
           d="M16 302 C16 214 56 168 110 168 C164 168 204 214 204 302 Z"
           className={SHIRT_FILL[position]}

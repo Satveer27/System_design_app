@@ -1,9 +1,8 @@
 import type { UseQueryResult } from '@tanstack/react-query'
-import { CircleAlert } from 'lucide-react'
 import { type ReactNode, useId } from 'react'
 
 import { Tile } from '@/components/bento'
-import { Button } from '@/components/ui/button'
+import { ErrorState } from '@/components/states'
 import { Skeleton } from '@/components/ui/skeleton'
 
 const SKELETON_ROWS = ['a', 'b', 'c', 'd', 'e']
@@ -47,7 +46,14 @@ function PanelContent<T>({
     return <RowsSkeleton />
   }
   if (query.isError) {
-    return <PanelError retrying={query.isFetching} onRetry={() => void query.refetch()} />
+    return (
+      <ErrorState
+        nested
+        message="This list could not be loaded from the server."
+        retrying={query.isFetching}
+        onRetry={() => void query.refetch()}
+      />
+    )
   }
   return children(query.data)
 }
@@ -58,23 +64,6 @@ function RowsSkeleton() {
       {SKELETON_ROWS.map((key) => (
         <Skeleton key={key} className="h-11 rounded-xl" />
       ))}
-    </div>
-  )
-}
-
-function PanelError({ retrying, onRetry }: { retrying: boolean; onRetry: () => void }) {
-  return (
-    <div
-      role="alert"
-      className="flex flex-col items-start gap-3 rounded-2xl bg-[var(--surface-2)] p-4"
-    >
-      <p className="flex items-start gap-2">
-        <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-bad" />
-        This list could not be loaded from the server.
-      </p>
-      <Button variant="secondary" size="sm" disabled={retrying} onClick={onRetry}>
-        {retrying ? 'Trying again' : 'Try again'}
-      </Button>
     </div>
   )
 }

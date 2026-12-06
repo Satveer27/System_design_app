@@ -108,6 +108,9 @@ export function StyleguidePage() {
       <LoadingTiles />
       <EmptyState message="Nothing here yet." action={<Button>Add something</Button>} />
       <ErrorState message="This could not be loaded." onRetry={() => toast('Retried')} />
+      <Tile title="Error inside a panel">
+        <ErrorState nested message="This list could not be loaded." onRetry={() => toast('Retried')} />
+      </Tile>
     </PageContainer>
   )
 }

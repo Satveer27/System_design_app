@@ -2,7 +2,7 @@ import { CircleDot } from 'lucide-react'
 import type { ComponentProps } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
 
-import { cn } from '@/lib/utils'
+import { cn, FOCUS_RING } from '@/lib/utils'
 
 const REPOSITORY_URL = 'https://github.com/Satveer27/System_design_app'
 
@@ -20,7 +20,7 @@ function SiteHeader() {
     <header className="sticky top-0 z-50 border-b border-border/70 bg-background/80 backdrop-blur-xl backdrop-saturate-[1.8]">
       <nav aria-label="Main">
         <PageContainer className="flex h-14 items-center justify-between gap-6">
-          <Link to="/" className="flex items-center gap-2">
+          <Link to="/" className={cn('flex items-center gap-2 rounded-sm', FOCUS_RING)}>
             <CircleDot aria-hidden className="size-[22px]" />
             <span className="text-[15px] font-semibold tracking-tight whitespace-nowrap max-[400px]:sr-only">
               FPL Analytics
@@ -28,13 +28,19 @@ function SiteHeader() {
           </Link>
           <NavLink
             to="/insights"
-            className="text-[13px] text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:text-foreground"
+            className={cn(
+              'rounded-sm text-[13px] text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:text-foreground',
+              FOCUS_RING,
+            )}
           >
             Insights
           </NavLink>
           <a
             href="/#start"
-            className="inline-flex h-8 items-center rounded-full whitespace-nowrap bg-primary px-4 text-[13px] font-medium text-primary-foreground transition-opacity hover:opacity-85"
+            className={cn(
+              'inline-flex h-8 items-center rounded-full bg-primary px-4 text-[13px] font-medium whitespace-nowrap text-primary-foreground transition-opacity hover:opacity-85',
+              FOCUS_RING,
+            )}
           >
             Load my squad
           </a>

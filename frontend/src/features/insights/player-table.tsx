@@ -4,9 +4,10 @@ import { Link } from 'react-router'
 import type { components } from '@/api/schema'
 import { PlayerPortrait } from '@/components/player-portrait'
 import { formatPrice } from '@/lib/format'
+import { cn, FOCUS_RING } from '@/lib/utils'
 
 export type PlayerRow = {
-  /** Defaults to the player's ID; set it when a player can appear twice in one list. */
+  /** The row's React key; the player's ID when not set. */
   key?: string
   player: components['schemas']['PlayerSummary']
   value: ReactNode
@@ -64,7 +65,10 @@ function PlayerCell({ player, note }: Pick<PlayerRow, 'player' | 'note'>) {
       <div className="min-w-0">
         <Link
           to={`/players/${player.id}`}
-          className="inline-block max-w-full truncate align-top font-medium underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ring"
+          className={cn(
+            'inline-block max-w-full truncate rounded-sm align-top font-medium underline-offset-4 hover:underline',
+            FOCUS_RING,
+          )}
         >
           {player.web_name}
         </Link>

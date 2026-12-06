@@ -14,7 +14,7 @@ import {
 import { PlayerTable } from './player-table'
 import { PERFORMANCE_WINDOW, useOpportunityInsights, usePerformanceInsights } from './use-insights'
 
-const LIST_IN_ROW = 'min-[1100px]:col-span-4'
+const THIRD_WIDTH_FROM_1100 = 'min-[1100px]:col-span-4'
 
 export function InsightsPage() {
   const performance = usePerformanceInsights()
@@ -43,7 +43,7 @@ export function InsightsPage() {
           title="Popular but out of form"
           description={`Owned by 10% of managers or more, with the fewest points in the last ${PERFORMANCE_WINDOW} gameweeks.`}
           query={performance}
-          className={LIST_IN_ROW}
+          className={THIRD_WIDTH_FROM_1100}
         >
           {(data) => (
             <PlayerTable
@@ -59,7 +59,7 @@ export function InsightsPage() {
           title="Step-ups"
           description="Biggest rise in minutes or points a game over the last 3 gameweeks, against the season average."
           query={opportunities}
-          className={LIST_IN_ROW}
+          className={THIRD_WIDTH_FROM_1100}
         >
           {(data) => (
             <PlayerTable
@@ -75,7 +75,7 @@ export function InsightsPage() {
           title="Cheap bench"
           description="Most points per £m among players at £5.0m or less."
           query={opportunities}
-          className={LIST_IN_ROW}
+          className={THIRD_WIDTH_FROM_1100}
         >
           {(data) => (
             <PlayerTable

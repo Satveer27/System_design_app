@@ -17,6 +17,7 @@
   --color-primary: var(--primary);
   --color-primary-foreground: var(--bg);
   --color-secondary: var(--surface-3);
+  --color-surface-2: var(--surface-2);
   --color-secondary-foreground: var(--text);
   --color-muted: var(--surface-3);
   --color-muted-foreground: var(--text-muted);
