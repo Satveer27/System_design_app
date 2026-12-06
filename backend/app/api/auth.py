@@ -51,7 +51,11 @@ async def verify_email_address(
     db: DbDependency,
     settings: SettingsDependency,
     token: Annotated[
-        str, Query(description="The token from the emailed verification link.")
+        str,
+        Query(
+            description="The token from the emailed verification link. "
+            "Default: empty, which redirects with an error."
+        ),
     ] = "",
 ) -> RedirectResponse:
     """Opens the emailed verification link: confirms the address, signs the user in and

@@ -18,8 +18,12 @@ from app.services import favourites
 router = APIRouter(prefix="/favourites", tags=["favourites"])
 
 Session = Annotated[AsyncSession, Depends(get_db_session)]
-PlayerId = Annotated[int, Path(ge=1, le=MAX_INTEGER, description="The player's ID.")]
-ClubId = Annotated[int, Path(ge=1, le=MAX_INTEGER, description="The club's ID.")]
+PlayerId = Annotated[
+    int, Path(ge=1, le=MAX_INTEGER, description="The player's ID, 1 to 2147483647.")
+]
+ClubId = Annotated[
+    int, Path(ge=1, le=MAX_INTEGER, description="The club's ID, 1 to 2147483647.")
+]
 
 
 @router.get(

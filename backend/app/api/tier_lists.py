@@ -27,7 +27,11 @@ Session = Annotated[AsyncSession, Depends(get_db_session)]
 Settings = Annotated[AuthSettings, Depends(get_auth_settings)]
 TierListId = Annotated[
     int,
-    Path(ge=1, le=MAX_INTEGER, description="The ID of one of the user's tier lists."),
+    Path(
+        ge=1,
+        le=MAX_INTEGER,
+        description="The ID of one of the user's tier lists, 1 to 2147483647.",
+    ),
 ]
 signed_in = error_responses({401: NOT_SIGNED_IN})
 INVALID_TIER_LIST = "The tier list is invalid, or names players that are not stored."

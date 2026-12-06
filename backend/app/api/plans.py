@@ -20,7 +20,12 @@ router = APIRouter(
 Session = Annotated[AsyncSession, Depends(get_db_session)]
 MAX_INTEGER = 2**31 - 1
 PlanId = Annotated[
-    int, Path(ge=1, le=MAX_INTEGER, description="The ID of one of the user's Plans.")
+    int,
+    Path(
+        ge=1,
+        le=MAX_INTEGER,
+        description="The ID of one of the user's Plans, 1 to 2147483647.",
+    ),
 ]
 
 

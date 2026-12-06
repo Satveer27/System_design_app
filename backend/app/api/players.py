@@ -34,7 +34,8 @@ async def list_players(
         list[Annotated[int, Query(ge=1, le=MAX_INTEGER)]] | None,
         Query(
             max_length=MAX_IDS,
-            description="Only these player IDs; repeat the parameter, up to 100 times. "
+            description="Only these player IDs, each 1 to 2147483647; repeat the "
+            "parameter, up to 100 times. "
             "Default: every player.",
         ),
     ] = None,
@@ -44,7 +45,11 @@ async def list_players(
     ] = None,
     club_id: Annotated[
         int | None,
-        Query(ge=1, le=MAX_INTEGER, description="Only players of this club ID."),
+        Query(
+            ge=1,
+            le=MAX_INTEGER,
+            description="Only players of this club ID, 1 to 2147483647.",
+        ),
     ] = None,
     max_price: Annotated[
         Decimal | None,
@@ -85,7 +90,8 @@ async def list_players(
         Query(
             ge=0,
             le=MAX_INTEGER,
-            description="How many players to skip, for paging. Default: 0.",
+            description="How many players to skip, 0 to 2147483647, for paging. "
+            "Default: 0.",
         ),
     ] = 0,
 ) -> PlayerList:
@@ -132,7 +138,7 @@ async def top_players(
 async def get_player(
     session: Session,
     player_id: Annotated[
-        int, Path(ge=1, le=MAX_INTEGER, description="The player's ID.")
+        int, Path(ge=1, le=MAX_INTEGER, description="The player's ID, 1 to 2147483647.")
     ],
 ) -> PlayerDetail:
     """A player's points by gameweek, best and worst fixture and next fixtures. Anyone
