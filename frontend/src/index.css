@@ -30,6 +30,19 @@
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
+  --color-fpl: var(--fpl);
+  --color-link: var(--link);
+  --color-surface-2: var(--surface-2);
+  --color-border-strong: var(--border-strong);
+  --color-divider: var(--divider);
+  --color-subtle: var(--text-subtle);
+  --color-faint: var(--text-faint);
+  --color-on-light: var(--on-light);
+  --color-difficulty-1: var(--difficulty-1);
+  --color-difficulty-2: var(--difficulty-2);
+  --color-difficulty-3: var(--difficulty-3);
+  --color-difficulty-4: var(--difficulty-4);
+  --color-difficulty-5: var(--difficulty-5);
 }
 
 @layer base {

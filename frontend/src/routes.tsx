@@ -26,6 +26,13 @@ export const routes: RouteObject[] = [
     hydrateFallbackElement: <LoadingTiles />,
     children: [
       ...developmentRoutes,
+      {
+        path: 'players/:playerId',
+        lazy: async () => {
+          const { PlayerPage } = await import('@/features/players/player-page')
+          return { Component: PlayerPage }
+        },
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
