@@ -46,7 +46,7 @@ function GridSkeleton() {
     <Tile
       role="status"
       aria-label="Loading fixture difficulty"
-      className="flex flex-col gap-1 p-2 sm:p-4"
+      className="flex flex-col gap-1 p-4"
     >
       {Array.from({ length: SKELETON_ROWS }, (_, index) => (
         <Skeleton key={index} className="h-10 rounded-md" />
@@ -121,7 +121,7 @@ function GridSection({ grid }: { grid: DifficultyGridData }) {
         <OrderChips order={order} onChange={setOrder} />
         <DifficultyKey />
       </div>
-      <Tile className="p-2 sm:p-4">
+      <Tile className="p-4">
         <DifficultyGrid key={order} gameweeks={grid.gameweeks} clubs={clubs} />
       </Tile>
       <p className="max-w-prose text-xs text-muted-foreground">
