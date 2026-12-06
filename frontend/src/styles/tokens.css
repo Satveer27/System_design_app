@@ -19,4 +19,11 @@
   --warn: #ffd60a;
   --bad: #ff453a;
   --fpl: #64a8ff;
+  --difficulty-1: #e5e5ea;
+  --difficulty-2: #e5e5ea;
+  --difficulty-3: #8e8e93;
+  --difficulty-4: #3a3a3f;
+  --difficulty-5: #232327;
+  --on-light: #000000;
+  --shadow-float: 0 30px 60px -20px rgba(0, 0, 0, 0.75);
 }

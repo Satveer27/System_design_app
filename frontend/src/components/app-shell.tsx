@@ -43,7 +43,6 @@ function SiteFooter() {
         <div className="flex flex-wrap justify-between gap-x-8 gap-y-4 border-t pt-6">
           <span>
             Data from Fantasy Premier League. Not affiliated with or endorsed by the Premier League.
-            Player data on this page is sample data.
           </span>
           <a href={REPOSITORY_URL} className="underline-offset-4 hover:underline">
             GitHub
