@@ -26,26 +26,28 @@ a changed line, and use Grep to find the relevant part first. Don't read lockfil
 files.
 
 ## Setup
-You run in the review worktree, whose root `.env` has its own `API_PORT`, `WEB_PORT`, `DB_NAME`
-(e.g. `fpl_review`) and `REDIS_DB`. Review one PR at a time. For each PR:
+You run in the review worktree, whose root `.env` has its own `WEB_PORT`. Review one PR at a time.
+For each PR:
 1. `gh pr checkout <PR> --detach` (the branch is already checked out in a builder slot)
-2. From the repo root: `set -a; source .env; set +a`, then `docker compose up -d --wait db redis`
-3. In `backend/`: `uv sync`, `uv run python -m scripts.create_db`, `uv run alembic upgrade head`,
-   then start `uv run uvicorn app.main:app --port $API_PORT` in the background.
-4. In `frontend/`: `pnpm install`, then run `pnpm lint && pnpm tsc --noEmit && pnpm build`.
-5. Start `pnpm dev --port $WEB_PORT` in the background.
+2. From the repo root: `set -a; source .env; set +a`
+3. In `frontend/`: `pnpm install`, then run `pnpm lint && pnpm tsc --noEmit && pnpm build`.
+4. Start `pnpm dev --port $WEB_PORT` in the background. It forwards `/api` to the deployed API,
+   so no local backend or Docker is needed.
 
 Trust results you ran yourself or that CI reported, never the builder's claim that tests pass. If
 you cannot run the app, the tests or the browser, say so in the review and do not approve.
 
-**Before you finish**, stop both servers (a server left running would be tested instead of the next
-PR), and if the PR added a migration, `uv run alembic downgrade -1` so the review database matches
-`main`.
+**Before you finish**, stop the dev server (a server left running would be tested instead of the
+next PR).
 
 ## Steps
 
 ### 1. Check it works in the browser
-- The dev server for this slot runs at `http://localhost:$WEB_PORT`.
+- The dev server for this slot runs at `http://localhost:$WEB_PORT`, on the production API and its
+  real data. Send no request that changes data (`POST`, `PUT`, `PATCH` or `DELETE`, including
+  saving and signing in) unless the issue records Sat's agreement for that endpoint, and then only
+  as he allowed. Otherwise check those paths up to the point of sending, and write "not run" for
+  the rest.
 - Walk through every acceptance criterion as a user would: browse, filter, drag players onto
   the pitch or into tiers, save, share.
 - Take screenshots at 1440px and 375px: every page must work on a phone with no sideways

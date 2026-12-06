@@ -54,6 +54,10 @@ frontend/src/
 - Only call endpoints that exist and are merged. If the issue needs one that doesn't, the issue
   is blocked: comment and stop.
 - All fetches go through `src/api/`, never directly in components.
+- The dev server uses the production API and its real data. Reading is fine. Before building
+  anything that changes data (`POST`, `PUT`, `PATCH` or `DELETE`: Plans, tier lists, Favourites,
+  account settings, sign-in), list the endpoints on the issue and wait for Sat's answer. Send no
+  such request, even to test, until he has agreed.
 - Never call FPL from the browser.
 
 ## Sessions and auth
@@ -84,6 +88,8 @@ frontend/src/
 - Keyboard accessible: real buttons, labelled inputs, visible focus. Drag and drop also works by
   keyboard.
 - Keep components small. Logic in hooks, rendering in components.
+- Connect pages: a top-level page is linked from the top bar, a player's name links to the player
+  page and a club code to the club page. Link only to routes that exist on `main`.
 - No new dependencies without saying why in the PR description.
 
 ## Browser (Playwright MCP)
