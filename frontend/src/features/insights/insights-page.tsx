@@ -105,7 +105,7 @@ export function InsightsPage() {
 
 type UpdateTimeProps = { at: string | null | undefined; loading: boolean }
 
-/** The update time once either endpoint has answered, and a placeholder while both are loading. */
+/** The update time once either endpoint has answered; until then, a placeholder while a request is still loading. */
 function UpdateTime({ at, loading }: UpdateTimeProps) {
   if (at !== undefined) {
     return <LastUpdated at={at} />

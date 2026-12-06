@@ -15,7 +15,7 @@ type InsightPanelProps<T> = {
   children: (data: T) => ReactNode
 }
 
-/** A titled panel that shows its query's loading and error states, then its lists. */
+/** A titled panel that shows exactly one of: its lists, skeleton rows or the error. A failed refetch keeps the lists. */
 export function InsightPanel<T>({
   title,
   description,
@@ -31,7 +31,7 @@ export function InsightPanel<T>({
         {title}
       </h2>
       <p className="mt-1 text-muted-foreground">{description}</p>
-      <div className="mt-5">
+      <div className="mt-4">
         <PanelContent query={query}>{children}</PanelContent>
       </div>
     </Tile>
@@ -42,20 +42,19 @@ function PanelContent<T>({
   query,
   children,
 }: Pick<InsightPanelProps<T>, 'query' | 'children'>) {
+  if (query.data !== undefined) {
+    return children(query.data)
+  }
   if (query.isPending) {
     return <RowsSkeleton />
   }
-  if (query.isError) {
-    return (
-      <ErrorState
-        nested
-        message="This list could not be loaded from the server."
-        retrying={query.isFetching}
-        onRetry={() => void query.refetch()}
-      />
-    )
-  }
-  return children(query.data)
+  return (
+    <ErrorState
+      nested
+      message="This list could not be loaded from the server."
+      onRetry={() => void query.refetch()}
+    />
+  )
 }
 
 function RowsSkeleton() {

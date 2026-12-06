@@ -28,11 +28,11 @@ function SiteHeader() {
         <PageContainer className="@container flex h-14 items-center justify-between gap-2 sm:gap-6">
           <Link to="/" className={cn('flex items-center gap-2 rounded-sm', FOCUS_RING)}>
             <CircleDot aria-hidden className="size-[22px]" />
-            <span className="text-[15px] font-semibold tracking-tight whitespace-nowrap @max-[380px]:sr-only">
+            <span className="text-[15px] font-semibold tracking-tight whitespace-nowrap @max-[430px]:sr-only">
               FPL Analytics
             </span>
           </Link>
-          <div className="flex items-center gap-4 sm:gap-6 @max-[380px]:gap-2">
+          <div className="flex items-center gap-4 sm:gap-6 @max-[330px]:gap-2">
             {NAV_LINKS.map((link) => (
               <NavLink
                 key={link.to}
@@ -49,7 +49,7 @@ function SiteHeader() {
           <a
             href="/#start"
             className={cn(
-              'inline-flex h-8 items-center rounded-full bg-primary px-4 text-[13px] font-medium whitespace-nowrap text-primary-foreground transition-opacity hover:opacity-85 @max-[380px]:px-3',
+              'inline-flex h-8 items-center rounded-full bg-primary px-4 text-[13px] font-medium whitespace-nowrap text-primary-foreground transition-opacity hover:opacity-85 @max-[330px]:px-3',
               FOCUS_RING,
             )}
           >

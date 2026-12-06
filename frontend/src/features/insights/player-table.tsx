@@ -64,13 +64,13 @@ export function PlayerTable({ label, valueLabel, rows, emptyMessage }: PlayerTab
 
 function PlayerCell({ player, note }: Pick<PlayerRow, 'player' | 'note'>) {
   return (
-    <div className="flex min-w-0 items-center gap-3">
+    <div className="relative flex min-w-0 items-center gap-3">
       <PlayerPortrait position={player.position} />
       <div className="min-w-0 leading-4.5">
         <Link
           to={`/players/${player.id}`}
           className={cn(
-            'inline-block max-w-full truncate rounded-sm align-top font-medium underline-offset-4 hover:underline',
+            'inline-block max-w-full truncate rounded-sm align-top font-medium underline-offset-4 after:absolute after:-inset-2 hover:underline',
             FOCUS_RING,
           )}
         >
@@ -80,7 +80,7 @@ function PlayerCell({ player, note }: Pick<PlayerRow, 'player' | 'note'>) {
           {player.club.short_name} · {player.position} ·{' '}
           <span className="font-mono">{formatPrice(player.price)}</span>
         </p>
-        {note && <p className="mt-0.5 text-xs text-muted-foreground">{note}</p>}
+        {note && <p className="text-xs text-muted-foreground">{note}</p>}
       </div>
     </div>
   )

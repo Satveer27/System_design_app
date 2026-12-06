@@ -30,12 +30,11 @@ export function EmptyState({ message, action }: { message: string; action: React
 type ErrorStateProps = {
   message: string
   onRetry: () => void
-  retrying?: boolean
   /** Renders as a panel inside a panel: left-aligned on `--surface-2`. */
   nested?: boolean
 }
 
-export function ErrorState({ message, onRetry, retrying = false, nested = false }: ErrorStateProps) {
+export function ErrorState({ message, onRetry, nested = false }: ErrorStateProps) {
   return (
     <Tile
       role="alert"
@@ -45,16 +44,11 @@ export function ErrorState({ message, onRetry, retrying = false, nested = false 
       )}
     >
       <p className="flex items-start gap-2">
-        <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-bad" />
+        <CircleAlert aria-hidden className="h-5 w-4 shrink-0 text-bad" />
         {message}
       </p>
-      <Button
-        variant="secondary"
-        size={nested ? 'sm' : 'default'}
-        disabled={retrying}
-        onClick={onRetry}
-      >
-        {retrying ? 'Trying again' : 'Try again'}
+      <Button variant="secondary" size={nested ? 'sm' : 'default'} onClick={onRetry}>
+        Try again
       </Button>
     </Tile>
   )
