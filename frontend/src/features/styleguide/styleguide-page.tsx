@@ -3,7 +3,9 @@ import { toast } from 'sonner'
 
 import { PageContainer } from '@/components/app-shell'
 import { BentoGrid, Metric, Tile } from '@/components/bento'
+import { BlankChip, FixtureChip } from '@/components/fixture-chip'
 import { LastUpdated } from '@/components/last-updated'
+import { StatCell } from '@/components/stat-cell'
 import { EmptyState, ErrorState, LoadingTiles } from '@/components/states'
 import { StatusIndicator } from '@/components/status-indicator'
 import { Button } from '@/components/ui/button'
@@ -21,6 +23,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Toaster } from '@/components/ui/sonner'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
@@ -89,6 +92,36 @@ export function StyleguidePage() {
             <StatusIndicator status="bad" label="Out" />
             <StatusIndicator status="idle" label="Disabled" />
           </div>
+        </Tile>
+        <Tile title="Fixture chips" className="md:col-span-6">
+          <div className="flex flex-wrap gap-2">
+            {[1, 2, 3, 4, 5].map((difficulty) => (
+              <FixtureChip key={difficulty} opponent="CHE" wasHome difficulty={difficulty} />
+            ))}
+            <BlankChip />
+          </div>
+        </Tile>
+        <Tile title="Stat cells" className="md:col-span-6">
+          <div className="grid grid-cols-2 gap-2">
+            <StatCell label="Form" value="5.4" />
+            <StatCell label="FPL, next gameweek" value="5.4 pts" fpl />
+          </div>
+        </Tile>
+        <Tile title="Data table">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>Player</TableHead>
+                <TableHead className="text-right">Pts</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow>
+                <TableCell>Sample player</TableCell>
+                <TableCell className="text-right font-mono tabular-nums">95</TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
         </Tile>
         <Tile title="Last updated" className="md:col-span-6">
           <div className="flex flex-col gap-2">

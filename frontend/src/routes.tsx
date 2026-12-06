@@ -28,6 +28,13 @@ export const routes: RouteObject[] = [
     children: [
       { path: 'clubs', element: <ClubsPage /> },
       ...developmentRoutes,
+      {
+        path: 'players/:playerId',
+        lazy: async () => {
+          const { PlayerPage } = await import('@/features/players/player-page')
+          return { Component: PlayerPage }
+        },
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
