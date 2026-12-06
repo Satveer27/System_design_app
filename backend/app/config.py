@@ -1,3 +1,4 @@
+import ssl
 from pathlib import Path
 
 from pydantic import Field, SecretStr, field_validator
@@ -17,6 +18,7 @@ class Settings(BaseSettings):
     db_name: str
     db_user: str
     db_password: SecretStr
+    db_ssl_root_cert: str = ""
 
     @property
     def database_url(self) -> URL:
@@ -28,6 +30,13 @@ class Settings(BaseSettings):
             port=self.db_port,
             database=self.db_name,
         )
+
+    @property
+    def connect_args(self) -> dict[str, ssl.SSLContext]:
+        """With a CA file, the server's certificate must be signed by it."""
+        if not self.db_ssl_root_cert:
+            return {}
+        return {"ssl": ssl.create_default_context(cafile=self.db_ssl_root_cert)}
 
 
 class S3Settings(BaseSettings):
