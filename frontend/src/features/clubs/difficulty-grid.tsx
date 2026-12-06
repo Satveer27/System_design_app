@@ -50,7 +50,7 @@ function GameweekCell({ cell }: { cell: DifficultyCell }) {
     <div className="flex flex-col gap-0.5">
       {cell.fixtures.length > 1 && <span className="sr-only">Double gameweek: </span>}
       {cell.fixtures.map((fixture) => (
-        <FixtureBlock key={fixture.opponent.id} fixture={fixture} />
+        <FixtureBlock key={`${fixture.opponent.id}-${fixture.was_home}`} fixture={fixture} />
       ))}
     </div>
   )

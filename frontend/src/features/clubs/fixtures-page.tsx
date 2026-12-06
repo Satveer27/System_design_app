@@ -19,7 +19,7 @@ import { useDifficultyGrid } from './use-difficulty-grid'
 
 type ClubOrder = 'club' | 'easiest'
 
-const SKELETON_ROWS = 10
+const SKELETON_ROWS = 20
 const DIFFICULTIES = [1, 2, 3, 4, 5]
 
 function gameweekRange(gameweeks: number[]): string {
@@ -124,32 +124,42 @@ function GridSection({ grid }: { grid: DifficultyGridData }) {
       <Tile className="p-2 sm:p-4">
         <DifficultyGrid key={order} gameweeks={grid.gameweeks} clubs={clubs} />
       </Tile>
-      <p className="text-xs text-muted-foreground">
+      <p className="max-w-prose text-xs text-muted-foreground">
         Difficulty is FPL&apos;s rating of each fixture, from 1 (easiest) to 5 (hardest). H is
         home, A is away. Two fixtures in one gameweek are a double, and a gameweek with no fixture
         is marked Blank. Ease adds 6 minus the difficulty for every fixture, so a double counts
-        twice and a blank adds nothing.
+        twice and a blank adds nothing. Higher is easier.
       </p>
     </>
   )
 }
 
+type GridQuery = ReturnType<typeof useDifficultyGrid>
+
+/** Exactly one of: the grid, the loading skeleton or the error. A failed refetch keeps the grid. */
+function GridOrState({ query }: { query: GridQuery }) {
+  if (query.data) {
+    return <GridSection grid={query.data} />
+  }
+  if (query.isPending) {
+    return <GridSkeleton />
+  }
+  return (
+    <ErrorState
+      message={`Fixture difficulty could not be loaded (${query.error.message}).`}
+      onRetry={() => void query.refetch()}
+    />
+  )
+}
+
 export function FixturesPage() {
-  const { data, error, isPending, refetch } = useDifficultyGrid()
-  const seasonIsOver = error instanceof ApiError && error.status === 404
+  const query = useDifficultyGrid()
+  const seasonIsOver = query.error instanceof ApiError && query.error.status === 404
 
   return (
     <PageContainer className="flex flex-col gap-6 py-8">
-      <PageHeader grid={data} />
-      {isPending && <GridSkeleton />}
-      {seasonIsOver && <NoGameweeksLeft />}
-      {error && !seasonIsOver && !data && (
-        <ErrorState
-          message={`Fixture difficulty could not be loaded (${error.message}).`}
-          onRetry={() => void refetch()}
-        />
-      )}
-      {data && <GridSection grid={data} />}
+      <PageHeader grid={seasonIsOver ? undefined : query.data} />
+      {seasonIsOver ? <NoGameweeksLeft /> : <GridOrState query={query} />}
     </PageContainer>
   )
 }
