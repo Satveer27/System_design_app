@@ -22,7 +22,7 @@ async def performance(
             ge=1,
             le=LAST_GAMEWEEK,
             description="How many of the latest finished gameweeks to measure, "
-            "1 to 38.",
+            "1 to 38. Default: 5.",
         ),
     ] = 5,
 ) -> PerformanceInsights:

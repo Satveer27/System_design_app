@@ -26,13 +26,14 @@ router = APIRouter(tags=["tier lists"])
 Session = Annotated[AsyncSession, Depends(get_db_session)]
 Settings = Annotated[AuthSettings, Depends(get_auth_settings)]
 TierListId = Annotated[
-    int, Path(ge=1, le=MAX_INTEGER, description="The ID of one of the user tier lists.")
+    int,
+    Path(ge=1, le=MAX_INTEGER, description="The ID of one of the user's tier lists."),
 ]
 signed_in = error_responses({401: NOT_SIGNED_IN})
-unknown_players = "The tier list names players that are not stored."
+INVALID_TIER_LIST = "The tier list is invalid, or names players that are not stored."
 
 
-@router.get("/tier-lists", summary="The user tier lists", responses=signed_in)
+@router.get("/tier-lists", summary="The user's tier lists", responses=signed_in)
 async def list_tier_lists(
     session: Session, user: SignedInUser, settings: Settings
 ) -> TierListItems:
@@ -48,7 +49,7 @@ async def list_tier_lists(
         {
             401: NOT_SIGNED_IN,
             409: "The user already has the most tier lists allowed.",
-            422: unknown_players,
+            422: INVALID_TIER_LIST,
         }
     ),
 )
@@ -77,7 +78,7 @@ async def get_tier_list(
     "/tier-lists/{tier_list_id}",
     summary="Update a tier list",
     responses=error_responses(
-        {401: NOT_SIGNED_IN, 404: NO_SUCH_TIER_LIST, 422: unknown_players}
+        {401: NOT_SIGNED_IN, 404: NO_SUCH_TIER_LIST, 422: INVALID_TIER_LIST}
     ),
 )
 async def update_tier_list(

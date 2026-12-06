@@ -9,6 +9,7 @@ from app.api.errors import (
     FPL_FAILED,
     NO_FPL_TEAM,
     NO_IMPORTED_SQUAD,
+    NO_SUCH_GAMEWEEK,
     NOT_SIGNED_IN,
     RATE_LIMITED,
     error_responses,
@@ -38,7 +39,7 @@ def get_fpl_transport() -> httpx.BaseTransport | None:
     summary="Get the imported squad",
     responses=error_responses(
         {
-            404: NO_IMPORTED_SQUAD,
+            404: NO_SUCH_GAMEWEEK,
             409: NO_FPL_TEAM,
             429: RATE_LIMITED,
             502: FPL_FAILED,
@@ -62,7 +63,7 @@ async def get_fpl_squad(
     summary="Import the squad again",
     responses=error_responses(
         {
-            404: NO_IMPORTED_SQUAD,
+            404: NO_SUCH_GAMEWEEK,
             409: NO_FPL_TEAM,
             429: RATE_LIMITED,
             502: FPL_FAILED,
@@ -76,7 +77,8 @@ async def refresh_fpl_squad(
     transport: Annotated[httpx.BaseTransport | None, Depends(get_fpl_transport)],
 ) -> FplSquad:
     """Imports the linked manager's squad for a gameweek from FPL again and replaces
-    the stored one. Only a signed-in user may call it."""
+    the stored one; a stored squad from the latest deadline is returned without
+    calling FPL. Only a signed-in user may call it."""
     return await squad_import.refresh_fpl_squad(session, user, gameweek, transport)
 
 

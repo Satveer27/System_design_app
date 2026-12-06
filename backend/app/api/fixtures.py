@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.errors import NO_SUCH_GAMEWEEK, error_responses
+from app.api.errors import NO_NEXT_GAMEWEEK, NO_SUCH_GAMEWEEK, error_responses
 from app.db import get_db_session
 from app.schemas.fixtures import DifficultyGrid, GameweekFixtures
 from app.services import fixtures
@@ -16,7 +16,7 @@ Session = Annotated[AsyncSession, Depends(get_db_session)]
 @router.get(
     "/difficulty",
     summary="Fixture difficulty grid",
-    responses=error_responses({404: NO_SUCH_GAMEWEEK}),
+    responses=error_responses({404: NO_NEXT_GAMEWEEK}),
 )
 async def difficulty_grid(
     session: Session,
@@ -35,7 +35,7 @@ async def difficulty_grid(
             ge=1,
             le=fixtures.LAST_GAMEWEEK,
             description="How many gameweeks the grid covers, 1 to 38; "
-            "it stops at gameweek 38.",
+            "it stops at gameweek 38. Default: 5.",
         ),
     ] = 5,
 ) -> DifficultyGrid:
@@ -47,7 +47,12 @@ async def difficulty_grid(
 @router.get(
     "",
     summary="Fixtures of a gameweek",
-    responses=error_responses({404: NO_SUCH_GAMEWEEK}),
+    responses=error_responses(
+        {
+            404: f"{NO_SUCH_GAMEWEEK} Also returned if no gameweek was given and there "
+            "is no next gameweek."
+        }
+    ),
 )
 async def gameweek_fixtures(
     session: Session,

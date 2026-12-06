@@ -20,7 +20,7 @@ router = APIRouter(
 Session = Annotated[AsyncSession, Depends(get_db_session)]
 MAX_INTEGER = 2**31 - 1
 PlanId = Annotated[
-    int, Path(ge=1, le=MAX_INTEGER, description="The ID of one of the user Plans.")
+    int, Path(ge=1, le=MAX_INTEGER, description="The ID of one of the user's Plans.")
 ]
 
 
@@ -51,7 +51,8 @@ async def list_plans(
 async def create_plan(
     session: Session, user: SignedInUser, request: PlanCreate
 ) -> Plan:
-    """Saves a new Plan for a gameweek, empty or copied from the imported squad."""
+    """Saves a new Plan for a gameweek for the signed-in user, empty or copied from
+    the imported squad."""
     return await plans.create_plan(session, user, request)
 
 

@@ -71,15 +71,17 @@ async def list_players(
             "ownership_pct, "
             "expected_goals, expected_assists, fpl_expected_points_next, goals_scored, "
             "assists, goal_involvements, clean_sheets, goals_conceded, saves, bonus, "
-            "minutes or bps."
+            "minutes or bps. Default: total_points."
         ),
     ] = PlayerSort.TOTAL_POINTS,
     order: Annotated[
         SortOrder,
-        Query(description="asc for lowest first, desc for highest first."),
+        Query(
+            description="asc for lowest first, desc for highest first. Default: desc."
+        ),
     ] = SortOrder.DESC,
     limit: Annotated[
-        int, Query(ge=1, le=100, description="Players per page, 1 to 100.")
+        int, Query(ge=1, le=100, description="Players per page, 1 to 100. Default: 50.")
     ] = 50,
     offset: Annotated[
         int,
@@ -110,10 +112,15 @@ async def list_players(
 async def top_players(
     session: Session,
     by: Annotated[
-        TopBy, Query(description="The stat to rank by: total_points or form.")
+        TopBy,
+        Query(
+            description="The stat to rank by: total_points or form. "
+            "Default: total_points."
+        ),
     ] = TopBy.TOTAL_POINTS,
     limit: Annotated[
-        TopLimit, Query(description="How many players per position: 5 or 10.")
+        TopLimit,
+        Query(description="How many players per position: 5 or 10. Default: 5."),
     ] = TopLimit.FIVE,
 ) -> TopPlayers:
     """The best available players in each position by one stat. Anyone may call it."""
@@ -129,6 +136,6 @@ async def get_player(
     session: Session,
     player_id: Annotated[int, Path(ge=1, le=MAX_INTEGER, description="The player ID.")],
 ) -> PlayerDetail:
-    """A player's points by gameweek, best and worst match and next fixtures. Anyone
+    """A player's points by gameweek, best and worst fixture and next fixtures. Anyone
     may call it."""
     return await player_detail.get_player_detail(session, player_id)

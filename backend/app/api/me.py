@@ -37,7 +37,7 @@ DbDependency = Annotated[AsyncSession, Depends(get_db_session)]
         {
             409: "The username is taken.",
             422: "The username is not 3 to 20 letters, digits or underscores, "
-            "or FPL has no team with this ID.",
+            "or FPL has no manager with this team ID.",
             429: RATE_LIMITED,
             502: "FPL could not be reached to check the team ID.",
         }
@@ -60,7 +60,7 @@ async def delete_me(
     store: SessionStoreDependency,
     db: DbDependency,
 ) -> None:
-    """Deletes the signed-in user with their Plans, tier lists and favourites, and ends
-    the session."""
+    """Deletes the signed-in user with their Plans, tier lists, favourites and imported
+    squads, and ends every session of the user."""
     await accounts.delete_account(db, user, store)
     delete_cookie(response, SESSION_COOKIE)

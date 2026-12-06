@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.errors import NO_SUCH_GAMEWEEK, error_responses
+from app.api.errors import error_responses
 from app.db import get_db_session
 from app.schemas.clubs import LeagueTable
 from app.services import standings
@@ -17,7 +17,9 @@ Session = Annotated[AsyncSession, Depends(get_db_session)]
 @router.get(
     "/table",
     summary="Premier League table",
-    responses=error_responses({404: NO_SUCH_GAMEWEEK}),
+    responses=error_responses(
+        {404: "No fixture has finished yet, up to the gameweek if one is given."}
+    ),
 )
 async def league_table(
     session: Session,

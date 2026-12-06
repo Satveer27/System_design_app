@@ -23,7 +23,7 @@ ClubId = Annotated[int, Path(ge=1, le=MAX_INTEGER, description="The club's ID.")
 
 
 @router.get(
-    "", summary="The user favourites", responses=error_responses({401: NOT_SIGNED_IN})
+    "", summary="The user's favourites", responses=error_responses({401: NOT_SIGNED_IN})
 )
 async def list_favourites(session: Session, user: SignedInUser) -> Favourites:
     """The players and clubs the signed-in user has favourited."""

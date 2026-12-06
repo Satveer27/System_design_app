@@ -60,4 +60,5 @@ def test_every_error_status_says_when_it_is_returned() -> None:
         for status_code, response in operation["responses"].items():
             if int(status_code) >= 400:
                 phrase = HTTPStatus(int(status_code)).phrase
-                assert response["description"] != phrase, f"{name} {status_code}"
+                described = response["description"] not in {phrase, "Validation Error"}
+                assert described, f"{name} {status_code}"

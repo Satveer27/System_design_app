@@ -80,12 +80,15 @@ NOT_SIGNED_IN = "The request has no valid session: the user is not signed in."
 CSRF_REJECTED = "The X-CSRF-Token header is missing or does not match the session."
 RATE_LIMITED = "Too many requests: wait before trying again."
 NO_SUCH_GAMEWEEK = "No stored gameweek has this number."
+NO_NEXT_GAMEWEEK = "No gameweek was given and there is no next gameweek."
 NO_SUCH_PLAN = "The user has no Plan with this ID."
 NO_SUCH_TIER_LIST = "The user has no tier list with this ID."
 NO_SUCH_PLAYER = "No player has this ID."
 NO_SUCH_CLUB = "No club has this ID."
 NO_IMPORTED_SQUAD = "The user has not imported a squad for this gameweek."
-NO_FPL_TEAM = "The user has not linked an FPL team ID, or FPL has no team with it."
+NO_FPL_TEAM = (
+    "The user has not linked a manager's FPL team ID, or FPL has no manager with it."
+)
 FPL_FAILED = "FPL could not be reached, or the squad has players that are not stored."
 
 
