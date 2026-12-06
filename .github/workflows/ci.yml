@@ -154,7 +154,7 @@ jobs:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     outputs:
-      deployed: ${{ steps.diff.outputs.deployed }}
+      deployed_paths_changed: ${{ steps.diff.outputs.deployed_paths_changed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -163,17 +163,17 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          if git diff --name-only "$BEFORE" "$GITHUB_SHA" \
+          if ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo "deployed_paths_changed=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only --no-renames "$BEFORE" "$GITHUB_SHA" \
             | grep --extended-regexp --quiet '^(backend/|pipeline/|deploy/|\.github/workflows/ci\.yml$)'; then
-            echo "deployed=true" >> "$GITHUB_OUTPUT"
-          elif git cat-file -e "$BEFORE^{commit}"; then
-            echo "deployed=false" >> "$GITHUB_OUTPUT"
+            echo "deployed_paths_changed=true" >> "$GITHUB_OUTPUT"
           else
-            echo "deployed=true" >> "$GITHUB_OUTPUT"
+            echo "deployed_paths_changed=false" >> "$GITHUB_OUTPUT"
           fi
 
   deploy:
-    if: needs.changes.outputs.deployed == 'true'
+    if: needs.changes.outputs.deployed_paths_changed == 'true'
     needs: [backend, pipeline, frontend, semgrep, gitleaks, changes]
     runs-on: ubuntu-latest
     environment:

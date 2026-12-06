@@ -50,8 +50,8 @@ A push to `main` is deployed by the `deploy` job in `.github/workflows/ci.yml` o
 jobs pass, if any commit in the push changed a file under `backend/`, `pipeline/` or `deploy/`, or
 `.github/workflows/ci.yml`. A push that changes only other paths (for example `frontend/`, `docs/`
 or Markdown files) skips the job. A later push that changes none of those paths does not retry a
-failed deploy. To deploy after a skipped or failed job, re-run the `deploy` job from the Actions
-tab or run the same deploy by hand:
+failed deploy. After a failed deploy, re-run the `deploy` job from the Actions tab. After a skipped
+job, run the same deploy by hand:
 
     ssh ubuntu@api.fplanalytics.app "cd fpl && git fetch origin && git checkout --detach origin/main && deploy/deploy.sh"
 

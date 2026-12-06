@@ -52,7 +52,7 @@ Load it into the shell before running a server: `set -a; source .env; set +a`
 | `frontend` | lint, `tsc --noEmit`, production build |
 | `semgrep` | Semgrep `p/default` on the whole repository; any finding fails |
 | `gitleaks` | secret scan of the Git history |
-| `changes` | pushes to `main` only: lists the files changed by all commits in the push |
+| `changes` | pushes to `main` only: outputs whether the push changed a deployed path |
 | `deploy` | pushes to `main` that changed a file under `backend/`, `pipeline/` or `deploy/`, or `.github/workflows/ci.yml`, after every check job passes (skipped otherwise): deploys the commit to the server and requests `/api/health` (see `README.md`) |
 
 Actions are pinned to commit SHAs.
