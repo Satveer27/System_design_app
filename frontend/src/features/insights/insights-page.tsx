@@ -57,14 +57,14 @@ export function InsightsPage() {
 
         <InsightPanel
           title="Step-ups"
-          description="Biggest rise in minutes or points a game over the last 3 gameweeks, against the season average."
+          description="Biggest rise in minutes or points per gameweek over the last 3 gameweeks, against the season average."
           query={opportunities}
           className={THIRD_WIDTH_FROM_1100}
         >
           {(data) => (
             <PlayerTable
               label="Step-ups"
-              valueLabel="Rise a game"
+              valueLabel="Rise per GW"
               rows={data.step_ups.map(stepUpRow)}
               emptyMessage="No player has stepped up over the last 3 gameweeks."
             />

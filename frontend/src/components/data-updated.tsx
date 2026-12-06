@@ -3,6 +3,7 @@ const UPDATED_FORMAT = new Intl.DateTimeFormat('en-GB', {
   month: 'short',
   hour: '2-digit',
   minute: '2-digit',
+  timeZoneName: 'short',
 })
 
 /** When the FPL data behind a page was last synced. */
