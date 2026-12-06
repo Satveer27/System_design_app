@@ -48,7 +48,7 @@ Load it into the shell before running a server: `set -a; source .env; set +a`
 | Job | Checks |
 |---|---|
 | `backend` | `ruff check`, `ruff format --check`, `mypy`, `bandit -r app`, `pytest` (with PostgreSQL and Redis), `docker build` of the API image |
-| `pipeline` | `ruff check`, `ruff format --check`, `mypy`, `bandit -r dags tasks`, `pytest` (with PostgreSQL), DAG import check in the built Airflow image |
+| `pipeline` | `ruff check`, `ruff format --check`, `mypy`, `bandit -r dags tasks`, `pytest` (with PostgreSQL) |
 | `frontend` | lint, `tsc --noEmit`, production build |
 | `semgrep` | Semgrep `p/default` on the whole repository; any finding fails |
 | `gitleaks` | secret scan of the Git history |

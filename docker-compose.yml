@@ -1,17 +1,22 @@
 name: fpl
 
 x-airflow: &airflow
-  build:
-    context: .
-    dockerfile: pipeline/Dockerfile
-  image: fpl-airflow
+  image: apache/airflow:3.4.0-python3.13
   profiles: [airflow]
   environment:
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/pipeline/dags
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
     AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
     AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-apiserver:8080/execution/
     AIRFLOW__API_AUTH__JWT_SECRET: local-development-only-jwt-signing-value-shared-by-all-airflow-services
     AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:local-dev-only@airflow-db/airflow
+    PYTHONPATH: /opt/airflow/pipeline:/opt/airflow/pipeline/config
     DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
+    _PIP_ADDITIONAL_REQUIREMENTS: >-
+      asyncpg>=0.32.0 boto3>=1.35 httpx>=0.29.0 pydantic-settings>=2.16.3
+      sqlalchemy[asyncio]>=2.0.40,<2.1
     DB_HOST: host.docker.internal
     DB_PORT: ${DB_PORT:?}
     DB_NAME: ${DB_NAME:?}

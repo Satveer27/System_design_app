@@ -1,6 +1,0 @@
-*
-!backend/app
-!pipeline/config
-!pipeline/dags
-!pipeline/tasks
-**/__pycache__
