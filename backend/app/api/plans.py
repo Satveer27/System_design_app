@@ -72,6 +72,14 @@ async def get_plan(
     "/{plan_id}",
     summary="Update a Plan",
     responses=error_responses({404: NO_SUCH_PLAN}),
+    openapi_extra={
+        "responses": {
+            "422": {
+                "description": "The request body is invalid, or names players that "
+                "are not stored."
+            }
+        }
+    },
 )
 async def update_plan(
     session: Session,

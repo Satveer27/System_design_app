@@ -1,7 +1,11 @@
 from http import HTTPStatus
 from typing import Any
 
-from app.api.openapi import add_csrf_header
+from app.api.openapi import (
+    VALIDATION_ERROR_DESCRIPTION,
+    add_csrf_header,
+    describe_validation_errors,
+)
 from app.main import app
 
 TAGS = {
@@ -27,6 +31,27 @@ def test_each_operation_gets_its_own_csrf_header() -> None:
     [deleted] = operations["delete"]["parameters"]
     assert posted == deleted
     assert posted is not deleted
+
+
+def test_generated_validation_errors_are_described_and_declared_ones_kept() -> None:
+    schema: dict[str, Any] = {
+        "paths": {
+            "/api/things": {
+                "get": {"responses": {"200": {}}},
+                "post": {"responses": {"422": {"description": "Validation Error"}}},
+                "put": {"responses": {"422": {"description": "Own reason."}}},
+            }
+        }
+    }
+
+    describe_validation_errors(schema)
+
+    operations = schema["paths"]["/api/things"]
+    assert "422" not in operations["get"]["responses"]
+    assert operations["post"]["responses"]["422"]["description"] == (
+        VALIDATION_ERROR_DESCRIPTION
+    )
+    assert operations["put"]["responses"]["422"]["description"] == "Own reason."
 
 
 def operations() -> list[tuple[str, dict[str, Any]]]:

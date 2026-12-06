@@ -47,12 +47,7 @@ async def difficulty_grid(
 @router.get(
     "",
     summary="Fixtures of a gameweek",
-    responses=error_responses(
-        {
-            404: f"{NO_SUCH_GAMEWEEK} Also returned if no gameweek was given and there "
-            "is no next gameweek."
-        }
-    ),
+    responses=error_responses({404: f"{NO_SUCH_GAMEWEEK} {NO_NEXT_GAMEWEEK}"}),
 )
 async def gameweek_fixtures(
     session: Session,
