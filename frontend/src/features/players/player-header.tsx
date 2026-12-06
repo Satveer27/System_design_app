@@ -1,5 +1,5 @@
 import type { PlayerDetail, PlayerStatus } from '@/api/players'
-import { DataUpdated } from '@/components/data-updated'
+import { LastUpdated } from '@/components/last-updated'
 import { StatusIndicator } from '@/components/status-indicator'
 import { formatPrice } from '@/lib/format'
 import type { Status } from '@/lib/status'
@@ -27,7 +27,7 @@ export function PlayerHeader({ player }: { player: PlayerDetail }) {
         </span>
       </h1>
       <PlayerAvailability player={player} />
-      <DataUpdated at={player.data_updated_at} />
+      <LastUpdated at={player.data_updated_at} />
     </header>
   )
 }

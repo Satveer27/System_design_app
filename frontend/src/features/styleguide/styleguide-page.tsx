@@ -3,8 +3,8 @@ import { toast } from 'sonner'
 
 import { PageContainer } from '@/components/app-shell'
 import { BentoGrid, Metric, Tile } from '@/components/bento'
-import { DataUpdated } from '@/components/data-updated'
 import { BlankChip, FixtureChip } from '@/components/fixture-chip'
+import { LastUpdated } from '@/components/last-updated'
 import { StatCell } from '@/components/stat-cell'
 import { EmptyState, ErrorState, LoadingTiles } from '@/components/states'
 import { StatusIndicator } from '@/components/status-indicator'
@@ -122,8 +122,11 @@ export function StyleguidePage() {
               </TableRow>
             </TableBody>
           </Table>
-          <div className="mt-4">
-            <DataUpdated at="2026-12-06T09:00:00Z" />
+        </Tile>
+        <Tile title="Last updated" className="md:col-span-6">
+          <div className="flex flex-col gap-2">
+            <LastUpdated at="2026-12-06T09:00:00Z" />
+            <LastUpdated at={null} />
           </div>
         </Tile>
       </BentoGrid>
