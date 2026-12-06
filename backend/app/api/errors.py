@@ -76,8 +76,25 @@ SERVICE_STATUS_CODES: dict[type[Exception], int] = {
 }
 
 
-def error_responses(*status_codes: int) -> dict[int | str, dict[str, Any]]:
-    return {code: {"model": ErrorResponse} for code in status_codes}
+NOT_SIGNED_IN = "The request has no valid session: the user is not signed in."
+CSRF_REJECTED = "The X-CSRF-Token header is missing or does not match the session."
+RATE_LIMITED = "Too many requests: wait before trying again."
+NO_SUCH_GAMEWEEK = "No stored gameweek has this number."
+NO_SUCH_PLAN = "The user has no Plan with this ID."
+NO_SUCH_TIER_LIST = "The user has no tier list with this ID."
+NO_SUCH_PLAYER = "No player has this ID."
+NO_SUCH_CLUB = "No club has this ID."
+NO_IMPORTED_SQUAD = "The user has not imported a squad for this gameweek."
+NO_FPL_TEAM = "The user has not linked an FPL team ID, or FPL has no team with it."
+FPL_FAILED = "FPL could not be reached, or the squad has players that are not stored."
+
+
+def error_responses(descriptions: dict[int, str]) -> dict[int | str, dict[str, Any]]:
+    """Documents each error status with the model and the reason it is returned."""
+    return {
+        code: {"model": ErrorResponse, "description": description}
+        for code, description in descriptions.items()
+    }
 
 
 async def handle_auth_error(request: Request, error: AuthError) -> JSONResponse:

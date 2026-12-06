@@ -8,6 +8,7 @@ CSRF_PARAMETER = {
     "name": CSRF_HEADER,
     "in": "header",
     "required": True,
+    "description": "The CSRF token from GET /api/session.",
     "schema": {"type": "string"},
 }
 

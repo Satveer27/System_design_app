@@ -274,6 +274,7 @@ async def test_openapi_requires_the_csrf_header_only_on_changes(
             "name": "X-CSRF-Token",
             "in": "header",
             "required": True,
+            "description": "The CSRF token from GET /api/session.",
             "schema": {"type": "string"},
         }
     ]
