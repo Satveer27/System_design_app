@@ -1,7 +1,8 @@
 import { venue } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-const DIFFICULTY_STYLES: Record<number, string> = {
+/** Background and text colour for each FPL difficulty rating. */
+export const DIFFICULTY_STYLES: Record<number, string> = {
   1: 'bg-difficulty-1 text-on-light',
   2: 'bg-difficulty-2 text-on-light',
   3: 'bg-difficulty-3 text-on-light',
