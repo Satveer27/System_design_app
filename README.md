@@ -46,8 +46,12 @@ the API. Airflow runs beside them (API server, scheduler, DAG processor and its 
 and runs the DAGs in `pipeline/dags` on their schedules. The API and the DAGs connect to RDS over
 SSL and check the server's certificate against Amazon's certificate authorities.
 
-Every push to `main` is deployed by the `deploy` job in `.github/workflows/ci.yml` once the other
-jobs pass. The same deploy can be run by hand:
+A push to `main` is deployed by the `deploy` job in `.github/workflows/ci.yml` once the other
+jobs pass, if any commit in the push changed a file under `backend/`, `pipeline/` or `deploy/`, or
+`.github/workflows/ci.yml`. A push that changes only other paths (for example `frontend/`, `docs/`
+or Markdown files) skips the job. A later push that changes none of those paths does not retry a
+failed deploy. After a failed deploy, re-run the `deploy` job from the Actions tab. After a skipped
+job, run the same deploy by hand:
 
     ssh ubuntu@api.fplanalytics.app "cd fpl && git fetch origin && git checkout --detach origin/main && deploy/deploy.sh"
 
