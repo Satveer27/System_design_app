@@ -74,7 +74,7 @@ function PlayerRow({ player, by }: { player: PlayerSummary; by: TopBy }) {
 
   return (
     <TableRow className="h-12 hover:bg-transparent">
-      <TableCell className="w-full max-w-0 pl-0">
+      <TableCell className="w-full max-w-0 py-1 pl-0">
         <Link
           to={`/players/${player.id}`}
           className="block truncate font-medium underline-offset-4 hover:underline"
@@ -139,7 +139,7 @@ function PositionTables({ top, by, stale }: PositionTablesProps) {
       <Tile
         aria-label="Top players in each position"
         className={cn(
-          'grid gap-x-10 gap-y-6 p-4 transition-opacity duration-200 sm:grid-cols-2 sm:p-6',
+          'grid gap-x-8 gap-y-6 p-4 transition-opacity duration-200 sm:grid-cols-2 sm:p-6',
           stale && 'opacity-60',
         )}
       >

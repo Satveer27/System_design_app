@@ -48,7 +48,7 @@ const BUDGET_TENTHS = 1000
 const CLUB_LIMIT = 3
 const FIXTURES_SHOWN = 3
 
-/** A price in tenths of £1m, so that sums stay exact. */
+/** A price in tenths of £1m. */
 function tenths(price: number): number {
   return Math.round(price * 10)
 }

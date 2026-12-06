@@ -469,17 +469,16 @@ export default class Component extends DCLogic {
     if (xi.DEF > 5) f.push('at most 5 defenders');
     if (xi.MID > 5) f.push('at most 5 midfielders');
     if (xi.FWD > 3) f.push('at most 3 forwards');
-    const row = (label, ok, okText, badText) => ({ label, ok, bad: !ok, verdict: ok ? 'OK' : 'Problem', color: ok ? OK : BAD, detail: ok ? okText : badText });
+    const formation = xi.DEF + '-' + xi.MID + '-' + xi.FWD;
+    const row = (label, ok, okText, badText, short) => ({ label, ok, bad: !ok, verdict: ok ? 'OK' : 'Problem', color: ok ? OK : BAD, detail: ok ? okText : badText, short });
     return {
       flags,
-      total,
-      formation: xi.DEF + '-' + xi.MID + '-' + xi.FWD,
-      bank: Math.max(0, 100 - total),
+      formation,
       list: [
-        row('Budget', budgetOk, '£' + total.toFixed(1) + 'm of £100.0m, £' + Math.max(0, 100 - total).toFixed(1) + 'm in the bank', '£' + over.toFixed(1) + 'm over the £100.0m budget'),
-        row('Three per club', busted.length === 0, 'No club has more than three players', busted.map((c) => clubs[c] + ' players from ' + c).join(', ') + '. The limit is three.'),
-        row('Squad shape', shape.length === 0, '2 GK, 5 DEF, 5 MID, 3 FWD', shape.map((k) => have[k] + ' ' + k + ' (needs ' + need[k] + ')').join(', ')),
-        row('Starting XI', f.length === 0, 'Formation ' + xi.DEF + '-' + xi.MID + '-' + xi.FWD + ' is allowed', 'Needs ' + f.join(', ') + '.')
+        row('Budget', budgetOk, '£' + total.toFixed(1) + 'm of £100.0m, £' + Math.max(0, 100 - total).toFixed(1) + 'm in the bank', '£' + over.toFixed(1) + 'm over the £100.0m budget', { label: 'Budget', value: '£' + total.toFixed(1) + 'm' }),
+        row('Three per club', busted.length === 0, 'No club has more than three players', busted.map((c) => clubs[c] + ' players from ' + c).join(', ') + '. The limit is three.', { label: 'Three per club', value: 'OK' }),
+        row('Squad shape', shape.length === 0, '2 GK, 5 DEF, 5 MID, 3 FWD', shape.map((k) => have[k] + ' ' + k + ' (needs ' + need[k] + ')').join(', '), { label: 'Squad', value: squad.length + ' of 15' }),
+        row('Starting XI', f.length === 0, 'Formation ' + formation + ' is allowed', 'Needs ' + f.join(', ') + '.', { label: 'Formation', value: formation })
       ]
     };
   }
@@ -775,7 +774,6 @@ export default class Component extends DCLogic {
     const listed = cheap.filter((p) => p.id === signing).concat(cheap.filter((p) => p.id !== signing)).slice(0, 4);
     const checks = this.runChecks(starters, squad);
     const problems = checks.list.filter((c) => c.bad).length;
-    const values = ['£' + checks.total.toFixed(1) + 'm', 'OK', squad.length + ' of 15', checks.formation];
     const total = this.expectedTotal(starters, story.captain);
     const digits = Math.round(total * 10);
     const share = (p) => (p.expected * (p.id === story.captain ? 2 : 1)) / Math.max(total, 0.1);
@@ -797,7 +795,7 @@ export default class Component extends DCLogic {
       verdictTone: problems === 0 ? OK : BAD,
       checks: checks.list.map((c, k) => ({
         at: (0.66 + k * 0.04).toFixed(2), line: k === checks.list.length - 1 ? '0' : '1px solid #2A2A2F',
-        ok: c.ok, bad: c.bad, label: ['Budget', 'Three per club', 'Squad', 'Formation'][k], value: c.ok ? values[k] : 'Problem'
+        ok: c.ok, bad: c.bad, label: c.short.label, value: c.ok ? c.short.value : 'Problem'
       })),
       signingLine: sAt ? 'M274 148 C 320 148, ' + (sAt[0] - 63) + ' ' + sAt[1] + ', ' + (sAt[0] - 25) + ' ' + sAt[1] : '',
       signingDot: sAt ? { left: (sAt[0] - 30) + 'px', top: (sAt[1] - 5) + 'px' } : { left: '-100px', top: '-100px' },

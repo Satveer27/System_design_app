@@ -92,6 +92,7 @@
 .m-show-sm{display:flex !important}
 .m-split{grid-template-columns:minmax(0,1fr) !important;gap:32px !important}
 .m-tokw{width:60px !important}
+.m-tokname{padding:2px 4px !important;font-size:10px !important}
 .m-prow{gap:2px !important}
 .m-pitch{height:520px !important}
 .hz-track{grid-template-columns:minmax(0,1fr) !important}

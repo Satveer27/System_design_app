@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { ApiError } from '@/api/client'
 import { fetchGameweekFixtures, type GameweekFixtures } from '@/api/fixtures'
 
-const LAST_GAMEWEEK = 38
+export const LAST_GAMEWEEK = 38
 const REFETCH_AFTER_DEADLINE_MS = 1000
 const LONGEST_TIMEOUT_MS = 2 ** 31 - 1
 
