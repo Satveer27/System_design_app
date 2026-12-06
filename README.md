@@ -38,21 +38,33 @@ A plain `docker compose stop` also stops the database and Redis.
 
 The `failing` DAG always fails, to check the Discord alert set by `DISCORD_WEBHOOK_URL`.
 
-## Deploying the API
+## Deploying the API and Airflow
 
 The API runs on the Oracle server at `https://api.fplanalytics.app`, as the services in
 `deploy/docker-compose.yml`: the API, Redis, and Caddy, which serves HTTPS and passes requests to
-the API. The API connects to RDS over SSL and checks the server's certificate against Amazon's
-certificate authorities.
+the API. Airflow runs beside them (API server, scheduler, DAG processor and its own PostgreSQL)
+and runs the DAGs in `pipeline/dags` on their schedules. The API and the DAGs connect to RDS over
+SSL and check the server's certificate against Amazon's certificate authorities.
 
 Every push to `main` is deployed by the `deploy` job in `.github/workflows/ci.yml` once the other
 jobs pass. The same deploy can be run by hand:
 
     ssh ubuntu@api.fplanalytics.app "cd fpl && git fetch origin && git checkout --detach origin/main && deploy/deploy.sh"
 
-`deploy/deploy.sh` builds the API image from the checked-out commit, runs the migrations and
-restarts the services. To go back to an earlier version, use its commit in place of `origin/main`;
+`deploy/deploy.sh` builds the API and Airflow images from the checked-out commit, runs the
+migrations of both and restarts the services. To go back to an earlier version, use its commit in place of `origin/main`;
 migrations are not downgraded.
+
+### Airflow on the server
+
+The Airflow UI listens only on the server itself. To open it at `http://localhost:8080`, forward
+the port over SSH and leave the command running:
+
+    ssh -N -L 8080:localhost:8080 ubuntu@api.fplanalytics.app
+
+To run a DAG now, for example `failing` to check the Discord alert, run on the server:
+
+    cd fpl/deploy && docker compose exec airflow-scheduler airflow dags trigger failing
 
 ### Setting up a server
 
