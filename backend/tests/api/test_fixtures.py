@@ -46,6 +46,7 @@ async def test_difficulty_returns_the_contract_shape(
                 {
                     "opponent": {
                         "id": away_club.id,
+                        "code": away_club.code,
                         "short_name": away_club.short_name,
                     },
                     "was_home": True,
@@ -143,7 +144,7 @@ async def test_gameweek_fixtures_return_the_contract_shape(
     body = await get_json(fixtures_client, "/api/fixtures", gameweek=1)
 
     gameweek = next(g for g in BOOTSTRAP.gameweeks if g.id == 1)
-    clubs = {c.id: c.short_name for c in BOOTSTRAP.clubs}
+    clubs = {c.id: c for c in BOOTSTRAP.clubs}
     assert body["gameweek"] == 1
     assert body["deadline_time"] == gameweek.deadline_time.isoformat().replace(
         "+00:00", "Z"
@@ -156,11 +157,13 @@ async def test_gameweek_fixtures_return_the_contract_shape(
             "kickoff_time": "2026-08-21T19:00:00Z",
             "home": {
                 "id": fixture.home_club_id,
-                "short_name": clubs[fixture.home_club_id],
+                "code": clubs[fixture.home_club_id].code,
+                "short_name": clubs[fixture.home_club_id].short_name,
             },
             "away": {
                 "id": fixture.away_club_id,
-                "short_name": clubs[fixture.away_club_id],
+                "code": clubs[fixture.away_club_id].code,
+                "short_name": clubs[fixture.away_club_id].short_name,
             },
             "home_score": fixture.home_score,
             "away_score": fixture.away_score,

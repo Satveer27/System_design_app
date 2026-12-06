@@ -117,7 +117,7 @@ async def next_gameweek(session: AsyncSession) -> Gameweek:
 
 
 def club_ref(club: Club) -> ClubRef:
-    return ClubRef(id=club.id, short_name=club.short_name)
+    return ClubRef(id=club.id, code=club.code, short_name=club.short_name)
 
 
 async def data_updated_at(session: AsyncSession) -> datetime | None:

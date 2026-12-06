@@ -103,10 +103,11 @@ async def test_list_returns_the_contract_shape(
     assert [item for item in body["items"] if item["id"] == 1] == [
         {
             "id": 1,
+            "code": 154561,
             "web_name": "Raya",
             "first_name": "David",
             "second_name": "Raya Martín",
-            "club": {"id": 1, "name": "Arsenal", "short_name": "ARS"},
+            "club": {"id": 1, "code": 3, "name": "Arsenal", "short_name": "ARS"},
             "position": "GK",
             "price": 6.2,
             "total_points": 63,

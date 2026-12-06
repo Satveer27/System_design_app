@@ -17,6 +17,7 @@ class Position(IntEnum):
 
 class Club(BaseModel):
     id: int
+    code: int
     name: str
     short_name: str
 
@@ -32,6 +33,7 @@ class Gameweek(BaseModel):
 
 class Player(BaseModel):
     id: int
+    code: int
     first_name: str
     second_name: str
     web_name: str

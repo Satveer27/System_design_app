@@ -71,7 +71,12 @@ async def test_table_returns_the_contract_shape(
     assert {k: v for k, v in row.items() if k != "position"} == {
         "previous_position": None,
         "movement": 0,
-        "club": {"id": club.id, "name": club.name, "short_name": club.short_name},
+        "club": {
+            "id": club.id,
+            "code": club.code,
+            "name": club.name,
+            "short_name": club.short_name,
+        },
         "played": 1,
         "won": 1,
         "drawn": 0,

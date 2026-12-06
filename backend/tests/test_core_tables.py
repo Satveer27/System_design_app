@@ -31,6 +31,7 @@ def make_player(club_id: int) -> Player:
     source = BOOTSTRAP.players[0]
     return Player(
         id=source.id,
+        code=source.code,
         first_name=source.first_name,
         second_name=source.second_name,
         web_name=source.web_name,
@@ -227,7 +228,9 @@ async def test_upsert_of_an_older_file_changes_nothing(
     club_id, name = club.id, club.name
     await save(db_session, club)
     older = {"name": "Old name", "fetched_at": FETCHED_AT - timedelta(days=1)}
-    statement = insert(Club).values(id=club_id, short_name="OLD", **older)
+    statement = insert(Club).values(
+        id=club_id, code=club.code, short_name="OLD", **older
+    )
 
     await db_session.execute(
         statement.on_conflict_do_update(index_elements=[Club.id], set_=older)

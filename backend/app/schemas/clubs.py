@@ -6,6 +6,7 @@ from pydantic import BaseModel
 
 class TableClub(BaseModel):
     id: int
+    code: int
     name: str
     short_name: str
 

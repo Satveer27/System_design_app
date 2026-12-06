@@ -5,6 +5,7 @@ from pydantic import BaseModel
 
 class ClubRef(BaseModel):
     id: int
+    code: int
     short_name: str
 
 

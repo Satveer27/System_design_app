@@ -57,12 +57,14 @@ class TopLimit(IntEnum):
 
 class ClubSummary(BaseModel):
     id: int
+    code: int
     name: str
     short_name: str
 
 
 class PlayerSummary(BaseModel):
     id: int
+    code: int
     web_name: str
     first_name: str
     second_name: str

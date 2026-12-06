@@ -49,8 +49,11 @@ async def test_listing_has_the_contract_shape(
     assert body["data_updated_at"] is not None
     assert [item["id"] for item in body["players"]] == [player.id]
     assert set(body["players"][0]) == set(PlayerSummary.model_fields)
-    assert set(body["clubs"][0]) == {"id", "name", "short_name"}
+    assert set(body["clubs"][0]) == {"id", "code", "name", "short_name"}
     assert body["clubs"][0]["id"] == player.club_id
+    assert body["clubs"][0]["code"] == 3
+    assert body["players"][0]["code"] == player.code
+    assert body["players"][0]["club"]["code"] == 3
 
 
 @pytest.mark.parametrize("kind", KINDS)

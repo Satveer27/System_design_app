@@ -32,6 +32,7 @@ def expected_clubs(response: dict[str, Any], fetched_at: datetime) -> list[Row]:
     return [
         {
             "id": team["id"],
+            "code": team["code"],
             "name": team["name"],
             "short_name": team["short_name"],
             "fetched_at": fetched_at,
@@ -181,3 +182,39 @@ async def test_a_player_list_with_no_gameweeks_saves_nothing(
 
     assert await stored_rows(db_session, Club) == []
     assert await stored_rows(db_session, Gameweek) == []
+
+
+@pytest.mark.parametrize("section", ["teams", "elements"])
+@pytest.mark.parametrize("bad_code", [None, "abc", 1.5])
+async def test_a_missing_or_non_integer_code_saves_nothing(
+    db_session: AsyncSession,
+    store: RawStore,
+    monkeypatch: pytest.MonkeyPatch,
+    section: str,
+    bad_code: object,
+) -> None:
+    broken = player_list()
+    broken[section][-1]["code"] = bad_code
+    save_player_list(store, monkeypatch, json.dumps(broken).encode())
+
+    with pytest.raises(FplShapeError, match=f"{section}.code"):
+        await load_clubs_gameweeks(db_session, store)
+
+    assert await stored_rows(db_session, Club) == []
+
+
+@pytest.mark.parametrize("section", ["teams", "elements"])
+async def test_a_deleted_code_saves_nothing(
+    db_session: AsyncSession,
+    store: RawStore,
+    monkeypatch: pytest.MonkeyPatch,
+    section: str,
+) -> None:
+    broken = player_list()
+    del broken[section][-1]["code"]
+    save_player_list(store, monkeypatch, json.dumps(broken).encode())
+
+    with pytest.raises(FplShapeError):
+        await load_clubs_gameweeks(db_session, store)
+
+    assert await stored_rows(db_session, Club) == []

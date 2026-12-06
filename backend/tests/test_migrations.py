@@ -323,7 +323,41 @@ def test_squad_price_columns_are_added_and_stored_squads_removed(
     assert asyncio.run(query_sql("SELECT count(*) FROM imported_squad_players")) == [
         (0,)
     ]
-    command.check(config)
 
     command.downgrade(config, "e9b4c7a15d33")
     assert asyncio.run(query_sql(SQUAD_PRICE_COLUMNS)) == []
+
+
+CODE_COLUMNS = (
+    "SELECT table_name, is_nullable, column_default FROM information_schema.columns "
+    "WHERE column_name = 'code' AND table_name IN ('clubs', 'players') "
+    "ORDER BY table_name"
+)
+CODE_SEED = [
+    "INSERT INTO clubs (id, name, short_name, fetched_at) "
+    "VALUES (1, 'club', 'C', now())",
+    f"INSERT INTO players (id, club_id, {PLAYER_COLUMNS}) "
+    f"VALUES (1, 1, {PLAYER_VALUES})",
+]
+
+
+def test_codes_are_added_not_null_to_existing_rows_and_removed(
+    existing_temporary_database: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DB_NAME", existing_temporary_database)
+    config = Config("alembic.ini")
+    command.upgrade(config, "f2c6a8d91b47")
+    asyncio.run(run_sql(CODE_SEED))
+
+    command.upgrade(config, "a1d5e7c03b92")
+
+    assert asyncio.run(query_sql(CODE_COLUMNS)) == [
+        ("clubs", "NO", None),
+        ("players", "NO", None),
+    ]
+    assert asyncio.run(query_sql("SELECT code FROM clubs")) == [(0,)]
+    assert asyncio.run(query_sql("SELECT code FROM players")) == [(0,)]
+    command.check(config)
+
+    command.downgrade(config, "f2c6a8d91b47")
+    assert asyncio.run(query_sql(CODE_COLUMNS)) == []

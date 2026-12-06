@@ -44,6 +44,7 @@ async def stored_players(session: AsyncSession) -> dict[int, Row]:
 def expected_player(element: dict[str, Any], fetched_at: datetime) -> Row:
     same_name = (
         "id",
+        "code",
         "first_name",
         "second_name",
         "web_name",
