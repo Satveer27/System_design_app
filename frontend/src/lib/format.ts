@@ -1,6 +1,14 @@
 const MINUS = '−'
 
-/** An FPL game price, for example "£9.4m". */
+const dateTime = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
+/** An FPL game price in £m, for example "£9.4m". */
 export function formatPrice(price: number): string {
   return `£${price.toFixed(1)}m`
 }
@@ -9,4 +17,18 @@ export function formatPrice(price: number): string {
 export function formatSigned(value: number): string {
   const sign = value < 0 ? MINUS : '+'
   return `${sign}${Math.abs(value).toFixed(1)}`
+}
+
+/** A date and time in the visitor's time zone, for example "Sat 12 Dec, 17:30". */
+export function formatDateTime(iso: string): string {
+  return dateTime.format(new Date(iso))
+}
+
+/** "H" for a home fixture, "A" for an away one. */
+export function venue(wasHome: boolean): string {
+  return wasHome ? 'H' : 'A'
+}
+
+export function plural(count: number, singular: string, pluralForm = `${singular}s`): string {
+  return `${count} ${count === 1 ? singular : pluralForm}`
 }

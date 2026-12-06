@@ -23,4 +23,11 @@
   --shade-def: #8e8e93;
   --shade-mid: #c7c7cc;
   --shade-fwd: #f5f5f7;
+  --difficulty-1: #e5e5ea;
+  --difficulty-2: #e5e5ea;
+  --difficulty-3: #8e8e93;
+  --difficulty-4: #3a3a3f;
+  --difficulty-5: #232327;
+  --on-light: #000000;
+  --shadow-float: 0 30px 60px -20px rgba(0, 0, 0, 0.75);
 }

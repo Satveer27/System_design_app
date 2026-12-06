@@ -1,7 +1,7 @@
-import type { components } from '@/api/schema'
+import type { PerformanceInsights } from '@/api/insights'
 import { PageContainer } from '@/components/app-shell'
 import { BentoGrid } from '@/components/bento'
-import { DataUpdated } from '@/components/data-updated'
+import { LastUpdated } from '@/components/last-updated'
 
 import { InsightPanel } from './insight-panel'
 import {
@@ -22,12 +22,12 @@ export function InsightsPage() {
   const updatedAt = (performance.data ?? opportunities.data)?.data_updated_at
 
   return (
-    <PageContainer className="flex flex-col gap-8 py-12">
+    <PageContainer className="flex flex-col gap-8 py-8">
       <header className="flex flex-col gap-2">
         <h1 className="text-[34px] leading-tight font-semibold tracking-[-0.04em]">
           Insights. <span className="text-subtle">Five lists to read before the deadline.</span>
         </h1>
-        {updatedAt !== undefined && <DataUpdated at={updatedAt} />}
+        {updatedAt !== undefined && <LastUpdated at={updatedAt} />}
       </header>
 
       <BentoGrid>
@@ -106,7 +106,7 @@ export function InsightsPage() {
   )
 }
 
-function PerformanceTables({ data }: { data: components['schemas']['PerformanceInsights'] }) {
+function PerformanceTables({ data }: { data: PerformanceInsights }) {
   return (
     <div className="grid gap-8 min-[900px]:grid-cols-2">
       <div>

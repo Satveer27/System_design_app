@@ -1,15 +1,23 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
-import type { components } from '@/api/schema'
+import type { PlayerSummary } from '@/api/insights'
 import { PlayerPortrait } from '@/components/player-portrait'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { formatPrice } from '@/lib/format'
 import { cn, FOCUS_RING } from '@/lib/utils'
 
 export type PlayerRow = {
   /** The row's React key; the player's ID when not set. */
   key?: string
-  player: components['schemas']['PlayerSummary']
+  player: PlayerSummary
   value: ReactNode
   detail: string
   note?: string
@@ -22,39 +30,37 @@ type PlayerTableProps = {
   emptyMessage: string
 }
 
-const HEADER_CELL = 'pb-2 font-mono text-[10px] font-normal tracking-[0.08em] text-faint uppercase'
-
 export function PlayerTable({ label, valueLabel, rows, emptyMessage }: PlayerTableProps) {
   if (rows.length === 0) {
     return <p className="py-4 text-muted-foreground">{emptyMessage}</p>
   }
 
   return (
-    <table aria-label={label} className="w-full table-fixed">
-      <thead>
-        <tr className="border-b border-divider">
-          <th scope="col" className={`${HEADER_CELL} text-left`}>
+    <Table aria-label={label} className="table-fixed">
+      <TableHeader>
+        <TableRow className="hover:bg-transparent">
+          <TableHead scope="col" className="pl-0">
             Player
-          </th>
-          <th scope="col" className={`${HEADER_CELL} w-28 text-right`}>
+          </TableHead>
+          <TableHead scope="col" className="w-29 pr-0 text-right">
             {valueLabel}
-          </th>
-        </tr>
-      </thead>
-      <tbody>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {rows.map((row) => (
-          <tr key={row.key ?? row.player.id} className="border-b border-divider last:border-0">
-            <td className="py-1.5 pr-3">
+          <TableRow key={row.key ?? row.player.id} className="hover:bg-transparent">
+            <TableCell className="py-1.5 pl-0 whitespace-normal">
               <PlayerCell player={row.player} note={row.note} />
-            </td>
-            <td className="py-1.5 text-right font-mono tabular-nums">
+            </TableCell>
+            <TableCell className="py-1.5 pr-0 text-right font-mono tabular-nums">
               <div className="text-[13px] font-semibold">{row.value}</div>
               <div className="text-[11px] text-muted-foreground">{row.detail}</div>
-            </td>
-          </tr>
+            </TableCell>
+          </TableRow>
         ))}
-      </tbody>
-    </table>
+      </TableBody>
+    </Table>
   )
 }
 

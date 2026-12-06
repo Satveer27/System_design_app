@@ -1,18 +1,22 @@
-import type { components } from '@/api/schema'
+import type {
+  CheapBenchOption,
+  InjuredPlayer,
+  OutOfForm,
+  PerformanceGap,
+  StepUp,
+} from '@/api/insights'
 import { StatusIndicator } from '@/components/status-indicator'
 import { formatSigned } from '@/lib/format'
 import { PLAYER_STATUS } from '@/lib/status'
 
 import type { PlayerRow } from './player-table'
 
-type Schemas = components['schemas']
-
-const STEP_UP_UNIT: Record<Schemas['StepUp']['metric'], string> = {
+const STEP_UP_UNIT: Record<StepUp['metric'], string> = {
   minutes: 'min',
   points: 'pts',
 }
 
-export function performanceRow(gap: Schemas['PerformanceGap']): PlayerRow {
+export function performanceRow(gap: PerformanceGap): PlayerRow {
   return {
     player: gap.player,
     value: formatSigned(gap.difference),
@@ -20,7 +24,7 @@ export function performanceRow(gap: Schemas['PerformanceGap']): PlayerRow {
   }
 }
 
-export function outOfFormRow(entry: Schemas['OutOfForm']): PlayerRow {
+export function outOfFormRow(entry: OutOfForm): PlayerRow {
   return {
     player: entry.player,
     value: `${entry.points_in_window} pts`,
@@ -28,7 +32,7 @@ export function outOfFormRow(entry: Schemas['OutOfForm']): PlayerRow {
   }
 }
 
-export function stepUpRow(stepUp: Schemas['StepUp']): PlayerRow {
+export function stepUpRow(stepUp: StepUp): PlayerRow {
   return {
     key: `${stepUp.player.id}-${stepUp.metric}`,
     player: stepUp.player,
@@ -37,7 +41,7 @@ export function stepUpRow(stepUp: Schemas['StepUp']): PlayerRow {
   }
 }
 
-export function cheapBenchRow(option: Schemas['CheapBenchOption']): PlayerRow {
+export function cheapBenchRow(option: CheapBenchOption): PlayerRow {
   return {
     player: option.player,
     value: option.points_per_million.toFixed(1),
@@ -45,7 +49,7 @@ export function cheapBenchRow(option: Schemas['CheapBenchOption']): PlayerRow {
   }
 }
 
-export function injuredRow(injured: Schemas['InjuredPlayer']): PlayerRow {
+export function injuredRow(injured: InjuredPlayer): PlayerRow {
   const { status, label } = PLAYER_STATUS[injured.status]
   const chance = injured.chance_of_playing_next_round
 

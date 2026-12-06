@@ -2,6 +2,7 @@ import type { RouteObject } from 'react-router'
 
 import { AppShell } from '@/components/app-shell'
 import { LoadingTiles } from '@/components/states'
+import { ClubsPage } from '@/features/clubs/clubs-page'
 import { HomePage } from '@/features/home/home-page'
 import { InsightsPage } from '@/features/insights/insights-page'
 import { NotFoundPage } from '@/features/not-found/not-found-page'
@@ -26,8 +27,16 @@ export const routes: RouteObject[] = [
     errorElement: <RouteErrorPage />,
     hydrateFallbackElement: <LoadingTiles />,
     children: [
+      { path: 'clubs', element: <ClubsPage /> },
       { path: 'insights', element: <InsightsPage /> },
       ...developmentRoutes,
+      {
+        path: 'players/:playerId',
+        lazy: async () => {
+          const { PlayerPage } = await import('@/features/players/player-page')
+          return { Component: PlayerPage }
+        },
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

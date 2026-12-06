@@ -1,0 +1,40 @@
+import type { PlayerDetail } from '@/api/players'
+import { LastUpdated } from '@/components/last-updated'
+import { StatusIndicator } from '@/components/status-indicator'
+import { formatPrice } from '@/lib/format'
+import { PLAYER_STATUS } from '@/lib/status'
+
+const POSITION_NAMES = { GK: 'goalkeeper', DEF: 'defender', MID: 'midfielder', FWD: 'forward' }
+
+export function PlayerHeader({ player }: { player: PlayerDetail }) {
+  return (
+    <header className="flex flex-col gap-3">
+      <p className="font-mono text-xs text-muted-foreground">
+        {player.club.short_name} · {player.position}
+      </p>
+      <h1 className="text-[34px] leading-[1.1] font-semibold tracking-[-0.04em] text-balance">
+        {player.first_name} {player.second_name}.{' '}
+        <span className="text-subtle">
+          {player.club.name} {POSITION_NAMES[player.position]}, {formatPrice(player.price)}.
+        </span>
+      </h1>
+      <PlayerAvailability player={player} />
+      <LastUpdated at={player.data_updated_at} />
+    </header>
+  )
+}
+
+function PlayerAvailability({ player }: { player: PlayerDetail }) {
+  const { status, label } = PLAYER_STATUS[player.status]
+  const chance = player.chance_of_playing_next_round
+
+  return (
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <StatusIndicator
+        status={status}
+        label={player.status === 'doubtful' && chance !== null ? `${label}, ${chance}%` : label}
+      />
+      {player.news && <span className="text-[13px] text-muted-foreground">{player.news}</span>}
+    </p>
+  )
+}

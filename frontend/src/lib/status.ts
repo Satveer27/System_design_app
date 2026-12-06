@@ -1,8 +1,6 @@
-import type { components } from '@/api/schema'
+import type { PlayerStatus } from '@/api/players'
 
 export type Status = 'ok' | 'warn' | 'bad' | 'idle'
-
-type PlayerStatus = components['schemas']['PlayerStatus']
 
 export const PLAYER_STATUS: Record<PlayerStatus, { status: Status; label: string }> = {
   available: { status: 'ok', label: 'Available' },
