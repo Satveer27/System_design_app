@@ -46,6 +46,14 @@ IMPORT_COUNT_KEY = "rate:fpl-squad-import"
 TENTHS_PER_MILLION = 10
 
 
+def import_cooldown_key(user_id: int) -> str:
+    return f"squad-import-cooldown:{user_id}"
+
+
+def refresh_cooldown_key(user_id: int) -> str:
+    return f"squad-refresh-cooldown:{user_id}"
+
+
 @dataclass(frozen=True)
 class FplSquadData:
     """One team's squad as FPL holds it after a deadline."""
@@ -85,7 +93,7 @@ async def refresh_fpl_squad(
     stored = await stored_squad(session, user_id, gameweek)
     if stored is not None and await from_latest_deadline(session, stored):
         return await squad_response(session, stored)
-    cooldown_key = f"squad-refresh-cooldown:{user_id}"
+    cooldown_key = refresh_cooldown_key(user_id)
     if not await redis_client.set(
         cooldown_key, 1, ex=REFRESH_COOLDOWN_SECONDS, nx=True
     ):
@@ -135,7 +143,7 @@ async def import_squad(
 ) -> SquadRow:
     user_id = user.id
     team_id = await linked_team(session, user, gameweek)
-    cooldown_key = f"squad-import-cooldown:{user_id}"
+    cooldown_key = import_cooldown_key(user_id)
     if await redis_client.exists(cooldown_key):
         raise ImportCooldownError
     try:

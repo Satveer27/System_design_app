@@ -20,6 +20,7 @@ from app.services import player_detail, players
 
 MAX_INTEGER = 2**31 - 1
 MAX_PRICE = Decimal("999.9")
+MAX_IDS = 100
 
 router = APIRouter(prefix="/players")
 
@@ -29,6 +30,10 @@ Session = Annotated[AsyncSession, Depends(get_db_session)]
 @router.get("")
 async def list_players(
     session: Session,
+    ids: Annotated[
+        list[Annotated[int, Query(ge=1, le=MAX_INTEGER)]] | None,
+        Query(max_length=MAX_IDS),
+    ] = None,
     position: PositionCode | None = None,
     club_id: Annotated[int | None, Query(ge=1, le=MAX_INTEGER)] = None,
     max_price: Annotated[Decimal | None, Query(ge=0, le=MAX_PRICE)] = None,
@@ -40,6 +45,7 @@ async def list_players(
 ) -> PlayerList:
     return await players.list_players(
         session,
+        ids=ids,
         position=position,
         club_id=club_id,
         max_price=max_price,

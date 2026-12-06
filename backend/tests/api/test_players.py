@@ -308,6 +308,65 @@ async def test_unavailable_players_are_in_the_list(
     assert departed[0].id in [item["id"] for item in body["items"]]
 
 
+async def test_ids_return_only_those_players_with_the_list_shape(
+    players_client: AsyncClient, stored_players: list[Player]
+) -> None:
+    everything = await get_list(players_client, limit=100)
+    chosen = [everything["items"][i] for i in (0, 7, 30)]
+
+    body = await get_list(players_client, ids=[item["id"] for item in chosen])
+
+    assert body.keys() == everything.keys()
+    assert body["total"] == 3
+    assert body["items"] == chosen
+
+
+async def test_ids_that_are_not_stored_are_left_out(
+    players_client: AsyncClient, stored_players: list[Player]
+) -> None:
+    body = await get_list(players_client, ids=[stored_players[0].id, 2**31 - 1])
+
+    assert [item["id"] for item in body["items"]] == [stored_players[0].id]
+    assert body["total"] == 1
+
+
+async def test_a_repeated_id_returns_the_player_once(
+    players_client: AsyncClient, stored_players: list[Player]
+) -> None:
+    body = await get_list(players_client, ids=[stored_players[0].id] * 2)
+
+    assert body["total"] == 1
+
+
+async def test_ids_combine_with_the_filters(
+    players_client: AsyncClient, stored_players: list[Player]
+) -> None:
+    goalkeeper = next(p for p in stored_players if p.position == Position.GOALKEEPER)
+    defender = next(p for p in stored_players if p.position == Position.DEFENDER)
+
+    body = await get_list(
+        players_client, ids=[goalkeeper.id, defender.id], position="GK"
+    )
+
+    assert [item["id"] for item in body["items"]] == [goalkeeper.id]
+
+
+async def test_the_maximum_number_of_ids_is_allowed(
+    players_client: AsyncClient, stored_players: list[Player]
+) -> None:
+    body = await get_list(players_client, ids=[p.id for p in stored_players[:100]])
+
+    assert body["total"] == 100
+    assert len(body["items"]) == 50
+
+
+@pytest.mark.parametrize("ids", [list(range(1, 102)), [0], [-1], [2**31], ["x"], [""]])
+async def test_invalid_ids_are_422(players_client: AsyncClient, ids: list[Any]) -> None:
+    response = await players_client.get("/api/players", params={"ids": ids})
+
+    assert response.status_code == 422
+
+
 @pytest.mark.parametrize(
     "params",
     [

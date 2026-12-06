@@ -63,6 +63,7 @@ SORT_COLUMNS: Mapping[PlayerSort, SQLColumnExpression[Any]] = {
 async def list_players(
     session: AsyncSession,
     *,
+    ids: list[int] | None,
     position: PositionCode | None,
     club_id: int | None,
     max_price: Decimal | None,
@@ -73,6 +74,8 @@ async def list_players(
     offset: int,
 ) -> PlayerList:
     filtered = select(Player, Club).join(Club, Player.club_id == Club.id)
+    if ids is not None:
+        filtered = filtered.where(Player.id.in_(ids))
     if position is not None:
         filtered = filtered.where(Player.position == POSITIONS[position])
     if club_id is not None:

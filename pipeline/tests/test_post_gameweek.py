@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 from app.fpl.errors import FplShapeError
-from app.models import Fixture, Player, PlayerFixtureStats
+from app.models import Fixture, Gameweek, Player, PlayerFixtureStats
 from botocore.client import BaseClient
 from conftest import BUCKET
 from saved_player_list import FIXTURE, LATER, save_player_list
@@ -327,6 +327,65 @@ async def test_a_later_run_replaces_the_stats_of_an_unfinished_fixture(
         "stats"
     ]["total_points"]
     assert (await stored_fixtures(db_session))[CLUB_9_FIXTURE].stats_complete is True
+
+
+async def set_data_checked(session: AsyncSession, checked: bool) -> None:
+    await session.execute(update(Gameweek).values(data_checked=checked))
+
+
+async def test_a_finished_fixture_is_not_complete_until_the_gameweek_is_checked(
+    db_session: AsyncSession, store: RawStore, fpl: Fpl
+) -> None:
+    stop_after_gameweek_1(fpl)
+    await set_data_checked(db_session, False)
+
+    await run_after_hourly_sync(db_session, store)
+
+    fixtures = await stored_fixtures(db_session)
+    assert fixtures[CLUB_9_FIXTURE].finished is True
+    assert fixtures[CLUB_9_FIXTURE].stats_complete is False
+    assert len(await stats_of(db_session, 209)) == 1
+
+
+async def test_a_correction_after_the_fixture_finished_is_stored(
+    db_session: AsyncSession, store: RawStore, fpl: Fpl
+) -> None:
+    stop_after_gameweek_1(fpl)
+    await set_data_checked(db_session, False)
+    await run_after_hourly_sync(db_session, store)
+    element = next(e for e in fpl.live["elements"] if e["id"] == 1)
+    element["stats"]["bonus"] += 1
+    element["stats"]["total_points"] += 1
+
+    await run_after_hourly_sync(db_session, store)
+
+    (stored,) = (await stats_of(db_session, 1)).values()
+    assert stored["bonus"] == element["stats"]["bonus"]
+    assert stored["total_points"] == element["stats"]["total_points"]
+    assert fpl.live_requests == [1, 1]
+
+
+async def test_the_final_run_after_the_gameweek_is_checked_completes_the_fixtures(
+    db_session: AsyncSession, store: RawStore, fpl: Fpl
+) -> None:
+    stop_after_gameweek_1(fpl)
+    await set_data_checked(db_session, False)
+    await run_after_hourly_sync(db_session, store)
+    element = next(e for e in fpl.live["elements"] if e["id"] == 1)
+    element["stats"]["total_points"] += 2
+    await set_data_checked(db_session, True)
+
+    await run_after_hourly_sync(db_session, store)
+    await run_after_hourly_sync(db_session, store)
+
+    (stored,) = (await stats_of(db_session, 1)).values()
+    assert stored["total_points"] == element["stats"]["total_points"]
+    assert all(
+        f.stats_complete
+        for f in (await stored_fixtures(db_session)).values()
+        if f.finished and f.started
+    )
+    assert fpl.live_requests == [1, 1]
 
 
 async def test_a_run_after_every_fixture_is_complete_changes_nothing(

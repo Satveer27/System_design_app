@@ -86,7 +86,7 @@ pipeline/
   Discord. Never save partial or guessed data.
 - Every task is safe to rerun: running it twice gives the same result and no duplicates.
 - Jobs read deadlines and gameweek status from the database, not fixed times. Fixture stats are
-  stored hourly from kickoff until FPL marks the fixture finished.
+  stored hourly from kickoff until FPL has checked the gameweek's data (`data_checked`).
 - Handle double and blank gameweeks: a player may have two fixtures or none.
 - FPL's expected points (`ep_next`) are saved before every deadline from phase 1 onwards.
 - Failures, shape changes and missed pre-deadline snapshots alert on the Discord webhook.

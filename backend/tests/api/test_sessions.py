@@ -2,12 +2,20 @@ import time
 
 import pytest
 from httpx import AsyncClient, Response
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import get_session_store
-from app.auth.sessions import SESSION_LIFETIME_SECONDS
+from app.auth.sessions import (
+    SESSION_LIFETIME_SECONDS,
+    SessionData,
+    SessionStore,
+    session_key,
+    user_sessions_key,
+)
 from app.auth.visitors import VISITOR_LIFETIME_SECONDS
 from app.main import app
+from app.models import User
 from app.redis_client import redis_client
 from tests.accounts import EMAIL, USERNAME, sign_in
 
@@ -185,6 +193,22 @@ async def test_sign_out_ends_the_session(
         "/api/session", headers={"Cookie": f"session_id={session_id}"}
     )
     assert replayed.json()["user"] is None
+
+
+async def test_sign_out_removes_only_its_session_from_the_users_set(
+    browser: AsyncClient, db_session: AsyncSession
+) -> None:
+    await sign_in(browser, db_session)
+    user_id = (await db_session.scalars(select(User.id))).one()
+    other = await SessionStore(redis_client).create(SessionData(user_id=user_id))
+
+    await browser.post(
+        "/api/auth/sign-out", headers={"X-CSRF-Token": await csrf_token(browser)}
+    )
+
+    remaining = await redis_client.smembers(user_sessions_key(user_id))
+    assert remaining == {other.id}
+    await redis_client.delete(session_key(other.id))
 
 
 @pytest.mark.parametrize(
