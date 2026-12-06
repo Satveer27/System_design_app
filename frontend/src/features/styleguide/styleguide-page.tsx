@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 
 import { PageContainer } from '@/components/app-shell'
 import { BentoGrid, Metric, Tile } from '@/components/bento'
+import { LastUpdated } from '@/components/last-updated'
 import { EmptyState, ErrorState, LoadingTiles } from '@/components/states'
 import { StatusIndicator } from '@/components/status-indicator'
 import { Button } from '@/components/ui/button'
@@ -87,6 +88,12 @@ export function StyleguidePage() {
             <StatusIndicator status="warn" label="Doubtful" />
             <StatusIndicator status="bad" label="Out" />
             <StatusIndicator status="idle" label="Disabled" />
+          </div>
+        </Tile>
+        <Tile title="Last updated" className="md:col-span-6">
+          <div className="flex flex-col gap-2">
+            <LastUpdated at="2026-12-06T09:00:00Z" />
+            <LastUpdated at={null} />
           </div>
         </Tile>
       </BentoGrid>

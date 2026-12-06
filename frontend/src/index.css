@@ -27,6 +27,9 @@
   --color-input: var(--border);
   --color-ring: var(--link);
   --color-background-alt: var(--bg-alt);
+  --color-subtle: var(--text-subtle);
+  --color-faint: var(--text-faint);
+  --color-divider: var(--divider);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
