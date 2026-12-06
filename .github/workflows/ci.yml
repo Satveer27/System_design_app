@@ -150,9 +150,31 @@ jobs:
           ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
           git /repo --redact --verbose
 
-  deploy:
+  changes:
     if: github.event_name == 'push'
-    needs: [backend, pipeline, frontend, semgrep, gitleaks]
+    runs-on: ubuntu-latest
+    outputs:
+      deployed: ${{ steps.diff.outputs.deployed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if git diff --name-only "$BEFORE" "$GITHUB_SHA" \
+            | grep --extended-regexp --quiet '^(backend/|pipeline/|deploy/|\.github/workflows/ci\.yml$)'; then
+            echo "deployed=true" >> "$GITHUB_OUTPUT"
+          elif git cat-file -e "$BEFORE^{commit}"; then
+            echo "deployed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "deployed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    if: needs.changes.outputs.deployed == 'true'
+    needs: [backend, pipeline, frontend, semgrep, gitleaks, changes]
     runs-on: ubuntu-latest
     environment:
       name: production
