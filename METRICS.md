@@ -14,6 +14,12 @@ session; nothing is estimated.
 
 ## Entries
 
+### 2026-12-06: Airflow scheduler memory (#18)
+- **Before:** 382 MiB idle and 729 MiB after four DAG runs, with Airflow's default `[core] parallelism` of 32
+- **After:** 251 MiB idle and 434 MiB after the same four DAG runs, with parallelism 4
+- **Method:** `docker stats --no-stream` on the scheduler container of the local Airflow stack built from `pipeline/Dockerfile`, 3 samples 5 seconds apart (the largest is given); idle is 60 seconds after the container was recreated, then `hourly_sync`, `post_gameweek`, `clean_email_tokens` and `clean_unverified_accounts` were triggered once each and all succeeded before the second reading. On the dev machine (x86), one run per setting
+- **Change:** production sets `AIRFLOW__CORE__PARALLELISM` to 4
+
 ### 2026-12-05: memory per password hash (#94)
 - **Before:** 63.3 MiB of peak working set added by one argon2 hash (argon2-cffi defaults, `t=3`, `m=64 MiB`, `p=4`); 74.7 ms per hash
 - **After:** 0.03 MiB added by one bcrypt hash (cost 12, the library default); 206.4 ms per hash
