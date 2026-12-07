@@ -1,5 +1,6 @@
 import type { PlayerMatch } from '@/api/players'
 import { Tile } from '@/components/bento'
+import { ClubCrest } from '@/components/club-crest'
 import {
   Table,
   TableBody,
@@ -75,7 +76,7 @@ function MatchRow({ row, match, isFirst }: MatchRowProps) {
         </TableCell>
       )}
       <TableCell>
-        {match.opponent.short_name} ({venue(match.was_home)})
+        <ClubCrest club={match.opponent} /> ({venue(match.was_home)})
       </TableCell>
       <TableCell className={NUMBER_CELL}>{match.minutes}</TableCell>
       <TableCell className={cn(NUMBER_CELL, 'font-medium')}>{match.total_points}</TableCell>

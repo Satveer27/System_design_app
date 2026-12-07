@@ -65,7 +65,7 @@ function PlayerRow({ player, sort }: PlayerRowProps) {
       <TableCell className={cn(PINNED_FIRST_COLUMN, 'py-1')}>
         <div className="flex items-center gap-3">
           <span className="max-sm:hidden">
-            <PlayerPortrait position={player.position} />
+            <PlayerPortrait code={player.code} name={player.web_name} position={player.position} />
           </span>
           <div className="min-w-0 max-sm:max-w-32">
             <PlayerIdentity player={player} withPosition />

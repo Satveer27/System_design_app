@@ -3,7 +3,9 @@ import { Link } from 'react-router'
 
 import type { PlayerSummary, TopBy, TopPlayers } from '@/api/players'
 import { Tile } from '@/components/bento'
+import { ClubCrest } from '@/components/club-crest'
 import { LastUpdated } from '@/components/last-updated'
+import { PlayerPortrait } from '@/components/player-portrait'
 import { EmptyState, ErrorState } from '@/components/states'
 import { StatusIndicator } from '@/components/status-indicator'
 import { Button } from '@/components/ui/button'
@@ -69,21 +71,26 @@ function PlayerRow({ player, by }: { player: PlayerSummary; by: TopBy }) {
   return (
     <TableRow className="h-12 hover:bg-transparent">
       <TableCell className="w-full max-w-0 py-1 pl-0">
-        <Link
-          to={`/players/${player.id}`}
-          className="block truncate font-medium underline-offset-4 hover:underline"
-        >
-          {player.web_name}
-        </Link>
-        <span className="flex items-center gap-2 font-mono text-[11px] text-muted-foreground">
-          {player.club.short_name}
-          {player.status !== 'available' && (
-            <StatusIndicator
-              status={PLAYER_STATUSES[player.status].status}
-              label={availabilityLabel(player.status, player.chance_of_playing_next_round)}
-            />
-          )}
-        </span>
+        <div className="flex items-center gap-3">
+          <PlayerPortrait code={player.code} name={player.web_name} position={player.position} />
+          <div className="min-w-0">
+            <Link
+              to={`/players/${player.id}`}
+              className="block truncate font-medium underline-offset-4 hover:underline"
+            >
+              {player.web_name}
+            </Link>
+            <span className="flex items-center gap-2 font-mono text-[11px] text-muted-foreground">
+              <ClubCrest club={player.club} crestClassName="size-3.5" />
+              {player.status !== 'available' && (
+                <StatusIndicator
+                  status={PLAYER_STATUSES[player.status].status}
+                  label={availabilityLabel(player.status, player.chance_of_playing_next_round)}
+                />
+              )}
+            </span>
+          </div>
+        </div>
       </TableCell>
       <TableCell className={cn(NUMBER, 'text-muted-foreground')}>
         {formatPrice(player.price)}
@@ -133,7 +140,7 @@ function PositionTables({ top, by, stale }: PositionTablesProps) {
       <Tile
         aria-label="Top players in each position"
         className={cn(
-          'grid gap-x-8 gap-y-6 p-4 transition-opacity duration-200 sm:grid-cols-2 sm:p-6',
+          'grid gap-x-8 gap-y-6 p-4 transition-opacity duration-200 sm:p-6 @[39rem]:grid-cols-2',
           stale && 'opacity-60',
         )}
       >
@@ -199,7 +206,10 @@ export function TopPlayersPanel({ className }: { className?: string }) {
   const query = useTopPlayers(by)
 
   return (
-    <section aria-labelledby="top-players-heading" className={cn('flex flex-col gap-4', className)}>
+    <section
+      aria-labelledby="top-players-heading"
+      className={cn('@container flex flex-col gap-4', className)}
+    >
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <h3 id="top-players-heading" className="text-xl font-semibold tracking-[-0.03em]">
           Top players

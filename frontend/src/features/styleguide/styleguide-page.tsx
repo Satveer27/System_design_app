@@ -1,8 +1,10 @@
 import { Info } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 
 import { PageContainer } from '@/components/app-shell'
 import { BentoGrid, Metric, Tile } from '@/components/bento'
+import { ClubCrest } from '@/components/club-crest'
 import { BlankChip, FixtureChip } from '@/components/fixture-chip'
 import { Field, FormMessage, PasswordField, TextLink } from '@/components/form'
 import { LastUpdated } from '@/components/last-updated'
@@ -46,6 +48,21 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+
+const ARSENAL = { code: 3, name: 'Arsenal', short_name: 'ARS' }
+const TOTTENHAM = { code: 6, name: 'Spurs', short_name: 'TOT' }
+const CHELSEA = { code: 8, short_name: 'CHE' }
+/** A code the image server has no image for. */
+const UNKNOWN_CODE = 999999999
+
+function Sample({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <div className="flex flex-wrap items-end gap-3">{children}</div>
+    </div>
+  )
+}
 
 export function StyleguidePage() {
   return (
@@ -151,17 +168,48 @@ export function StyleguidePage() {
           </div>
         </Tile>
         <Tile title="Player portrait" className="md:col-span-6">
-          <div className="flex gap-3">
-            <PlayerPortrait position="GK" />
-            <PlayerPortrait position="DEF" />
-            <PlayerPortrait position="MID" />
-            <PlayerPortrait position="FWD" />
+          <div className="flex flex-col gap-4">
+            <Sample label="Photo">
+              <PlayerPortrait code={223094} name="Haaland" position="FWD" />
+              <PlayerPortrait code={60307} name="Groß" position="MID" />
+              <PlayerPortrait code={223094} name="Haaland" position="FWD" size="lg" />
+            </Sample>
+            <Sample label="No photo (code 0)">
+              <PlayerPortrait code={0} name="Goalkeeper" position="GK" />
+              <PlayerPortrait code={0} name="Defender" position="DEF" />
+              <PlayerPortrait code={0} name="Midfielder" position="MID" />
+              <PlayerPortrait code={0} name="Forward" position="FWD" />
+              <PlayerPortrait code={0} name="Forward" position="FWD" size="lg" />
+            </Sample>
+            <Sample label="Photo fails to load">
+              <PlayerPortrait code={UNKNOWN_CODE} name="Midfielder" position="MID" />
+            </Sample>
+          </div>
+        </Tile>
+        <Tile title="Club crest" className="md:col-span-6">
+          <div className="flex flex-col gap-4">
+            <Sample label="On a dark surface">
+              <ClubCrest club={ARSENAL} />
+              <ClubCrest club={TOTTENHAM} />
+              <ClubCrest club={TOTTENHAM} crestClassName="size-5" />
+            </Sample>
+            <Sample label="On a light surface">
+              <span className="rounded-md bg-difficulty-1 px-2 py-1 text-on-light">
+                <ClubCrest club={TOTTENHAM} surface="light" />
+              </span>
+            </Sample>
+            <Sample label="No crest (code 0)">
+              <ClubCrest club={{ ...ARSENAL, code: 0 }} />
+            </Sample>
+            <Sample label="Crest fails to load">
+              <ClubCrest club={{ ...ARSENAL, code: UNKNOWN_CODE }} />
+            </Sample>
           </div>
         </Tile>
         <Tile title="Fixture chips" className="md:col-span-6">
           <div className="flex flex-wrap gap-2">
             {[1, 2, 3, 4, 5].map((difficulty) => (
-              <FixtureChip key={difficulty} opponent="CHE" wasHome difficulty={difficulty} />
+              <FixtureChip key={difficulty} opponent={CHELSEA} wasHome difficulty={difficulty} />
             ))}
             <BlankChip />
           </div>

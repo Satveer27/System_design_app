@@ -14,9 +14,9 @@ export function GameweekSection({ query }: { query: UpcomingGameweekQuery }) {
     >
       <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-12 px-[clamp(20px,4vw,40px)]">
         <DeadlineHeader query={query} />
-        <div className="grid gap-x-6 gap-y-12 min-[900px]:grid-cols-12">
-          <TopPlayersPanel className="min-[900px]:col-span-7" />
-          <FixturesPanel query={query} className="min-[900px]:col-span-5" />
+        <div className="grid gap-x-6 gap-y-12 min-[1200px]:grid-cols-12">
+          <TopPlayersPanel className="min-[1200px]:col-span-7" />
+          <FixturesPanel query={query} className="min-[1200px]:col-span-5" />
         </div>
       </div>
     </section>

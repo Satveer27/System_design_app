@@ -1,13 +1,19 @@
-import type { DifficultyGrid } from '@/api/fixtures'
+import type { DifficultyFixture, DifficultyGrid } from '@/api/fixtures'
 import type { PlayerSummary, Position, TopPlayers } from '@/api/players'
 import { venue } from '@/lib/format'
 
-export type StoryFixture = { opponent: string; venue: string; difficulty: number }
+export type StoryFixture = {
+  opponent: DifficultyFixture['opponent']
+  venue: string
+  difficulty: number
+}
 
 export type StoryPlayer = {
   id: string
+  /** FPL's code for the player's photo; 0 when there is none. */
+  code: number
   name: string
-  club: string
+  club: PlayerSummary['club']
   position: Position
   price: number
   points: number
@@ -156,7 +162,7 @@ function nextFixtures(grid: DifficultyGrid): Map<number, StoryFixture[]> {
         .flatMap((cell) => cell.fixtures)
         .slice(0, FIXTURES_SHOWN)
         .map((fixture) => ({
-          opponent: fixture.opponent.short_name,
+          opponent: fixture.opponent,
           venue: venue(fixture.was_home),
           difficulty: fixture.difficulty,
         })),
@@ -167,8 +173,9 @@ function nextFixtures(grid: DifficultyGrid): Map<number, StoryFixture[]> {
 function toStoryPlayer(player: PlayerSummary, fixtures: StoryFixture[]): StoryPlayer {
   return {
     id: String(player.id),
+    code: player.code,
     name: player.web_name,
-    club: player.club.short_name,
+    club: player.club,
     position: player.position,
     price: player.price,
     points: player.total_points,

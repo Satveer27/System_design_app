@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 
 import type { GameweekFixture, GameweekFixtures } from '@/api/fixtures'
 import { Tile } from '@/components/bento'
+import { ClubCrest } from '@/components/club-crest'
 import { LastUpdated } from '@/components/last-updated'
 import { EmptyState, ErrorState } from '@/components/states'
 import { Button } from '@/components/ui/button'
@@ -42,15 +43,19 @@ function FixtureRow({ fixture }: { fixture: GameweekFixture }) {
   const hasScore = fixture.home_score !== null && fixture.away_score !== null
 
   return (
-    <li className="grid h-11 grid-cols-[4.5rem_2.75rem_3.5rem_2.75rem] items-center border-b border-divider last:border-0">
+    <li className="grid h-11 grid-cols-[4.5rem_4.25rem_3.5rem_4.25rem] items-center border-b border-divider last:border-0">
       <span className="font-mono text-xs text-muted-foreground tabular-nums">
         {fixtureState(fixture)}
       </span>
-      <span className="text-right font-medium">{fixture.home.short_name}</span>
+      <ClubCrest
+        club={fixture.home}
+        className="flex-row-reverse justify-self-end gap-2 font-medium"
+        crestClassName="size-5"
+      />
       <span className="text-center font-mono text-[13px] text-muted-foreground tabular-nums">
         {hasScore ? `${fixture.home_score} – ${fixture.away_score}` : 'v'}
       </span>
-      <span className="font-medium">{fixture.away.short_name}</span>
+      <ClubCrest club={fixture.away} className="gap-2 font-medium" crestClassName="size-5" />
     </li>
   )
 }
