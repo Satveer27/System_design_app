@@ -52,7 +52,9 @@ function ConfirmDeletion({ error, isPending, onConfirm }: ConfirmDeletionProps) 
         </p>
       )}
       <AlertDialogFooter>
-        <AlertDialogCancel size="lg">Keep my account</AlertDialogCancel>
+        <AlertDialogCancel size="lg" disabled={isPending}>
+          Keep my account
+        </AlertDialogCancel>
         <AlertDialogAction
           variant="destructive"
           size="lg"
@@ -97,7 +99,7 @@ export function DeleteAccount() {
   const { mutate, reset, error, isPending, isSuccess } = useDeleteAccount()
 
   function handleOpenChange(nextOpen: boolean) {
-    if (isSuccess) return
+    if (isPending || isSuccess) return
     setIsOpen(nextOpen)
     reset()
   }

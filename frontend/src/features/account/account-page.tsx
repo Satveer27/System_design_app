@@ -27,8 +27,8 @@ export function AccountPage() {
         <Tile className="md:col-span-6">
           <TeamIdForm user={user} />
         </Tile>
-        <Tile title="Delete account" className="flex flex-col items-start gap-4">
-          <p className="-mt-2 max-w-[60ch]">
+        <Tile className="flex flex-col items-start gap-4">
+          <p className="max-w-[60ch]">
             Deletes your account with its Plans, Tier Lists and Favourites. You confirm on the next
             step, where everything that goes is listed.
           </p>
@@ -36,7 +36,7 @@ export function AccountPage() {
           <Link
             to="/privacy"
             className={cn(
-              'inline-flex items-center gap-1 rounded-sm text-link underline-offset-4 hover:underline',
+              '-my-3 inline-flex min-h-11 items-center gap-1 rounded-sm text-link underline-offset-4 hover:underline',
               FOCUS_RING,
             )}
           >

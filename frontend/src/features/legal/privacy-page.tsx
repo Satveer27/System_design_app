@@ -8,17 +8,9 @@ import { cn, FOCUS_RING } from '@/lib/utils'
 
 const LINK_CLASS = cn('rounded-sm text-link underline-offset-4 hover:underline', FOCUS_RING)
 
-function Section({
-  title,
-  className,
-  children,
-}: {
-  title: string
-  className: string
-  children: ReactNode
-}) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Tile className={cn('flex flex-col gap-4', className)}>
+    <Tile className="flex flex-col gap-4 md:col-span-6">
       <h2 className="text-xl font-semibold tracking-[-0.03em]">{title}</h2>
       {children}
     </Tile>
@@ -45,7 +37,7 @@ export function PrivacyPage() {
         </p>
       </header>
       <BentoGrid>
-        <Section title="What is stored" className="md:col-span-7">
+        <Section title="What is stored">
           <p>The analytics pages need no account. If you sign up, the site stores:</p>
           <BulletList>
             <li>Your email address, and whether you have confirmed it</li>
@@ -64,7 +56,7 @@ export function PrivacyPage() {
             to stop abuse. Links emailed to you are stored as hashes and expire after 15 minutes.
           </p>
         </Section>
-        <Section title="How to delete it" className="md:col-span-5">
+        <Section title="How to delete it">
           <p>
             Open your account page and choose Delete account. You see the full list of what goes
             before you confirm.
@@ -81,7 +73,7 @@ export function PrivacyPage() {
             <ChevronRight aria-hidden className="size-4" />
           </Link>
         </Section>
-        <Section title="Cookies" className="md:col-span-6">
+        <Section title="Cookies">
           <p>Two cookies, both needed for the site to work:</p>
           <BulletList>
             <li>
@@ -95,7 +87,7 @@ export function PrivacyPage() {
           </BulletList>
           <p>The site sets no advertising or analytics cookies.</p>
         </Section>
-        <Section title="Who else receives it" className="md:col-span-6">
+        <Section title="Who else receives it">
           <BulletList>
             <li>
               Resend sends the confirmation and password reset emails, so it receives your email
