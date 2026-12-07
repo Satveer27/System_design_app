@@ -46,15 +46,15 @@ function SiteHeader() {
               </NavLink>
             ))}
           </div>
-          <a
-            href="/#start"
+          <Link
+            to="/#start"
             className={cn(
               'inline-flex h-8 items-center rounded-full bg-primary px-4 text-[13px] font-medium whitespace-nowrap text-primary-foreground transition-opacity hover:opacity-85 @max-[330px]:px-3',
               FOCUS_RING,
             )}
           >
             Load my squad
-          </a>
+          </Link>
         </PageContainer>
       </nav>
     </header>

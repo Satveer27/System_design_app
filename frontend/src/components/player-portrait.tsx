@@ -11,14 +11,13 @@ const SHIRT_FILL: Record<Position, string> = {
 }
 
 /** Abstract player silhouette with the shirt in the shade of the player's position. */
-export function PlayerPortrait({ position, className }: { position: Position; className?: string }) {
+export function PlayerPortrait({ position }: { position: Position }) {
   return (
     <span
       aria-hidden
       className={cn(
         'block h-[34px] w-[25px] shrink-0 overflow-hidden rounded-[6px]',
         'bg-[radial-gradient(ellipse_75%_55%_at_50%_30%,var(--surface-3)_0%,var(--surface)_58%,var(--bg)_100%)]',
-        className,
       )}
     >
       <svg viewBox="0 0 220 300" className="block size-full">
