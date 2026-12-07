@@ -2,7 +2,9 @@ import type { User } from '@/api/session'
 
 import { FieldForm } from './field-form'
 
-const USERNAME_PATTERN = /^[A-Za-z0-9_]{3,20}$/
+const USERNAME_CHARACTERS = /^[A-Za-z0-9_]*$/
+const MIN_USERNAME_LENGTH = 3
+const MAX_USERNAME_LENGTH = 20
 const TEAM_ID_PATTERN = /^[1-9]\d*$/
 const MAX_TEAM_ID = 2_147_483_647
 
@@ -21,7 +23,16 @@ const TEAM_ID_ERRORS = {
 }
 
 function usernameProblem(username: string): string | null {
-  return USERNAME_PATTERN.test(username) ? null : 'Use 3 to 20 letters, digits or underscores.'
+  if (!USERNAME_CHARACTERS.test(username)) {
+    return 'Only letters, digits and underscores can be used.'
+  }
+  if (username.length < MIN_USERNAME_LENGTH || username.length > MAX_USERNAME_LENGTH) {
+    return (
+      `Use ${MIN_USERNAME_LENGTH} to ${MAX_USERNAME_LENGTH} characters. ` +
+      `That has ${username.length}.`
+    )
+  }
+  return null
 }
 
 /** An empty team ID is allowed: it unlinks the team. */

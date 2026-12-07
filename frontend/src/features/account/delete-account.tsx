@@ -58,10 +58,11 @@ function ConfirmDeletion({ error, isPending, onConfirm }: ConfirmDeletionProps) 
         <AlertDialogAction
           variant="destructive"
           size="lg"
-          disabled={isPending}
+          aria-disabled={isPending}
+          className="aria-disabled:opacity-50"
           onClick={(event) => {
             event.preventDefault()
-            onConfirm()
+            if (!isPending) onConfirm()
           }}
         >
           <Trash2 aria-hidden />
@@ -83,7 +84,7 @@ function DeletedNotice() {
         </AlertDialogDescription>
       </AlertDialogHeader>
       <AlertDialogFooter>
-        <Button asChild size="lg">
+        <Button asChild>
           <a href="/" ref={(link) => link?.focus()}>
             Go to the home page
           </a>
