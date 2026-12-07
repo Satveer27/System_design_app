@@ -4,6 +4,7 @@ import './canvas/page.css'
 import CanvasPage from './canvas/logic'
 import { GameweekSection } from './gameweek-section'
 import { StoryFallback } from './story-fallback'
+import { useSmoothScroll } from './use-smooth-scroll'
 import { useStorySquad } from './use-story-squad'
 import {
   seasonIsOver,
@@ -21,6 +22,7 @@ function deadlineNote(query: UpcomingGameweekQuery): string {
 export function HomePage() {
   const gameweek = useUpcomingGameweek()
   const story = useStorySquad()
+  useSmoothScroll()
 
   return (
     <CanvasPage
