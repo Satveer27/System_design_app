@@ -779,7 +779,7 @@ async def test_an_unknown_team_id_returns_409(
     assert response.status_code == 409
     assert response.json() == {
         "detail": "FPL has no team with the linked ID, check it on your account",
-        "code": "fpl_team_not_found",
+        "code": "linked_fpl_team_not_found",
     }
     assert await db_session.scalar(select(ImportedSquad)) is None
 

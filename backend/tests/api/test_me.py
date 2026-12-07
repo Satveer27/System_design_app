@@ -117,7 +117,7 @@ async def test_unknown_team_id_is_422_and_not_saved(
     assert response.status_code == 422
     assert response.json() == {
         "detail": "FPL has no team with this ID",
-        "code": "unknown_fpl_team",
+        "code": "unknown_fpl_team_id",
     }
     assert (await stored_user(db_session)).fpl_team_id is None
 

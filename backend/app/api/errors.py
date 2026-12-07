@@ -19,7 +19,7 @@ from app.auth.errors import (
     UsernameTakenError,
     WrongCurrentPasswordError,
 )
-from app.schemas.error import ErrorResponse
+from app.schemas.error import ErrorResponse, ValidationErrorResponse
 from app.services.errors import (
     ClubNotFoundError,
     FplTeamNotFoundError,
@@ -99,6 +99,19 @@ def error_responses(descriptions: dict[int, str]) -> dict[int | str, dict[str, A
         code: {"model": ErrorResponse, "description": description}
         for code, description in descriptions.items()
     }
+
+
+def validation_response(description: str) -> dict[int | str, dict[str, Any]]:
+    """Documents a 422 that only request validation returns."""
+    return {422: {"model": ValidationErrorResponse, "description": description}}
+
+
+def validation_or_refusal_response(
+    description: str,
+) -> dict[int | str, dict[str, Any]]:
+    """Documents a 422 that request validation or a service returns."""
+    model = ErrorResponse | ValidationErrorResponse
+    return {422: {"model": model, "description": description}}
 
 
 async def handle_auth_error(request: Request, error: AuthError) -> JSONResponse:

@@ -115,7 +115,7 @@ class ImportedSquadNotFoundError(ServiceError):
 class FplTeamNotFoundError(ServiceError):
     """FPL has no team with the linked ID."""
 
-    code = "fpl_team_not_found"
+    code = "linked_fpl_team_not_found"
 
     def __init__(self) -> None:
         super().__init__("FPL has no team with the linked ID, check it on your account")
@@ -153,7 +153,7 @@ class ImportLimitError(ServiceError):
 class UnknownFplTeamError(ServiceError):
     """FPL has no team with the given ID."""
 
-    code = "unknown_fpl_team"
+    code = "unknown_fpl_team_id"
 
     def __init__(self) -> None:
         super().__init__("FPL has no team with this ID")

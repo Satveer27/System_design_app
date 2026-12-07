@@ -7,6 +7,7 @@ from app.api.errors import (
     NO_SUCH_PLAN,
     NOT_SIGNED_IN,
     error_responses,
+    validation_or_refusal_response,
 )
 from app.auth.dependencies import SignedInUser
 from app.db import get_db_session
@@ -76,14 +77,11 @@ async def get_plan(
 @router.put(
     "/{plan_id}",
     summary="Update a Plan",
-    responses=error_responses({404: NO_SUCH_PLAN}),
-    openapi_extra={
-        "responses": {
-            "422": {
-                "description": "The request body is invalid, or names players that "
-                "are not stored."
-            }
-        }
+    responses={
+        **error_responses({404: NO_SUCH_PLAN}),
+        **validation_or_refusal_response(
+            "The request body is invalid, or names players that are not stored."
+        ),
     },
 )
 async def update_plan(
