@@ -225,7 +225,10 @@ async def test_a_missing_or_wrong_csrf_token_is_rejected(
     response = await browser.post("/api/auth/sign-out", headers=headers)
 
     assert response.status_code == 403
-    assert response.json() == {"detail": "Missing or invalid CSRF token"}
+    assert response.json() == {
+        "detail": "Missing or invalid CSRF token",
+        "code": "csrf_rejected",
+    }
     assert (await browser.get("/api/session")).json()["user"] is not None
 
 

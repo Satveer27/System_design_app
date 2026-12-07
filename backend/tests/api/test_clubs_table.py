@@ -300,7 +300,10 @@ async def test_table_without_finished_fixtures_is_not_found(
     response = await fixtures_client.get("/api/clubs/table")
 
     assert response.status_code == 404
-    assert response.json() == {"detail": "Gameweek not found"}
+    assert response.json() == {
+        "detail": "Gameweek not found",
+        "code": "gameweek_not_found",
+    }
 
 
 async def test_table_for_a_gameweek_counts_only_fixtures_up_to_it(
@@ -342,7 +345,10 @@ async def test_table_for_a_gameweek_before_any_finished_fixture_is_not_found(
     response = await fixtures_client.get("/api/clubs/table", params={"gameweek": 1})
 
     assert response.status_code == 404
-    assert response.json() == {"detail": "Gameweek not found"}
+    assert response.json() == {
+        "detail": "Gameweek not found",
+        "code": "gameweek_not_found",
+    }
 
 
 @pytest.mark.parametrize("gameweek", [0, 39])

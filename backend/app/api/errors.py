@@ -19,7 +19,7 @@ from app.auth.errors import (
     UsernameTakenError,
     WrongCurrentPasswordError,
 )
-from app.schemas.error import ErrorResponse
+from app.schemas.error import ErrorResponse, ValidationErrorResponse
 from app.services.errors import (
     ClubNotFoundError,
     FplTeamNotFoundError,
@@ -33,6 +33,7 @@ from app.services.errors import (
     PlanNotFoundError,
     PlayerDataOutOfDateError,
     PlayerNotFoundError,
+    ServiceError,
     SharedTierListNotFoundError,
     TierListLimitError,
     TierListNotFoundError,
@@ -55,7 +56,7 @@ STATUS_CODES: dict[type[AuthError], int] = {
     RateLimitError: status.HTTP_429_TOO_MANY_REQUESTS,
 }
 
-SERVICE_STATUS_CODES: dict[type[Exception], int] = {
+SERVICE_STATUS_CODES: dict[type[ServiceError], int] = {
     GameweekNotFoundError: status.HTTP_404_NOT_FOUND,
     PlanNotFoundError: status.HTTP_404_NOT_FOUND,
     ImportedSquadNotFoundError: status.HTTP_404_NOT_FOUND,
@@ -100,9 +101,22 @@ def error_responses(descriptions: dict[int, str]) -> dict[int | str, dict[str, A
     }
 
 
+def validation_response(description: str) -> dict[int | str, dict[str, Any]]:
+    """Documents a 422 that only request validation returns."""
+    return {422: {"model": ValidationErrorResponse, "description": description}}
+
+
+def validation_or_refusal_response(
+    description: str,
+) -> dict[int | str, dict[str, Any]]:
+    """Documents a 422 that request validation or a service returns."""
+    model = ErrorResponse | ValidationErrorResponse
+    return {422: {"model": model, "description": description}}
+
+
 async def handle_auth_error(request: Request, error: AuthError) -> JSONResponse:
     return JSONResponse(
-        ErrorResponse(detail=str(error)).model_dump(),
+        ErrorResponse(detail=str(error), code=error.code).model_dump(),
         status_code=STATUS_CODES[type(error)],
     )
 
@@ -122,10 +136,11 @@ async def handle_validation_error(
     )
 
 
-async def handle_service_error(request: Request, error: Exception) -> JSONResponse:
+async def handle_service_error(request: Request, error: ServiceError) -> JSONResponse:
     status_code = SERVICE_STATUS_CODES[type(error)]
     if status_code >= status.HTTP_500_INTERNAL_SERVER_ERROR:
         log.warning("%s: %s", type(error).__name__, error, exc_info=error)
     return JSONResponse(
-        ErrorResponse(detail=str(error)).model_dump(), status_code=status_code
+        ErrorResponse(detail=str(error), code=error.code).model_dump(),
+        status_code=status_code,
     )

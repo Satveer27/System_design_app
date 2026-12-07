@@ -9,6 +9,7 @@ from app.api.errors import (
     NOT_SIGNED_IN,
     RATE_LIMITED,
     error_responses,
+    validation_or_refusal_response,
 )
 from app.api.fpl_squad import get_fpl_transport
 from app.auth.dependencies import (
@@ -33,16 +34,20 @@ DbDependency = Annotated[AsyncSession, Depends(get_db_session)]
 @router.patch(
     "",
     summary="Update the account",
-    responses=error_responses(
-        {
-            409: "The username is taken.",
-            422: "The username is null or not 3 to 20 letters, digits or "
+    responses={
+        **error_responses(
+            {
+                409: "The username is taken.",
+                429: RATE_LIMITED,
+                502: "FPL could not be reached to check the team ID.",
+            }
+        ),
+        **validation_or_refusal_response(
+            "The username is null or not 3 to 20 letters, digits or "
             "underscores, the team ID is not a whole number from 1 to 2147483647, "
-            "or FPL has no manager with this team ID.",
-            429: RATE_LIMITED,
-            502: "FPL could not be reached to check the team ID.",
-        }
-    ),
+            "or FPL has no manager with this team ID."
+        ),
+    },
 )
 async def update_me(
     body: MeUpdate,
