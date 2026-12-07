@@ -12,6 +12,17 @@ import { PlayerPortrait } from '@/components/player-portrait'
 import { StatCell } from '@/components/stat-cell'
 import { EmptyState, ErrorState, LoadingTiles } from '@/components/states'
 import { StatusIndicator } from '@/components/status-indicator'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -71,6 +82,23 @@ export function StyleguidePage() {
                   <DialogDescription>Dialog description.</DialogDescription>
                 </DialogContent>
               </Dialog>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="secondary">Alert dialog</Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Alert dialog title</AlertDialogTitle>
+                    <AlertDialogDescription>Alert dialog description.</AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel size="lg">Cancel</AlertDialogCancel>
+                    <AlertDialogAction variant="destructive" size="lg">
+                      Confirm
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="secondary">Menu</Button>
