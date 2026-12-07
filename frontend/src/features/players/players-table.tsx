@@ -14,15 +14,14 @@ import {
 } from '@/components/ui/table'
 import { cn, FOCUS_RING } from '@/lib/utils'
 
-import { PLAYER_COLUMNS, type PlayerColumn } from './player-columns'
+import { describeSort, FPL_SORT, PLAYER_COLUMNS, type PlayerColumn } from './player-columns'
 import { PlayerIdentity } from './player-identity'
 
 const NUMBER = 'text-right font-mono text-[13px] tabular-nums'
-const FPL_SORT: PlayerSort = 'fpl_expected_points_next'
 
 const ORDERS = {
-  desc: { ariaSort: 'descending', words: 'highest first', Arrow: ArrowDown },
-  asc: { ariaSort: 'ascending', words: 'lowest first', Arrow: ArrowUp },
+  desc: { ariaSort: 'descending', Arrow: ArrowDown },
+  asc: { ariaSort: 'ascending', Arrow: ArrowUp },
 } as const
 
 type SortHeaderProps = {
@@ -97,13 +96,9 @@ type PlayersTableProps = {
 
 /** One page of players with every stat the API can sort by. The player column stays in view. */
 export function PlayersTable({ players, sort, order, onSort }: PlayersTableProps) {
-  const sortedBy = PLAYER_COLUMNS.find((column) => column.sort === sort)
-
   return (
     <Table className={SEPARATE_BORDERS}>
-      <TableCaption className="sr-only">
-        Players sorted by: {sortedBy?.full}, {ORDERS[order].words}
-      </TableCaption>
+      <TableCaption className="sr-only">Players sorted by: {describeSort(sort, order)}</TableCaption>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
           <TableHead className={cn(PINNED_FIRST_COLUMN, 'w-full')}>Player</TableHead>

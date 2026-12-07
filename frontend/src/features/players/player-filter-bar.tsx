@@ -78,7 +78,7 @@ function ClubSelect({ clubId, onChange }: ClubSelectProps) {
         <SelectTrigger id={id} className="w-full">
           <SelectValue />
         </SelectTrigger>
-        <SelectContent position="popper">
+        <SelectContent position="popper" className="max-h-80">
           <SelectItem value={ALL}>All clubs</SelectItem>
           {clubId !== null && !isListed && (
             <SelectItem value={String(clubId)}>Club {clubId}</SelectItem>

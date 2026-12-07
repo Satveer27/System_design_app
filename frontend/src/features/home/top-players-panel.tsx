@@ -27,7 +27,7 @@ import { cn } from '@/lib/utils'
 
 import { type TopPlayersQuery, useTopPlayers } from './use-top-players'
 
-const PLAYERS_SHOWN = 5
+export const PLAYERS_SHOWN = 5
 
 export const RANKINGS: Record<TopBy, { label: string; column: string; value: (player: PlayerSummary) => string }> = {
   total_points: {

@@ -11,14 +11,17 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { hasPlayers, RankingChips, RANKINGS } from '@/features/home/top-players-panel'
+import {
+  hasPlayers,
+  PLAYERS_SHOWN,
+  RankingChips,
+  RANKINGS,
+} from '@/features/home/top-players-panel'
 import { type TopPlayersQuery, useTopPlayers } from '@/features/home/use-top-players'
 import { POSITIONS } from '@/lib/positions'
 import { cn } from '@/lib/utils'
 
 import { PlayerIdentity } from './player-identity'
-
-const PLAYERS_SHOWN = 5
 
 type PositionTableProps = { name: string; players: PlayerSummary[]; by: TopBy }
 
@@ -75,17 +78,10 @@ function PositionTables({ top, by, stale }: PositionTablesProps) {
 
 type TablesOrStateProps = { query: TopPlayersQuery; by: TopBy }
 
-/** Exactly one of: the tables, the empty sentence, the loading skeleton or the error. */
+/** Exactly one of: the tables, the loading skeleton or the error. */
 function TablesOrState({ query, by }: TablesOrStateProps) {
-  if (query.data && hasPlayers(query.data)) {
-    return <PositionTables top={query.data} by={by} stale={query.isPlaceholderData} />
-  }
   if (query.data) {
-    return (
-      <Tile>
-        <p className="text-muted-foreground">No players are stored yet.</p>
-      </Tile>
-    )
+    return <PositionTables top={query.data} by={by} stale={query.isPlaceholderData} />
   }
   if (query.isPending) {
     return (
@@ -102,9 +98,16 @@ function TablesOrState({ query, by }: TablesOrStateProps) {
 
 type TopPlayersProps = { by: TopBy; onByChange: (by: TopBy) => void }
 
-/** The five best players in each position, side by side, ranked by total points or form. */
+/**
+ * The five best players in each position, side by side, ranked by total points or form.
+ * Renders nothing when no players are stored.
+ */
 export function TopPlayers({ by, onByChange }: TopPlayersProps) {
   const query = useTopPlayers(by)
+
+  if (query.data && !hasPlayers(query.data)) {
+    return null
+  }
 
   return (
     <section aria-labelledby="top-players-heading" className="flex flex-col gap-4">

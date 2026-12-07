@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 
 import { PlayerFilterBar } from './player-filter-bar'
+import { describeSort, FPL_SORT, PLAYER_COLUMNS } from './player-columns'
 import { CLEARED_FILTERS, hasActiveFilter, PAGE_SIZE, type PlayerFilters } from './player-filters'
 import { PlayersTable } from './players-table'
 import { TopPlayers } from './top-players'
@@ -18,6 +19,7 @@ import { type UpdatePlayerFilters, usePlayerFilters } from './use-player-filters
 import { type PlayerListQueryResult, usePlayerList } from './use-player-list'
 
 const SKELETON_ROWS = 10
+const ABBREVIATED_COLUMNS = PLAYER_COLUMNS.filter((column) => column.short !== column.full)
 
 function pageCount(total: number): number {
   return Math.ceil(total / PAGE_SIZE)
@@ -54,9 +56,15 @@ function PageButton({ disabled, onClick, children }: PageButtonProps) {
   )
 }
 
-type PageControlsProps = { page: number; total: number; onPage: (page: number) => void }
+type PageControlsProps = {
+  page: number
+  total: number
+  /** The table's sort in words. */
+  sortedBy: string
+  onPage: (page: number) => void
+}
 
-function PageControls({ page, total, onPage }: PageControlsProps) {
+function PageControls({ page, total, sortedBy, onPage }: PageControlsProps) {
   const pages = pageCount(total)
   const first = (page - 1) * PAGE_SIZE + 1
   const last = Math.min(page * PAGE_SIZE, total)
@@ -64,7 +72,7 @@ function PageControls({ page, total, onPage }: PageControlsProps) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
       <p role="status" className="text-xs text-muted-foreground">
-        Players {first} to {last} of {total}
+        Players {first} to {last} of {total}. Sorted by: {sortedBy}.
       </p>
       {pages > 1 && (
         <nav aria-label="Pages of players" className="flex items-center gap-3">
@@ -130,6 +138,27 @@ function NoPlayers({ total, filters, update, onRetry }: NoPlayersProps) {
   )
 }
 
+/** What each shortened column heading stands for. */
+function ColumnKey() {
+  return (
+    <dl className="flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-muted-foreground">
+      {ABBREVIATED_COLUMNS.map((column) => (
+        <div key={column.sort} className="flex items-baseline gap-2">
+          <dt
+            className={cn(
+              'font-mono text-[10px] tracking-[0.08em] uppercase',
+              column.sort === FPL_SORT ? 'text-fpl' : 'text-foreground',
+            )}
+          >
+            {column.short}
+          </dt>
+          <dd>{column.full}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
 type PlayerListViewProps = {
   list: PlayerList
   filters: PlayerFilters
@@ -149,12 +178,16 @@ function PlayerListView({ list, filters, stale, onSort, onPage }: PlayerListView
           onSort={onSort}
         />
       </Tile>
-      <PageControls page={filters.page} total={list.total} onPage={onPage} />
-      <p className="max-w-prose text-xs text-muted-foreground">
-        <span className="text-fpl">FPL</span> is FPL&apos;s own expected points for the next
-        gameweek. Prices are FPL game prices. Select a column heading to sort by it, and again to
-        reverse the order.
+      <PageControls
+        page={filters.page}
+        total={list.total}
+        sortedBy={describeSort(filters.sort, filters.order)}
+        onPage={onPage}
+      />
+      <p className="text-xs text-muted-foreground">
+        Select a column heading to sort by it, and again to reverse the order.
       </p>
+      <ColumnKey />
     </>
   )
 }
@@ -223,7 +256,9 @@ export function PlayersPage() {
         <h1 className="text-[34px] leading-tight font-semibold tracking-[-0.04em]">
           Players. <span className="text-subtle">Filter, sort and share the view.</span>
         </h1>
-        {query.data && <LastUpdated at={query.data.data_updated_at} />}
+        <div className="min-h-4">
+          {query.data && <LastUpdated at={query.data.data_updated_at} />}
+        </div>
       </header>
 
       <TopPlayers

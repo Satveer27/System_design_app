@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 
 import type { PlayerSummary } from '@/api/players'
+import { ClubCrest } from '@/components/club-crest'
 import { StatusIndicator } from '@/components/status-indicator'
 import { availabilityLabel, PLAYER_STATUSES } from '@/lib/player-status'
 import { cn, FOCUS_RING } from '@/lib/utils'
@@ -11,7 +12,7 @@ type PlayerIdentityProps = {
   withPosition?: boolean
 }
 
-/** A player's name, linked to the player page, over the club code and any availability flag. */
+/** A player's name, linked to the player page, over the club's crest and code and any availability flag. */
 export function PlayerIdentity({ player, withPosition = false }: PlayerIdentityProps) {
   return (
     <>
@@ -25,8 +26,10 @@ export function PlayerIdentity({ player, withPosition = false }: PlayerIdentityP
         {player.web_name}
       </Link>
       <span className="flex flex-wrap items-center gap-x-2 font-mono text-[11px] text-muted-foreground">
-        {player.club.short_name}
-        {withPosition && ` · ${player.position}`}
+        <span>
+          <ClubCrest club={player.club} className="gap-1" crestClassName="size-3" />
+          {withPosition && ` · ${player.position}`}
+        </span>
         {player.status !== 'available' && (
           <StatusIndicator
             status={PLAYER_STATUSES[player.status].status}

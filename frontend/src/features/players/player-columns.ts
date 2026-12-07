@@ -1,5 +1,7 @@
-import type { PlayerSort, PlayerSummary } from '@/api/players'
+import type { PlayerSort, PlayerSummary, SortOrder } from '@/api/players'
 import { formatPrice } from '@/lib/format'
+
+export const FPL_SORT: PlayerSort = 'fpl_expected_points_next'
 
 export type PlayerColumn = {
   sort: PlayerSort
@@ -15,7 +17,7 @@ export const PLAYER_COLUMNS: PlayerColumn[] = [
   { sort: 'total_points', short: 'Pts', full: 'Total points', value: (player) => String(player.total_points) },
   { sort: 'form', short: 'Form', full: 'Form', value: (player) => player.form.toFixed(1) },
   {
-    sort: 'fpl_expected_points_next',
+    sort: FPL_SORT,
     short: 'FPL',
     full: "FPL's expected points for the next gameweek",
     value: (player) => player.fpl_expected_points_next?.toFixed(1) ?? null,
@@ -48,3 +50,11 @@ export const PLAYER_COLUMNS: PlayerColumn[] = [
   { sort: 'bonus', short: 'Bonus', full: 'Bonus points', value: (player) => String(player.bonus) },
   { sort: 'bps', short: 'BPS', full: 'Bonus points system score', value: (player) => String(player.bps) },
 ]
+
+const ORDER_WORDS: Record<SortOrder, string> = { desc: 'highest first', asc: 'lowest first' }
+
+/** The sort in words, for example "Total points, highest first". */
+export function describeSort(sort: PlayerSort, order: SortOrder): string {
+  const column = PLAYER_COLUMNS.find((item) => item.sort === sort)
+  return `${column?.full}, ${ORDER_WORDS[order]}`
+}
