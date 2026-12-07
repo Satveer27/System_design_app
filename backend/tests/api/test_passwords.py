@@ -28,11 +28,24 @@ from tests.api.test_email_verification import (
 )
 
 OTHER_PASSWORD = "another long password"
-BAD_CREDENTIALS = {"detail": "Incorrect email or password"}
-NOT_VERIFIED = {"detail": "Confirm your email address before signing in"}
-RATE_LIMITED = {"detail": "Too many requests, try again later"}
-ACCOUNT_EXISTS = {"detail": "An account with this email already exists"}
-USERNAME_TAKEN = {"detail": "Username taken"}
+INVALID_RETURN_TO = {
+    "detail": "return_to must be a path on this site",
+    "code": "invalid_return_to",
+}
+BAD_CREDENTIALS = {
+    "detail": "Incorrect email or password",
+    "code": "invalid_credentials",
+}
+NOT_VERIFIED = {
+    "detail": "Confirm your email address before signing in",
+    "code": "email_not_verified",
+}
+RATE_LIMITED = {"detail": "Too many requests, try again later", "code": "rate_limited"}
+ACCOUNT_EXISTS = {
+    "detail": "An account with this email already exists",
+    "code": "account_exists",
+}
+USERNAME_TAKEN = {"detail": "Username taken", "code": "username_taken"}
 ARGON2_HASH = (
     "$argon2id$v=19$m=65536,t=3,p=4$WfXaKCZnzFaKAefRjqPD0w"
     "$Cyp/clFdbYNp02/8sb8pWu5vMJmxnbXueG8BIuAXvjk"
@@ -396,6 +409,7 @@ async def test_a_bad_return_to_is_refused_whether_or_not_the_account_exists(
     unknown = await post(browser, "/api/auth/sign-up", {"email": new_email(), **body})
 
     assert known.status_code == unknown.status_code == 400
+    assert known.json() == unknown.json() == INVALID_RETURN_TO
 
 
 async def test_a_bad_address_still_returns_202_and_creates_nothing_after_409s(
@@ -546,6 +560,7 @@ async def test_resend_with_a_bad_return_to_is_refused_whether_or_not_it_exists(
     unknown = await resend(browser, new_email(), "https://evil.test")
 
     assert known.status_code == unknown.status_code == 400
+    assert known.json() == unknown.json() == INVALID_RETURN_TO
     assert email_sender.sent == []
 
 
@@ -896,7 +911,10 @@ async def test_a_reset_link_works_once(
     again = await confirm_reset(browser, token, "a third long password")
 
     assert again.status_code == 400
-    assert again.json() == {"detail": "This reset link is invalid or has expired"}
+    assert again.json() == {
+        "detail": "This reset link is invalid or has expired",
+        "code": "invalid_reset_link",
+    }
     assert (await sign_in_with(browser, user.email, OTHER_PASSWORD)).status_code == 200
 
 
@@ -1045,7 +1063,10 @@ async def test_changing_the_password_needs_the_current_one(
         400,
         204,
     )
-    assert wrong.json() == {"detail": "Current password is incorrect"}
+    assert wrong.json() == {
+        "detail": "Current password is incorrect",
+        "code": "wrong_current_password",
+    }
     assert await verify_password(user.password_hash, OTHER_PASSWORD)
     browser.cookies.clear()
     assert (await sign_in_with(browser, user.email, OTHER_PASSWORD)).status_code == 200

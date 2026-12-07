@@ -400,7 +400,8 @@ async def test_the_sixteenth_import_in_a_minute_is_429_for_every_user(
 
     assert response.status_code == 429
     assert response.json() == {
-        "detail": "Too many squads are being imported right now, try again in a minute"
+        "detail": "Too many squads are being imported right now, try again in a minute",
+        "code": "import_limit_reached",
     }
     assert fpl.requests == []
     assert await db_session.scalar(select(ImportedSquad)) is None
@@ -459,7 +460,10 @@ async def test_a_second_refresh_within_twenty_seconds_is_429(
     response = await refresh(linked, gameweek=14)
 
     assert response.status_code == 429
-    assert response.json() == {"detail": "Wait a few seconds before importing again"}
+    assert response.json() == {
+        "detail": "Wait a few seconds before importing again",
+        "code": "import_cooldown",
+    }
     assert len(fpl.requests) == calls
     assert 10 < await redis_client.ttl(f"squad-refresh-cooldown:{user.id}") <= 20
 
@@ -474,7 +478,10 @@ async def test_a_failed_refresh_keeps_the_stored_squad_and_starts_the_cooldown(
     response = await refresh(linked, gameweek=14)
 
     assert response.status_code == 502
-    assert response.json() == {"detail": "FPL is not reachable right now"}
+    assert response.json() == {
+        "detail": "FPL is not reachable right now",
+        "code": "fpl_unreachable",
+    }
     assert (await get_squad(linked, gameweek=14)).json() == {
         **stored,
         "free_transfers": 4,
@@ -516,7 +523,10 @@ async def test_refresh_without_a_linked_team_is_409(
     response = await refresh(signed_in)
 
     assert response.status_code == 409
-    assert response.json() == {"detail": "No FPL team ID linked"}
+    assert response.json() == {
+        "detail": "No FPL team ID linked",
+        "code": "no_fpl_team_linked",
+    }
 
 
 async def test_refresh_of_a_gameweek_that_is_not_stored_is_404(
@@ -534,7 +544,10 @@ async def test_no_linked_team_returns_409(signed_in: AsyncClient, fpl: FakeFpl) 
     response = await get_squad(signed_in)
 
     assert response.status_code == 409
-    assert response.json() == {"detail": "No FPL team ID linked"}
+    assert response.json() == {
+        "detail": "No FPL team ID linked",
+        "code": "no_fpl_team_linked",
+    }
     assert fpl.requests == []
 
 
@@ -546,7 +559,10 @@ async def test_unreachable_fpl_returns_502_and_stores_nothing(
     response = await get_squad(linked)
 
     assert response.status_code == 502
-    assert response.json() == {"detail": "FPL is not reachable right now"}
+    assert response.json() == {
+        "detail": "FPL is not reachable right now",
+        "code": "fpl_unreachable",
+    }
     assert await db_session.scalar(select(ImportedSquad)) is None
 
 
@@ -592,7 +608,10 @@ async def test_free_transfers_need_an_imported_squad(linked: AsyncClient) -> Non
     response = await put_free_transfers(linked, 2)
 
     assert response.status_code == 404
-    assert response.json() == {"detail": "No imported squad for this gameweek"}
+    assert response.json() == {
+        "detail": "No imported squad for this gameweek",
+        "code": "imported_squad_not_found",
+    }
 
 
 async def test_free_transfers_need_the_csrf_token(linked: AsyncClient) -> None:
@@ -622,7 +641,10 @@ async def test_starting_from_the_squad_needs_an_import(linked: AsyncClient) -> N
     response = await create_from_squad(linked)
 
     assert response.status_code == 404
-    assert response.json() == {"detail": "No imported squad for this gameweek"}
+    assert response.json() == {
+        "detail": "No imported squad for this gameweek",
+        "code": "imported_squad_not_found",
+    }
 
 
 async def test_a_blank_plan_in_an_imported_gameweek_has_no_transfers(
@@ -725,7 +747,10 @@ async def test_a_gameweek_that_is_not_stored_returns_404(
     response = await get_squad(linked, gameweek=38)
 
     assert response.status_code == 404
-    assert response.json() == {"detail": "Gameweek not found"}
+    assert response.json() == {
+        "detail": "Gameweek not found",
+        "code": "gameweek_not_found",
+    }
 
 
 async def test_a_pick_missing_from_our_players_returns_502(
@@ -738,7 +763,8 @@ async def test_a_pick_missing_from_our_players_returns_502(
 
     assert response.status_code == 502
     assert response.json() == {
-        "detail": "Unable to load your squad: our player data is out of date"
+        "detail": "Unable to load your squad: our player data is out of date",
+        "code": "player_data_out_of_date",
     }
     assert await db_session.scalar(select(ImportedSquad)) is None
 
@@ -752,7 +778,8 @@ async def test_an_unknown_team_id_returns_409(
 
     assert response.status_code == 409
     assert response.json() == {
-        "detail": "FPL has no team with the linked ID, check it on your account"
+        "detail": "FPL has no team with the linked ID, check it on your account",
+        "code": "fpl_team_not_found",
     }
     assert await db_session.scalar(select(ImportedSquad)) is None
 
@@ -767,7 +794,10 @@ async def test_a_failed_import_blocks_the_next_one_for_ten_seconds(
     response = await get_squad(linked)
 
     assert response.status_code == 429
-    assert response.json() == {"detail": "Wait a few seconds before importing again"}
+    assert response.json() == {
+        "detail": "Wait a few seconds before importing again",
+        "code": "import_cooldown",
+    }
     assert len(fpl.requests) == calls
     key = f"squad-import-cooldown:{user.id}"
     assert 0 < await redis_client.ttl(key) <= 10

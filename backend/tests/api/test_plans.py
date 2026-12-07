@@ -95,7 +95,7 @@ async def test_requests_without_signing_in_get_401(browser: AsyncClient) -> None
     response = await browser.get("/api/plans", params={"gameweek": 10})
 
     assert response.status_code == 401
-    assert response.json() == {"detail": "Sign in to continue"}
+    assert response.json() == {"detail": "Sign in to continue", "code": "not_signed_in"}
 
 
 async def test_a_blank_plan_has_the_contract_shape(signed_in: AsyncClient) -> None:
@@ -190,7 +190,8 @@ async def test_a_sixth_plan_for_a_gameweek_is_refused(signed_in: AsyncClient) ->
 
     assert response.status_code == 409
     assert response.json() == {
-        "detail": "You already have five Plans for this gameweek"
+        "detail": "You already have five Plans for this gameweek",
+        "code": "plan_limit_reached",
     }
     assert (await create_plan(signed_in, gameweek=11)).status_code == 201
 
@@ -235,7 +236,7 @@ async def test_another_users_plan_is_404_to_read(
     response = await signed_in.get(f"/api/plans/{others_plan}")
 
     assert response.status_code == 404
-    assert response.json() == {"detail": "Plan not found"}
+    assert response.json() == {"detail": "Plan not found", "code": "plan_not_found"}
 
 
 async def test_another_users_plan_is_404_to_change(
@@ -283,7 +284,7 @@ async def test_unknown_players_are_422(
     response = await save(signed_in, plan_id, body)
 
     assert response.status_code == 422
-    assert response.json() == {"detail": "Unknown players"}
+    assert response.json() == {"detail": "Unknown players", "code": "unknown_players"}
 
 
 @pytest.mark.parametrize(

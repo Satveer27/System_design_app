@@ -83,7 +83,7 @@ async def test_username_taken_in_any_case_is_409(
     await add_account(db_session, "rival@example.com", "Rival")
     response = await patch_me(signed_in, {"username": taken})
     assert response.status_code == 409
-    assert response.json() == {"detail": "Username taken"}
+    assert response.json() == {"detail": "Username taken", "code": "username_taken"}
 
 
 @pytest.mark.parametrize(
@@ -115,7 +115,10 @@ async def test_unknown_team_id_is_422_and_not_saved(
 ) -> None:
     response = await patch_me(signed_in, {"fpl_team_id": 999})
     assert response.status_code == 422
-    assert response.json() == {"detail": "FPL has no team with this ID"}
+    assert response.json() == {
+        "detail": "FPL has no team with this ID",
+        "code": "unknown_fpl_team",
+    }
     assert (await stored_user(db_session)).fpl_team_id is None
 
 

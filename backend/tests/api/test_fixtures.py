@@ -215,7 +215,10 @@ async def test_unstored_gameweek_is_not_found(
     response = await fixtures_client.get("/api/fixtures", params={"gameweek": 38})
 
     assert response.status_code == 404
-    assert response.json() == {"detail": "Gameweek not found"}
+    assert response.json() == {
+        "detail": "Gameweek not found",
+        "code": "gameweek_not_found",
+    }
 
 
 @pytest.mark.parametrize("path", ["/api/fixtures", "/api/fixtures/difficulty"])
@@ -230,4 +233,7 @@ async def test_missing_next_gameweek_is_not_found(
     response = await fixtures_client.get(path)
 
     assert response.status_code == 404
-    assert response.json() == {"detail": "Gameweek not found"}
+    assert response.json() == {
+        "detail": "Gameweek not found",
+        "code": "gameweek_not_found",
+    }
