@@ -72,6 +72,9 @@ export function AccountMenu() {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
+          <Link to="/account">Your account</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
           <Link to="/account/password">Change password</Link>
         </DropdownMenuItem>
         <DropdownMenuItem

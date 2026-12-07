@@ -1,4 +1,5 @@
 import type { LeagueTableRow } from '@/api/clubs'
+import { ClubCrest } from '@/components/club-crest'
 import {
   Table,
   TableBody,
@@ -87,7 +88,7 @@ function LeagueTableBodyRow({ row }: { row: LeagueTableRow }) {
     <TableRow className="h-12 hover:bg-transparent">
       <TableCell className={cn(NUMBER, STICKY_POSITION)}>{row.position}</TableCell>
       <TableCell className={STICKY_CLUB}>
-        <span className="font-medium">{row.club.short_name}</span>
+        <ClubCrest club={row.club} className="gap-2.5 font-medium" crestClassName="size-5" />
         <span className="ml-2 hidden text-muted-foreground sm:inline">{row.club.name}</span>
       </TableCell>
       <TableCell>

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import type { PlayerSummary } from '@/api/insights'
+import { ClubCrest } from '@/components/club-crest'
 import { PlayerPortrait } from '@/components/player-portrait'
 import {
   Table,
@@ -65,7 +66,7 @@ export function PlayerTable({ label, valueLabel, rows, emptyMessage }: PlayerTab
 function PlayerCell({ player, note }: Pick<PlayerRow, 'player' | 'note'>) {
   return (
     <div className="relative flex min-w-0 items-center gap-3">
-      <PlayerPortrait position={player.position} />
+      <PlayerPortrait code={player.code} name={player.web_name} position={player.position} />
       <div className="min-w-0 leading-4.5">
         <Link
           to={`/players/${player.id}`}
@@ -77,7 +78,7 @@ function PlayerCell({ player, note }: Pick<PlayerRow, 'player' | 'note'>) {
           {player.web_name}
         </Link>
         <p className="truncate text-xs text-muted-foreground">
-          {player.club.short_name} · {player.position} ·{' '}
+          <ClubCrest club={player.club} className="gap-1" crestClassName="size-3" /> · {player.position} ·{' '}
           <span className="font-mono">{formatPrice(player.price)}</span>
         </p>
         {note && <p className="relative text-xs text-muted-foreground">{note}</p>}

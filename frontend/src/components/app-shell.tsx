@@ -5,7 +5,7 @@ import { Link, NavLink, Outlet } from 'react-router'
 import { AccountMenu } from '@/features/auth/account-menu'
 import { cn, FOCUS_RING } from '@/lib/utils'
 
-const REPOSITORY_URL = 'https://github.com/Satveer27/System_design_app'
+export const REPOSITORY_URL = 'https://github.com/Satveer27/System_design_app'
 
 const NAV_LINKS = [
   { to: '/clubs', label: 'Clubs' },
@@ -67,6 +67,8 @@ function SiteHeader() {
   )
 }
 
+const FOOTER_LINK_CLASS = cn('rounded-sm underline-offset-4 hover:underline', FOCUS_RING)
+
 function SiteFooter() {
   return (
     <footer className="bg-background-alt pb-12 text-[13px] text-muted-foreground">
@@ -75,9 +77,14 @@ function SiteFooter() {
           <span>
             Data from Fantasy Premier League. Not affiliated with or endorsed by the Premier League.
           </span>
-          <a href={REPOSITORY_URL} className="underline-offset-4 hover:underline">
-            GitHub
-          </a>
+          <nav aria-label="Footer" className="flex gap-6">
+            <Link to="/privacy" className={FOOTER_LINK_CLASS}>
+              Privacy
+            </Link>
+            <a href={REPOSITORY_URL} className={FOOTER_LINK_CLASS}>
+              GitHub
+            </a>
+          </nav>
         </div>
       </PageContainer>
     </footer>

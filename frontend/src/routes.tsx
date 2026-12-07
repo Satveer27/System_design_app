@@ -3,6 +3,7 @@ import type { RouteObject } from 'react-router'
 import { AppShell } from '@/components/app-shell'
 import { RootLayout } from '@/components/root-layout'
 import { LoadingTiles } from '@/components/states'
+import { AccountPage } from '@/features/account/account-page'
 import { ChangePasswordPage } from '@/features/auth/change-password-page'
 import { EmailVerifiedPage } from '@/features/auth/email-verified-page'
 import { ForgotPasswordPage } from '@/features/auth/forgot-password-page'
@@ -15,6 +16,7 @@ import { ClubsPage } from '@/features/clubs/clubs-page'
 import { FixturesPage } from '@/features/clubs/fixtures-page'
 import { HomePage } from '@/features/home/home-page'
 import { InsightsPage } from '@/features/insights/insights-page'
+import { PrivacyPage } from '@/features/legal/privacy-page'
 import { NotFoundPage } from '@/features/not-found/not-found-page'
 import { RouteErrorPage } from '@/features/route-error/route-error-page'
 
@@ -43,6 +45,7 @@ export const routes: RouteObject[] = [
           { path: 'clubs', element: <ClubsPage /> },
           { path: 'fixtures', element: <FixturesPage /> },
           { path: 'insights', element: <InsightsPage /> },
+          { path: 'privacy', element: <PrivacyPage /> },
           { path: 'sign-in', element: <SignInPage /> },
           { path: 'sign-up', element: <SignUpPage /> },
           { path: 'resend-verification', element: <ResendVerificationPage /> },
@@ -52,6 +55,7 @@ export const routes: RouteObject[] = [
             element: <RequireSignIn />,
             children: [
               { path: 'email-verified', element: <EmailVerifiedPage /> },
+              { path: 'account', element: <AccountPage /> },
               { path: 'account/password', element: <ChangePasswordPage /> },
             ],
           },

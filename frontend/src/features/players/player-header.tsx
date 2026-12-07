@@ -1,5 +1,7 @@
 import type { PlayerDetail } from '@/api/players'
+import { ClubCrest } from '@/components/club-crest'
 import { LastUpdated } from '@/components/last-updated'
+import { PlayerPortrait } from '@/components/player-portrait'
 import { StatusIndicator } from '@/components/status-indicator'
 import { formatPrice } from '@/lib/format'
 import { availabilityLabel, PLAYER_STATUSES } from '@/lib/player-status'
@@ -8,18 +10,27 @@ const POSITION_NAMES = { GK: 'goalkeeper', DEF: 'defender', MID: 'midfielder', F
 
 export function PlayerHeader({ player }: { player: PlayerDetail }) {
   return (
-    <header className="flex flex-col gap-3">
-      <p className="font-mono text-xs text-muted-foreground">
-        {player.club.short_name} · {player.position}
-      </p>
-      <h1 className="text-[34px] leading-[1.1] font-semibold tracking-[-0.04em] text-balance">
-        {player.first_name} {player.second_name}.{' '}
-        <span className="text-subtle">
-          {player.club.name} {POSITION_NAMES[player.position]}, {formatPrice(player.price)}.
-        </span>
-      </h1>
-      <PlayerAvailability player={player} />
-      <LastUpdated at={player.data_updated_at} />
+    <header className="flex flex-col gap-6 sm:flex-row sm:items-end">
+      <PlayerPortrait
+        size="lg"
+        code={player.code}
+        name={`${player.first_name} ${player.second_name}`}
+        position={player.position}
+        loading="eager"
+      />
+      <div className="flex min-w-0 flex-col gap-3">
+        <p className="font-mono text-xs text-muted-foreground">
+          <ClubCrest club={player.club} /> · {player.position}
+        </p>
+        <h1 className="text-[34px] leading-[1.1] font-semibold tracking-[-0.04em] text-balance">
+          {player.first_name} {player.second_name}.{' '}
+          <span className="text-subtle">
+            {player.club.name} {POSITION_NAMES[player.position]}, {formatPrice(player.price)}.
+          </span>
+        </h1>
+        <PlayerAvailability player={player} />
+        <LastUpdated at={player.data_updated_at} />
+      </div>
     </header>
   )
 }

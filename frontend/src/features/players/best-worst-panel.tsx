@@ -1,5 +1,6 @@
 import type { PlayerDetail, PlayerMatch } from '@/api/players'
 import { Tile } from '@/components/bento'
+import { ClubCrest } from '@/components/club-crest'
 import { plural, venue } from '@/lib/format'
 
 export function BestWorstPanel({ player }: { player: PlayerDetail }) {
@@ -29,7 +30,7 @@ function MatchSummary({ label, match }: { label: string; match: PlayerMatch }) {
       </div>
       <div className="min-w-0">
         <p>
-          Gameweek {match.gameweek}, {match.opponent.short_name} ({venue(match.was_home)})
+          Gameweek {match.gameweek}, <ClubCrest club={match.opponent} /> ({venue(match.was_home)})
         </p>
         <p className="mt-1 flex flex-wrap gap-x-3 font-mono text-xs text-muted-foreground tabular-nums">
           <span>{plural(match.goals, 'goal')}</span>
