@@ -232,8 +232,8 @@ async def test_a_player_missing_from_the_list_keeps_a_stored_code_of_0(
     )
 
 
-@pytest.mark.parametrize("bad_code", [None, "abc", 1.5])
-async def test_a_player_with_a_missing_or_non_integer_code_changes_nothing(
+@pytest.mark.parametrize("bad_code", ["abc", 1.5])
+async def test_a_player_with_a_non_integer_code_changes_nothing(
     db_session: AsyncSession,
     store: RawStore,
     monkeypatch: pytest.MonkeyPatch,
@@ -249,6 +249,29 @@ async def test_a_player_with_a_missing_or_non_integer_code_changes_nothing(
 
     assert await stored_players(db_session) == expected_players(
         player_list(), FETCHED_AT
+    )
+
+
+@pytest.mark.parametrize("missing", ["null", "deleted"])
+async def test_a_player_without_a_code_is_stored_with_code_0(
+    db_session: AsyncSession,
+    store: RawStore,
+    monkeypatch: pytest.MonkeyPatch,
+    missing: str,
+) -> None:
+    changed = player_list()
+    if missing == "null":
+        changed["elements"][-1]["code"] = None
+    else:
+        del changed["elements"][-1]["code"]
+    save_changed_player_list(store, monkeypatch, changed)
+
+    await load_players(db_session, store)
+
+    stored = await stored_players(db_session)
+    assert stored[changed["elements"][-1]["id"]]["code"] == 0
+    assert (
+        stored[changed["elements"][0]["id"]]["code"] == changed["elements"][0]["code"]
     )
 
 
