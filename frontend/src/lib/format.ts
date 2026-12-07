@@ -8,6 +8,10 @@ const dateTime = new Intl.DateTimeFormat('en-GB', {
   minute: '2-digit',
 })
 
+const day = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+
+const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' })
+
 /** An FPL game price in £m, for example "£9.4m". */
 export function formatPrice(price: number): string {
   return `£${price.toFixed(1)}m`
@@ -22,6 +26,16 @@ export function formatSigned(value: number): string {
 /** A date and time in the visitor's time zone, for example "Sat 12 Dec, 17:30". */
 export function formatDateTime(iso: string): string {
   return dateTime.format(new Date(iso))
+}
+
+/** A day in the visitor's time zone, for example "Sat 12 Dec". */
+export function formatDay(iso: string): string {
+  return day.format(new Date(iso))
+}
+
+/** A time of day in the visitor's time zone, for example "17:30". */
+export function formatTime(iso: string): string {
+  return time.format(new Date(iso))
 }
 
 /** "H" for a home fixture, "A" for an away one. */

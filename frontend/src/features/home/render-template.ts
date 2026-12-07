@@ -62,7 +62,8 @@ function elementProps(element: Element, scope: Scope) {
 
 /**
  * Turns a canvas template node into React elements. `<sc-if value>` shows its children when the
- * value is truthy, and `<sc-for list as>` repeats them for each item.
+ * value is truthy, `<sc-for list as>` repeats them for each item, and `<sc-slot value>` renders a
+ * React node from the scope.
  */
 export function renderTemplate(node: Node, scope: Scope, key: number): ReactNode {
   if (node.nodeType === Node.TEXT_NODE) return evaluate(node.textContent ?? '', scope) as ReactNode
@@ -74,6 +75,10 @@ export function renderTemplate(node: Node, scope: Scope, key: number): ReactNode
   if (node.localName === 'sc-if') {
     const shown = evaluate(node.getAttribute('value') ?? '', scope)
     return shown ? createElement(Fragment, { key }, ...children(scope)) : null
+  }
+  if (node.localName === 'sc-slot') {
+    const slotted = evaluate(node.getAttribute('value') ?? '', scope) as ReactNode
+    return createElement(Fragment, { key }, slotted)
   }
   if (node.localName === 'sc-for') {
     const items = (evaluate(node.getAttribute('list') ?? '', scope) ?? []) as unknown[]

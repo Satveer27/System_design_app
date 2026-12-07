@@ -7,7 +7,7 @@ import type {
 } from '@/api/insights'
 import { StatusIndicator } from '@/components/status-indicator'
 import { formatSigned } from '@/lib/format'
-import { PLAYER_STATUS } from '@/lib/status'
+import { PLAYER_STATUSES } from '@/lib/player-status'
 
 import type { PlayerRow } from './player-table'
 
@@ -49,7 +49,7 @@ export function cheapBenchRow(option: CheapBenchOption): PlayerRow {
 }
 
 export function injuredRow(injured: InjuredPlayer): PlayerRow {
-  const { status, label } = PLAYER_STATUS[injured.status]
+  const { status, label } = PLAYER_STATUSES[injured.status]
   const chance = injured.chance_of_playing_next_round
 
   return {

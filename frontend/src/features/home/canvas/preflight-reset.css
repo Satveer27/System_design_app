@@ -1,7 +1,7 @@
-/* Gives the canvas the browser's default styles in place of Tailwind's preflight. */
+/* Gives the canvas the browser's default styles in place of Tailwind's preflight, except inside [data-live]. */
 @layer base {
   [data-m-root],
-  [data-m-root] *:not(svg *) {
+  [data-m-root] *:not(svg *, [data-live], [data-live] *) {
     margin: revert;
     padding: revert;
     border: revert;
