@@ -43,6 +43,10 @@
   --color-difficulty-3: var(--difficulty-3);
   --color-difficulty-4: var(--difficulty-4);
   --color-difficulty-5: var(--difficulty-5);
+  --color-shade-gk: var(--shade-gk);
+  --color-shade-def: var(--shade-def);
+  --color-shade-mid: var(--shade-mid);
+  --color-shade-fwd: var(--shade-fwd);
 }
 
 @layer base {
@@ -52,12 +56,11 @@
 
   html {
     color-scheme: dark;
-    scroll-behavior: smooth;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    html {
-      scroll-behavior: auto;
+  @media (prefers-reduced-motion: no-preference) {
+    html.smooth-scroll {
+      scroll-behavior: smooth;
     }
   }
 

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { BentoGrid, Tile } from '@/components/bento'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { cn } from '@/lib/utils'
 
 export function LoadingTiles() {
   return (
@@ -26,14 +27,27 @@ export function EmptyState({ message, action }: { message: string; action: React
   )
 }
 
-export function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
+type ErrorStateProps = {
+  message: string
+  onRetry: () => void
+  /** Renders as a panel inside a panel: left-aligned on `--surface-2`. */
+  nested?: boolean
+}
+
+export function ErrorState({ message, onRetry, nested = false }: ErrorStateProps) {
   return (
-    <Tile role="alert" className="flex flex-col items-center gap-4 text-center">
-      <p className="flex items-center gap-2">
-        <CircleAlert aria-hidden className="size-4 shrink-0 text-bad" />
+    <Tile
+      role="alert"
+      className={cn(
+        'flex flex-col items-center gap-4 text-center',
+        nested && 'items-start gap-3 rounded-2xl border-0 bg-surface-2 p-4 text-left',
+      )}
+    >
+      <p className="flex items-start gap-2">
+        <CircleAlert aria-hidden className="h-5 w-4 shrink-0 text-bad" />
         {message}
       </p>
-      <Button variant="secondary" onClick={onRetry}>
+      <Button variant="secondary" size={nested ? 'sm' : 'default'} onClick={onRetry}>
         Try again
       </Button>
     </Tile>

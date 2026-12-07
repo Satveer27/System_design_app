@@ -1,3 +1,5 @@
+const MINUS = '−'
+
 const dateTime = new Intl.DateTimeFormat('en-GB', {
   weekday: 'short',
   day: 'numeric',
@@ -13,6 +15,12 @@ const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digi
 /** An FPL game price in £m, for example "£9.4m". */
 export function formatPrice(price: number): string {
   return `£${price.toFixed(1)}m`
+}
+
+/** A number to one decimal place with its sign written out, for example "+4.6" or "−2.1". */
+export function formatSigned(value: number): string {
+  const sign = value < 0 ? MINUS : '+'
+  return `${sign}${Math.abs(value).toFixed(1)}`
 }
 
 /** A date and time in the visitor's time zone, for example "Sat 12 Dec, 17:30". */

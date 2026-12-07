@@ -5,6 +5,7 @@ import { PageContainer } from '@/components/app-shell'
 import { BentoGrid, Metric, Tile } from '@/components/bento'
 import { BlankChip, FixtureChip } from '@/components/fixture-chip'
 import { LastUpdated } from '@/components/last-updated'
+import { PlayerPortrait } from '@/components/player-portrait'
 import { StatCell } from '@/components/stat-cell'
 import { EmptyState, ErrorState, LoadingTiles } from '@/components/states'
 import { StatusIndicator } from '@/components/status-indicator'
@@ -94,6 +95,14 @@ export function StyleguidePage() {
             <StatusIndicator status="idle" label="Disabled" />
           </div>
         </Tile>
+        <Tile title="Player portrait" className="md:col-span-6">
+          <div className="flex gap-3">
+            <PlayerPortrait position="GK" />
+            <PlayerPortrait position="DEF" />
+            <PlayerPortrait position="MID" />
+            <PlayerPortrait position="FWD" />
+          </div>
+        </Tile>
         <Tile title="Fixture chips" className="md:col-span-6">
           <div className="flex flex-wrap gap-2">
             {[1, 2, 3, 4, 5].map((difficulty) => (
@@ -149,6 +158,9 @@ export function StyleguidePage() {
       <LoadingTiles />
       <EmptyState message="Nothing here yet." action={<Button>Add something</Button>} />
       <ErrorState message="This could not be loaded." onRetry={() => toast('Retried')} />
+      <Tile title="Error inside a panel">
+        <ErrorState nested message="This list could not be loaded." onRetry={() => toast('Retried')} />
+      </Tile>
     </PageContainer>
   )
 }
