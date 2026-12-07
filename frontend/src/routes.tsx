@@ -1,6 +1,7 @@
 import type { RouteObject } from 'react-router'
 
 import { AppShell } from '@/components/app-shell'
+import { RootLayout } from '@/components/root-layout'
 import { LoadingTiles } from '@/components/states'
 import { ClubsPage } from '@/features/clubs/clubs-page'
 import { FixturesPage } from '@/features/clubs/fixtures-page'
@@ -22,24 +23,29 @@ const developmentRoutes: RouteObject[] = import.meta.env.DEV
   : []
 
 export const routes: RouteObject[] = [
-  { path: '/', element: <HomePage />, errorElement: <RouteErrorPage /> },
   {
-    element: <AppShell />,
-    errorElement: <RouteErrorPage />,
-    hydrateFallbackElement: <LoadingTiles />,
+    element: <RootLayout />,
     children: [
-      { path: 'clubs', element: <ClubsPage /> },
-      { path: 'fixtures', element: <FixturesPage /> },
-      { path: 'insights', element: <InsightsPage /> },
-      ...developmentRoutes,
+      { path: '/', element: <HomePage />, errorElement: <RouteErrorPage /> },
       {
-        path: 'players/:playerId',
-        lazy: async () => {
-          const { PlayerPage } = await import('@/features/players/player-page')
-          return { Component: PlayerPage }
-        },
+        element: <AppShell />,
+        errorElement: <RouteErrorPage />,
+        hydrateFallbackElement: <LoadingTiles />,
+        children: [
+          { path: 'clubs', element: <ClubsPage /> },
+          { path: 'fixtures', element: <FixturesPage /> },
+          { path: 'insights', element: <InsightsPage /> },
+          ...developmentRoutes,
+          {
+            path: 'players/:playerId',
+            lazy: async () => {
+              const { PlayerPage } = await import('@/features/players/player-page')
+              return { Component: PlayerPage }
+            },
+          },
+          { path: '*', element: <NotFoundPage /> },
+        ],
       },
-      { path: '*', element: <NotFoundPage /> },
     ],
   },
 ]
