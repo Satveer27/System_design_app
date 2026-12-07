@@ -330,7 +330,7 @@ async def test_unknown_player_is_404(
     response = await detail_client.get(f"/api/players/{player_id}")
 
     assert response.status_code == 404
-    assert response.json() == {"detail": "Player not found"}
+    assert response.json() == {"detail": "Player not found", "code": "player_not_found"}
 
 
 @pytest.mark.parametrize(

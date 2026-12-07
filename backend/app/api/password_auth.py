@@ -8,6 +8,7 @@ from app.api.errors import (
     NOT_SIGNED_IN,
     RATE_LIMITED,
     error_responses,
+    validation_response,
 )
 from app.auth.dependencies import (
     SESSION_COOKIE,
@@ -67,15 +68,17 @@ EmailSenderDependency = Annotated[EmailSender, Depends(get_email_sender)]
     summary="Sign up with an email address",
     status_code=status.HTTP_202_ACCEPTED,
     response_class=Response,
-    responses=error_responses(
-        {
-            400: BAD_RETURN_TO,
-            403: CSRF_REJECTED,
-            409: "The email is already verified or the username is taken.",
-            422: "The email, username or password is invalid.",
-            429: RATE_LIMITED,
-        }
-    ),
+    responses={
+        **error_responses(
+            {
+                400: BAD_RETURN_TO,
+                403: CSRF_REJECTED,
+                409: "The email is already verified or the username is taken.",
+                429: RATE_LIMITED,
+            }
+        ),
+        **validation_response("The email, username or password is invalid."),
+    },
 )
 async def sign_up(
     body: SignUpRequest,
@@ -188,13 +191,15 @@ async def request_password_reset(
     "/auth/password-reset/confirm",
     summary="Set a new password from a reset link",
     status_code=status.HTTP_204_NO_CONTENT,
-    responses=error_responses(
-        {
-            400: "The reset link is invalid, used or expired.",
-            403: CSRF_REJECTED,
-            422: "The new password is invalid.",
-        }
-    ),
+    responses={
+        **error_responses(
+            {
+                400: "The reset link is invalid, used or expired.",
+                403: CSRF_REJECTED,
+            }
+        ),
+        **validation_response("The new password is invalid."),
+    },
 )
 async def confirm_reset(
     body: PasswordResetConfirmRequest, db: DbDependency, store: SessionStoreDependency
@@ -208,15 +213,17 @@ async def confirm_reset(
     "/me/password",
     summary="Change the password",
     status_code=status.HTTP_204_NO_CONTENT,
-    responses=error_responses(
-        {
-            400: "The current password is wrong.",
-            401: NOT_SIGNED_IN,
-            403: CSRF_REJECTED,
-            422: "The new password is invalid.",
-            429: RATE_LIMITED,
-        }
-    ),
+    responses={
+        **error_responses(
+            {
+                400: "The current password is wrong.",
+                401: NOT_SIGNED_IN,
+                403: CSRF_REJECTED,
+                429: RATE_LIMITED,
+            }
+        ),
+        **validation_response("The new password is invalid."),
+    },
 )
 async def change_password(
     body: SetPasswordRequest,

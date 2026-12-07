@@ -133,7 +133,10 @@ async def test_another_users_tier_list_returns_404(
     ]
 
     assert [r.status_code for r in responses] == [404] * 5
-    assert responses[0].json() == {"detail": "Tier list not found"}
+    assert responses[0].json() == {
+        "detail": "Tier list not found",
+        "code": "tier_list_not_found",
+    }
 
 
 @pytest.mark.parametrize(
@@ -211,7 +214,10 @@ async def test_a_user_cannot_have_more_than_twenty_tier_lists(
     response = await create(signed_in, body(stored_players))
 
     assert response.status_code == 409
-    assert response.json() == {"detail": "You already have twenty tier lists"}
+    assert response.json() == {
+        "detail": "You already have twenty tier lists",
+        "code": "tier_list_limit_reached",
+    }
 
 
 async def test_another_users_tier_lists_do_not_count_towards_the_limit(
@@ -335,4 +341,7 @@ async def test_an_invalid_token_returns_404(browser: AsyncClient) -> None:
     response = await browser.get("/api/shared/tier-lists/not-a-real-token")
 
     assert response.status_code == 404
-    assert response.json() == {"detail": "Shared tier list not found"}
+    assert response.json() == {
+        "detail": "Shared tier list not found",
+        "code": "shared_tier_list_not_found",
+    }

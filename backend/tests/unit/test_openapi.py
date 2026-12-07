@@ -1,6 +1,8 @@
 from http import HTTPStatus
 from typing import Any
 
+import pytest
+
 from app.api.openapi import (
     VALIDATION_ERROR_DESCRIPTION,
     add_csrf_header,
@@ -95,3 +97,48 @@ def test_every_code_field_says_that_0_means_no_image() -> None:
     for name in ("TableClub", "ClubRef", "ClubSummary", "PlayerSummary"):
         description = schemas[name]["properties"]["code"]["description"]
         assert "0 when the code is unknown, meaning no image" in description
+
+
+def schema_422(operation: str) -> dict[str, Any]:
+    response = dict(operations())[operation]["responses"]["422"]
+    schema: dict[str, Any] = response["content"]["application/json"]["schema"]
+    return schema
+
+
+def ref(name: str) -> dict[str, str]:
+    return {"$ref": f"#/components/schemas/{name}"}
+
+
+@pytest.mark.parametrize(
+    "operation",
+    [
+        "POST /api/auth/sign-up",
+        "POST /api/auth/password-reset/confirm",
+        "PUT /api/me/password",
+    ],
+)
+def test_a_validation_only_422_has_the_validation_shape(operation: str) -> None:
+    assert schema_422(operation) == ref("ValidationErrorResponse")
+
+
+@pytest.mark.parametrize(
+    "operation",
+    [
+        "PATCH /api/me",
+        "POST /api/tier-lists",
+        "PUT /api/tier-lists/{tier_list_id}",
+        "PUT /api/plans/{plan_id}",
+    ],
+)
+def test_a_422_a_service_can_also_answer_has_both_shapes(operation: str) -> None:
+    assert schema_422(operation)["anyOf"] == [
+        ref("ErrorResponse"),
+        ref("ValidationErrorResponse"),
+    ]
+
+
+def test_the_validation_shape_matches_the_validation_answer() -> None:
+    schemas = app.openapi()["components"]["schemas"]
+
+    assert schemas["ValidationErrorResponse"]["required"] == ["detail"]
+    assert schemas["ValidationProblem"]["required"] == ["loc", "msg", "type"]

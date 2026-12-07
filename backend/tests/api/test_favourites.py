@@ -85,7 +85,7 @@ async def test_an_unknown_id_gets_404(
     )
 
     assert response.status_code == 404
-    assert set(response.json()) == {"detail"}
+    assert set(response.json()) == {"detail", "code"}
 
 
 @pytest.mark.parametrize("item_id", [0, 2**31])

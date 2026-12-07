@@ -7,6 +7,7 @@ from app.api.errors import (
     NO_SUCH_TIER_LIST,
     NOT_SIGNED_IN,
     error_responses,
+    validation_or_refusal_response,
 )
 from app.auth.dependencies import SignedInUser, get_auth_settings
 from app.config import AuthSettings
@@ -49,13 +50,15 @@ async def list_tier_lists(
     "/tier-lists",
     summary="Create a tier list",
     status_code=status.HTTP_201_CREATED,
-    responses=error_responses(
-        {
-            401: NOT_SIGNED_IN,
-            409: "The user already has the most tier lists allowed.",
-            422: INVALID_TIER_LIST,
-        }
-    ),
+    responses={
+        **error_responses(
+            {
+                401: NOT_SIGNED_IN,
+                409: "The user already has the most tier lists allowed.",
+            }
+        ),
+        **validation_or_refusal_response(INVALID_TIER_LIST),
+    },
 )
 async def create_tier_list(
     session: Session, user: SignedInUser, settings: Settings, request: TierListWrite
@@ -81,9 +84,10 @@ async def get_tier_list(
 @router.put(
     "/tier-lists/{tier_list_id}",
     summary="Update a tier list",
-    responses=error_responses(
-        {401: NOT_SIGNED_IN, 404: NO_SUCH_TIER_LIST, 422: INVALID_TIER_LIST}
-    ),
+    responses={
+        **error_responses({401: NOT_SIGNED_IN, 404: NO_SUCH_TIER_LIST}),
+        **validation_or_refusal_response(INVALID_TIER_LIST),
+    },
 )
 async def update_tier_list(
     session: Session,
