@@ -1,10 +1,12 @@
 import { useState } from 'react'
+import { Navigate } from 'react-router'
 
 import { Field, FormMessage, textField, TextLink } from '@/components/form'
 
 import { AuthForm, AuthPage } from './auth-page'
 import { useReturnTo, withReturnTo } from './return-to'
 import { useSignUp } from './use-auth-mutations'
+import { useIsSignedIn } from './use-session'
 import {
   emailError,
   failureMessage,
@@ -30,6 +32,7 @@ function conflictErrors(error: Error | null): FieldErrors<SignUpField> {
 export function SignUpPage() {
   const returnTo = useReturnTo()
   const signUp = useSignUp()
+  const signedIn = useIsSignedIn()
   const [errors, setErrors] = useState<FieldErrors<SignUpField>>({})
   const fieldErrors = { ...errors, ...conflictErrors(signUp.error) }
   const resendPath = withReturnTo('/resend-verification', returnTo)
@@ -55,6 +58,8 @@ export function SignUpPage() {
       return_to: withReturnTo('/email-verified', returnTo),
     })
   }
+
+  if (signedIn) return <Navigate to="/" replace />
 
   if (signUp.isSuccess) {
     return (

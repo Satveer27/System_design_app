@@ -1,4 +1,4 @@
-import type { ReactNode, SubmitEvent } from 'react'
+import { type ReactNode, type SubmitEvent, useEffect, useRef } from 'react'
 import { flushSync } from 'react-dom'
 
 import { PageContainer } from '@/components/app-shell'
@@ -45,9 +45,13 @@ type AuthFormProps = {
   children: ReactNode
 }
 
+function focusFirstInvalidField(form: HTMLFormElement | null) {
+  form?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+}
+
 /**
  * A form validated by the page, with one submit button that is disabled while `pending`. After a
- * submit, focus moves to the first field the page marked invalid.
+ * submit, and again when `pending` ends, focus moves to the first field the page marked invalid.
  */
 export function AuthForm({
   submitLabel,
@@ -56,15 +60,21 @@ export function AuthForm({
   onSubmit,
   children,
 }: AuthFormProps) {
+  const formRef = useRef<HTMLFormElement>(null)
+
+  useEffect(() => {
+    if (!pending) focusFirstInvalidField(formRef.current)
+  }, [pending])
+
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
     flushSync(() => onSubmit(new FormData(form)))
-    form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+    focusFirstInvalidField(form)
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form ref={formRef} noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
       {children}
       <Button type="submit" disabled={pending}>
         {pending ? pendingLabel : submitLabel}

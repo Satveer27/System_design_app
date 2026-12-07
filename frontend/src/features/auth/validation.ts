@@ -33,7 +33,10 @@ export function newPasswordError(password: string): string | undefined {
     return `Use at least ${MIN_PASSWORD_LENGTH} characters.`
   }
   if (new TextEncoder().encode(password).length > MAX_PASSWORD_BYTES) {
-    return `Use a shorter password. The limit is ${MAX_PASSWORD_BYTES} bytes.`
+    return (
+      `Use a shorter password. The limit is ${MAX_PASSWORD_BYTES} characters, ` +
+      'fewer with accented letters or emoji.'
+    )
   }
   return undefined
 }
@@ -42,11 +45,15 @@ export function hasStatus(error: Error | null, status: number): error is ApiErro
   return error instanceof ApiError && error.status === status
 }
 
-/** What to tell the user about a failed request: the API's own message for a refusal, a general one otherwise. */
+/**
+ * What to tell the user about a failed request: a general message for a failed connection, a 403,
+ * a 422 and a server error, the API's own message for any other refusal.
+ */
 export function failureMessage(error: Error): string {
   if (!(error instanceof ApiError)) {
     return 'The request did not reach the server. Check your connection and try again.'
   }
+  if (error.status === 403) return 'The request was refused. Reload the page and try again.'
   if (error.status === 422) return 'Some of these details are not valid. Check them and try again.'
   if (error.status >= 500) return 'The server had a problem. Try again in a moment.'
   return `${error.message}.`

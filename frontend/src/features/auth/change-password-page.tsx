@@ -6,6 +6,7 @@ import { Field, FormMessage, textField } from '@/components/form'
 import { AuthForm, AuthPage } from './auth-page'
 import { PASSWORD_CHANGED_PATH } from './return-to'
 import { useChangePassword } from './use-auth-mutations'
+import { useSession } from './use-session'
 import {
   failureMessage,
   type FieldErrors,
@@ -22,6 +23,7 @@ const WRONG_PASSWORD_STATUS = 400
 export function ChangePasswordPage() {
   const navigate = useNavigate()
   const change = useChangePassword()
+  const email = useSession().data?.user?.email ?? ''
   const [errors, setErrors] = useState<FieldErrors<PasswordField>>({})
   const wrongCurrentPassword = hasStatus(change.error, WRONG_PASSWORD_STATUS)
     ? failureMessage(change.error)
@@ -57,6 +59,14 @@ export function ChangePasswordPage() {
         pending={change.isPending}
         onSubmit={handleSubmit}
       >
+        <input
+          hidden
+          readOnly
+          type="email"
+          name="username"
+          autoComplete="username"
+          value={email}
+        />
         <Field
           label="Current password"
           name="current"

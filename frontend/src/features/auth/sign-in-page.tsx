@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { Navigate, useNavigate, useSearchParams } from 'react-router'
 
 import { Field, FormMessage, textField, TextLink } from '@/components/form'
 
 import { AuthForm, AuthPage } from './auth-page'
 import { useReturnTo, withReturnTo } from './return-to'
 import { useSignIn } from './use-auth-mutations'
+import { useIsSignedIn } from './use-session'
 import {
   emailError,
   failureMessage,
@@ -22,6 +23,7 @@ export function SignInPage() {
   const returnTo = useReturnTo()
   const navigate = useNavigate()
   const signIn = useSignIn()
+  const signedIn = useIsSignedIn()
   const [errors, setErrors] = useState<FieldErrors<'email' | 'password'>>({})
 
   function handleSubmit(form: FormData) {
@@ -35,6 +37,8 @@ export function SignInPage() {
     }
     signIn.mutate({ email, password }, { onSuccess: () => navigate(returnTo, { replace: true }) })
   }
+
+  if (signedIn && signIn.isIdle) return <Navigate to="/" replace />
 
   return (
     <AuthPage
@@ -83,21 +87,18 @@ export function SignInPage() {
           maxLength={128}
           error={errors.password}
         />
-        {signIn.error && (
+        {hasStatus(signIn.error, UNVERIFIED_STATUS) ? (
           <FormMessage tone="bad">
-            {failureMessage(signIn.error)}
-            {hasStatus(signIn.error, UNVERIFIED_STATUS) && (
-              <>
-                {' '}
-                <TextLink
-                  to={withReturnTo('/resend-verification', returnTo)}
-                  state={{ email: signIn.variables?.email }}
-                >
-                  Send the verification email again
-                </TextLink>
-              </>
-            )}
+            {signIn.error.message}.{' '}
+            <TextLink
+              to={withReturnTo('/resend-verification', returnTo)}
+              state={{ email: signIn.variables?.email }}
+            >
+              Send the verification email again
+            </TextLink>
           </FormMessage>
+        ) : (
+          signIn.error && <FormMessage tone="bad">{failureMessage(signIn.error)}</FormMessage>
         )}
       </AuthForm>
     </AuthPage>
