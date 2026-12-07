@@ -24,6 +24,7 @@ OWNERSHIP = {
 }
 SUMMARY_KEYS = {
     "id",
+    "code",
     "web_name",
     "first_name",
     "second_name",
@@ -154,6 +155,9 @@ async def test_performance_returns_the_contract_shape(
         "difference",
     }
     assert set(gap["player"]) >= SUMMARY_KEYS
+    assert gap["player"]["code"] == next(
+        p.code for p in BOOTSTRAP.players if p.id == gap["player"]["id"]
+    )
     out_of_form = body["popular_out_of_form"][0]
     assert set(out_of_form) == {"player", "ownership_pct", "points_in_window"}
     assert set(out_of_form["player"]) >= SUMMARY_KEYS

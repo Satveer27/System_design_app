@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Player, TierList, User
 from tests.accounts import SITE_URL
+from tests.api.stored_responses import BOOTSTRAP
 from tests.api.test_plans import csrf_headers
 
 
@@ -279,7 +280,11 @@ async def test_the_shared_view_has_the_tier_list_and_owner_username_only(
         ("A", [stored_players[2].id]),
     ]
     assert set(shared["tiers"][0]) == {"label", "players"}
-    assert shared["tiers"][0]["players"][0]["web_name"] == stored_players[1].web_name
+    first = shared["tiers"][0]["players"][0]
+    assert first["web_name"] == stored_players[1].web_name
+    assert first["code"] == stored_players[1].code
+    club = next(c for c in BOOTSTRAP.clubs if c.id == stored_players[1].club_id)
+    assert first["club"]["code"] == club.code
 
 
 async def test_the_shared_view_needs_no_sign_in(

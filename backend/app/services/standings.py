@@ -122,7 +122,9 @@ def table_row(
         position=position,
         previous_position=previous_position,
         movement=0 if previous_position is None else previous_position - position,
-        club=TableClub(id=club.id, name=club.name, short_name=club.short_name),
+        club=TableClub(
+            id=club.id, code=club.code, name=club.name, short_name=club.short_name
+        ),
         played=standing.played,
         won=standing.won,
         drawn=standing.drawn,
