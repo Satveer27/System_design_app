@@ -1,4 +1,17 @@
+import { countdownTo, twoDigits } from '../countdown'
 import { DCLogic } from '../dc-logic'
+
+const HERO_ROWS = {
+  FWD: { y: 168, xs: [450, 620, 790] },
+  MID: { y: 288, xs: [385, 540, 700, 855] },
+  DEF: { y: 400, xs: [450, 620, 790] },
+  GK: { y: 510, xs: [620] }
+};
+const HERO_BENCH = { y: 620, xs: [470, 590, 710, 830] };
+const CHEAP_BELOW = 6;
+const IN_FORM_FROM = 5;
+const OK = '#30D158';
+const BAD = '#FF453A';
 
 export default class Component extends DCLogic {
   constructor(props) {
@@ -14,88 +27,57 @@ export default class Component extends DCLogic {
     return Object.assign(this.freshSquad(), {
       now, t0: now, teamMsg: '',
       dragId: null, dropId: null, touched: false, popIds: [], popKey: 0,
-      anFilter: 'all', anSort: 'xp', favs: ['moreau', 'haddad'],
+      anFilter: 'all', anSort: 'expected', favs: [],
       haIdx: 0, haOpen: false, haAuto: true, hMode: 'flat', hzOn: false, hxLive: false, hxSel: null, hIdx: 0, hfOpen: false
     });
   }
 
   // ---------- data
-  db() {
-    if (this._db) return this._db;
-    const P = (id, name, club, pos, price, xp, pred, own, num, extra) => Object.assign(
-      { id, name, club, pos, price, xp, pred, own, num, status: 'fit', chance: 100, rising: false, hist: [], br: [] }, extra || {});
-    const list = [
-      P('moreau', 'Moreau', 'MCI', 'FWD', 13.5, 6.9, 7.4, 48.2, 9, { hist: [6, 9, 2, 13, 8, 5], br: [['Plays 60+', 1.9], ['Goals', 3.4], ['Assists', 0.8], ['Bonus', 1.3]] }),
-      P('varela', 'Varela', 'LIV', 'MID', 12.5, 6.4, 6.1, 39.5, 11, { hist: [8, 3, 10, 2, 6, 8], br: [['Plays 60+', 1.9], ['Goals', 2.3], ['Assists', 1.1], ['Clean sheet', 0.2], ['Bonus', 0.6]] }),
-      P('haddad', 'Haddad', 'ARS', 'MID', 8.5, 5.8, 6.3, 31.0, 8, { rising: true, hist: [2, 8, 12, 3, 9, 13], br: [['Plays 60+', 1.9], ['Goals', 2.1], ['Assists', 1.2], ['Clean sheet', 0.4], ['Bonus', 0.7]] }),
-      P('ferreira', 'Ferreira', 'ARS', 'DEF', 6.0, 4.7, 5.1, 22.4, 4, { hist: [6, 1, 8, 2, 6, 7], br: [['Plays 60+', 1.8], ['Clean sheet', 1.8], ['Goals', 0.6], ['Assists', 0.4], ['Bonus', 0.5]] }),
-      P('akande', 'Akande', 'LIV', 'FWD', 7.0, 4.8, 4.4, 9.8, 19, { hist: [2, 5, 2, 7, 2, 7], br: [['Plays 60+', 1.7], ['Goals', 1.9], ['Assists', 0.5], ['Bonus', 0.3]] }),
-      P('lindgren', 'Lindgren', 'LIV', 'DEF', 5.5, 3.9, 3.4, 12.1, 26, { status: 'doubt', chance: 75, hist: [6, 2, 1, 6, 2, 2], br: [['Plays 60+', 1.4], ['Clean sheet', 1.0], ['Goals', 0.3], ['Assists', 0.3], ['Bonus', 0.4]] }),
-      P('mensah', 'Mensah', 'NEW', 'DEF', 5.0, 3.7, 3.6, 7.3, 5, { hist: [2, 6, 1, 6, 2, 6], br: [['Plays 60+', 1.8], ['Clean sheet', 1.2], ['Goals', 0.2], ['Assists', 0.2], ['Bonus', 0.2]] }),
-      P('achterberg', 'Achterberg', 'BOU', 'DEF', 4.5, 3.1, 0.0, 4.4, 15, { status: 'out', chance: 0, hist: [2, 6, 2, 1, 6, 0], br: [['Suspended', 0]] }),
-      P('doyle', 'Doyle', 'CRY', 'DEF', 4.0, 2.8, 3.0, 6.0, 3, { hist: [2, 6, 1, 2, 6, 3], br: [['Plays 60+', 1.8], ['Clean sheet', 0.8], ['Goals', 0.1], ['Assists', 0.1], ['Bonus', 0.2]] }),
-      P('brandt', 'Brandt', 'AVL', 'MID', 7.5, 4.6, 4.3, 11.6, 10, { hist: [5, 2, 3, 8, 2, 6], br: [['Plays 60+', 1.8], ['Goals', 1.5], ['Assists', 0.6], ['Clean sheet', 0.1], ['Bonus', 0.3]] }),
-      P('sorensen', 'Sørensen', 'BHA', 'MID', 6.5, 4.1, 4.5, 6.8, 7, { hist: [3, 7, 2, 5, 6, 6], br: [['Plays 60+', 1.9], ['Goals', 1.5], ['Assists', 0.6], ['Clean sheet', 0.2], ['Bonus', 0.3]] }),
-      P('kerr', 'Kerr', 'EVE', 'MID', 5.1, 3.8, 4.2, 8.4, 17, { rising: true, hist: [2, 3, 7, 5, 6, 8], br: [['Plays 60+', 1.9], ['Goals', 1.3], ['Assists', 0.6], ['Clean sheet', 0.3], ['Bonus', 0.1]] }),
-      P('quaye', 'Quaye', 'BRE', 'FWD', 5.6, 3.9, 4.0, 5.2, 14, { rising: true, hist: [2, 6, 2, 5, 7, 5], br: [['Plays 60+', 1.8], ['Goals', 1.6], ['Assists', 0.4], ['Bonus', 0.2]] }),
-      P('calloway', 'Calloway', 'BRE', 'GK', 4.5, 3.6, 3.7, 14.0, 1, { hist: [3, 6, 2, 3, 7, 3], br: [['Plays 60+', 2.0], ['Clean sheet', 1.2], ['Saves', 0.4], ['Bonus', 0.1]] }),
-      P('oduya', 'Oduya', 'FUL', 'GK', 4.0, 2.9, 2.8, 3.9, 13, { hist: [2, 3, 6, 2, 1, 5], br: [['Plays 60+', 2.0], ['Clean sheet', 0.4], ['Saves', 0.3], ['Bonus', 0.1]] }),
-      P('nwosu', 'Nwosu', 'LIV', 'MID', 6.0, 4.9, 5.2, 4.7, 24, { rising: true, hist: [5, 6, 3, 8, 6, 7], br: [['Plays 60+', 1.8], ['Goals', 1.8], ['Assists', 0.9], ['Clean sheet', 0.3], ['Bonus', 0.4]] }),
-      P('rocha', 'Rocha', 'MCI', 'FWD', 9.5, 5.6, 5.9, 17.2, 18, { hist: [9, 2, 7, 6, 8, 6], br: [['Plays 60+', 1.7], ['Goals', 2.8], ['Assists', 0.7], ['Bonus', 0.7]] }),
-      P('teale', 'Teale', 'CRY', 'MID', 5.5, 4.2, 4.0, 2.1, 20, { hist: [3, 5, 2, 6, 4, 5], br: [['Plays 60+', 1.8], ['Goals', 1.2], ['Assists', 0.6], ['Clean sheet', 0.2], ['Bonus', 0.2]] }),
-      P('ivers', 'Ivers', 'BHA', 'DEF', 4.5, 3.9, 3.8, 3.3, 2, { hist: [6, 1, 2, 7, 2, 6], br: [['Plays 60+', 1.8], ['Clean sheet', 1.2], ['Goals', 0.3], ['Assists', 0.3], ['Bonus', 0.2]] })
-    ];
-    const fx = {
-      MCI: [['FUL', 'H', 2], ['NEW', 'A', 3], ['BOU', 'H', 2]], LIV: [['MCI', 'A', 5], ['BHA', 'H', 3], ['AVL', 'A', 4]],
-      ARS: [['CHE', 'H', 4], ['BOU', 'A', 2], ['FUL', 'H', 2]], EVE: [['CRY', 'A', 3], ['BOU', 'H', 2], ['NFO', 'H', 2]],
-      BRE: [['BOU', 'A', 2], ['MUN', 'H', 3], ['CRY', 'A', 3]], CRY: [['EVE', 'H', 2], ['NEW', 'A', 4], ['BRE', 'H', 3]],
-      BHA: [['TOT', 'H', 3], ['LIV', 'A', 4], ['FUL', 'H', 2]], NEW: [['TOT', 'A', 3], ['CRY', 'H', 2], ['LIV', 'H', 4]],
-      AVL: [['BHA', 'H', 3], ['MCI', 'A', 5], ['CHE', 'H', 4]], BOU: [['FUL', 'H', 2], ['EVE', 'A', 2], ['BRE', 'H', 2]],
-      FUL: [['MCI', 'A', 5], ['ARS', 'A', 4], ['BHA', 'H', 3]]
-    };
-    const map = {};
-    list.forEach((p) => {
-      p.form = p.hist.reduce((t, v) => t + v, 0) / p.hist.length;
-      p.fix = fx[p.club] || [];
-      map[p.id] = p;
-    });
-    this._db = { list, map };
-    return this._db;
-  }
-
-  pl(id) { return this.db().map[id]; }
+  pl(id) { return this.props.story.players[id]; }
+  hasStory() { return !!(this.props.story && this.state.squad); }
   tone(pos) { return { GK: '#636366', DEF: '#8E8E93', MID: '#C7C7CC', FWD: '#F5F5F7' }[pos] || '#C7C7CC'; }
   diffBg(d) { return ['#E5E5EA', '#E5E5EA', '#E5E5EA', '#8E8E93', '#3A3A3F', '#232327'][d] || '#8E8E93'; }
   diffFg(d) { return d >= 4 ? '#F5F5F7' : '#111113'; }
-  fixShort(p) { return p.fix.map((f) => f[0] + ' ' + f[1]).join(' · '); }
+  price(p) { return '£' + p.price.toFixed(1) + 'm'; }
+  fixShort(p) { return p.fixtures.map((f) => f.opponent + ' ' + f.venue).join(' · ') || 'None left'; }
+  fixtureVals(p) {
+    return p.fixtures.map((f) => ({
+      opponent: f.opponent, venue: f.venue === 'H' ? 'Home' : 'Away', code: f.opponent + ' ' + f.venue,
+      difficulty: String(f.difficulty), bg: this.diffBg(f.difficulty), fg: this.diffFg(f.difficulty)
+    }));
+  }
+  seasonStats(p) {
+    return [['Season points', p.points], ['Goals', p.goals], ['Assists', p.assists], ['Clean sheets', p.cleanSheets], ['Bonus', p.bonus]]
+      .map((s) => ({ label: s[0], value: String(s[1]) }));
+  }
+  playerLabel(p) {
+    const fitness = p.availability === 'out' ? ', out' : (p.availability === 'doubt' ? ', a doubt' : '');
+    return p.name + ', ' + p.club + ' ' + p.position + ', ' + this.price(p) + ', FPL expects ' + p.expected.toFixed(1) + ' points' + fitness;
+  }
+  expectedTotal(starters, captainId) {
+    return starters.reduce((t, p) => t + p.expected * (p.id === captainId ? 2 : 1), 0);
+  }
   odo(v) {
-    const x = Math.max(0, Math.min(9.9, v));
-    const i = Math.floor(x + 1e-6);
-    const d = Math.round((x - i) * 10) % 10;
-    return { i: (-i) + 'em', d: (-d) + 'em' };
+    const t = Math.round(Math.max(0, Math.min(99.9, v)) * 10);
+    return { hasTens: t >= 100, ot: -Math.floor(t / 100) + 'em', oi: -(Math.floor(t / 10) % 10) + 'em', od: -(t % 10) + 'em' };
   }
-  spark(hist, w, h) {
-    const max = 14;
-    return hist.map((v, k) => (k * (w / (hist.length - 1))).toFixed(1) + ',' + (h - (v / max) * h).toFixed(1)).join(' ');
-  }
-  segColors() { return ['#F5F5F7', '#C7C7CC', '#8E8E93', '#636366', '#48484A']; }
-  segs(p) {
-    const tot = p.br.reduce((t, b) => t + b[1], 0) || 1;
-    const cols = this.segColors();
-    return p.br.map((b, k) => ({ label: b[0], val: b[1].toFixed(1), w: ((b[1] / tot) * 100).toFixed(1) + '%', bw: Math.min(100, (b[1] / 3.5) * 100).toFixed(1) + '%', c: cols[k % cols.length] }));
-  }
-
-  baseSquadIds() { return ['calloway', 'oduya', 'ferreira', 'lindgren', 'mensah', 'achterberg', 'doyle', 'varela', 'haddad', 'brandt', 'sorensen', 'kerr', 'moreau', 'akande', 'quaye']; }
 
   freshSquad() {
+    const story = this.props.story;
     return {
-      squad: this.baseSquadIds(),
-      market: ['nwosu', 'rocha', 'teale', 'ivers'],
-      starters: ['calloway', 'ferreira', 'lindgren', 'mensah', 'varela', 'haddad', 'brandt', 'sorensen', 'moreau', 'akande', 'quaye'],
-      captain: 'moreau',
+      squad: story ? story.squad : null,
+      market: story ? story.market : [],
+      starters: story ? story.starters : [],
+      captain: story ? story.captain : null,
       selected: null,
       msg: ''
     };
+  }
+
+  squadIsCurrent() {
+    const story = this.props.story;
+    const st = this.state;
+    return !!story && !!st.squad && st.squad.concat(st.market, st.favs).every((id) => story.players[id]);
   }
 
   // ---------- lifecycle
@@ -113,7 +95,13 @@ export default class Component extends DCLogic {
     this.startHeroLoop();
   }
 
-  componentDidUpdate() { this.updateScroll(); }
+  componentDidUpdate(prevProps) {
+    if (prevProps.story !== this.props.story && !this.squadIsCurrent()) {
+      this.hxLast = null;
+      this.setState(Object.assign(this.freshSquad(), { hxSel: null, popIds: [], dragId: null, dropId: null, favs: [] }));
+    }
+    this.updateScroll();
+  }
 
   componentWillUnmount() {
     document.removeEventListener('scroll', this.onScroll, { capture: true });
@@ -362,20 +350,6 @@ export default class Component extends DCLogic {
     }
   }
 
-  deadline() {
-    const raw = this.props.deadline;
-    if (raw) {
-      const t = Date.parse(raw);
-      if (!isNaN(t)) return t;
-    }
-    const now = new Date(this.state.now);
-    const d = new Date(now);
-    d.setHours(11, 0, 0, 0);
-    d.setDate(now.getDate() + ((6 - now.getDay() + 7) % 7));
-    if (d.getTime() <= now.getTime()) d.setDate(d.getDate() + 7);
-    return d.getTime();
-  }
-
   // ---------- planner
   tapPlayer(id) {
     const s = this.state.selected;
@@ -483,11 +457,11 @@ export default class Component extends DCLogic {
     squad.forEach((p) => { if (busted.includes(p.club)) flags.add(p.id); });
     const need = { GK: 2, DEF: 5, MID: 5, FWD: 3 };
     const have = { GK: 0, DEF: 0, MID: 0, FWD: 0 };
-    squad.forEach((p) => { have[p.pos] += 1; });
+    squad.forEach((p) => { have[p.position] += 1; });
     const shape = Object.keys(need).filter((k) => have[k] !== need[k]);
-    squad.forEach((p) => { if (have[p.pos] > need[p.pos]) flags.add(p.id); });
+    squad.forEach((p) => { if (have[p.position] > need[p.position]) flags.add(p.id); });
     const xi = { GK: 0, DEF: 0, MID: 0, FWD: 0 };
-    starters.forEach((p) => { xi[p.pos] += 1; });
+    starters.forEach((p) => { xi[p.position] += 1; });
     const f = [];
     if (xi.GK !== 1) f.push('exactly 1 goalkeeper, has ' + xi.GK);
     if (xi.DEF < 3) f.push('at least 3 defenders');
@@ -495,21 +469,25 @@ export default class Component extends DCLogic {
     if (xi.DEF > 5) f.push('at most 5 defenders');
     if (xi.MID > 5) f.push('at most 5 midfielders');
     if (xi.FWD > 3) f.push('at most 3 forwards');
-    const row = (label, ok, okText, badText) => ({ label, ok, bad: !ok, verdict: ok ? 'OK' : 'Problem', color: ok ? '#30D158' : '#FF453A', detail: ok ? okText : badText });
+    const formation = xi.DEF + '-' + xi.MID + '-' + xi.FWD;
+    const row = (label, ok, okText, badText, short) => ({ label, ok, bad: !ok, verdict: ok ? 'OK' : 'Problem', color: ok ? OK : BAD, detail: ok ? okText : badText, short });
     return {
       flags,
-      formation: xi.DEF + '-' + xi.MID + '-' + xi.FWD,
-      bank: Math.max(0, 100 - total),
+      formation,
       list: [
-        row('Budget', budgetOk, '£' + total.toFixed(1) + 'm of £100.0m, £' + Math.max(0, 100 - total).toFixed(1) + 'm in the bank', '£' + over.toFixed(1) + 'm over the £100.0m budget'),
-        row('Three per club', busted.length === 0, 'No club has more than three players', busted.map((c) => clubs[c] + ' players from ' + c).join(', ') + '. The limit is three.'),
-        row('Squad shape', shape.length === 0, '2 GK, 5 DEF, 5 MID, 3 FWD', shape.map((k) => have[k] + ' ' + k + ' (needs ' + need[k] + ')').join(', ')),
-        row('Starting XI', f.length === 0, 'Formation ' + xi.DEF + '-' + xi.MID + '-' + xi.FWD + ' is allowed', 'Needs ' + f.join(', ') + '.')
+        row('Budget', budgetOk, '£' + total.toFixed(1) + 'm of £100.0m, £' + Math.max(0, 100 - total).toFixed(1) + 'm in the bank', '£' + over.toFixed(1) + 'm over the £100.0m budget', { label: 'Budget', value: '£' + total.toFixed(1) + 'm' }),
+        row('Three per club', busted.length === 0, 'No club has more than three players', busted.map((c) => clubs[c] + ' players from ' + c).join(', ') + '. The limit is three.', { label: 'Three per club', value: 'OK' }),
+        row('Squad shape', shape.length === 0, '2 GK, 5 DEF, 5 MID, 3 FWD', shape.map((k) => have[k] + ' ' + k + ' (needs ' + need[k] + ')').join(', '), { label: 'Squad', value: squad.length + ' of 15' }),
+        row('Starting XI', f.length === 0, 'Formation ' + formation + ' is allowed', 'Needs ' + f.join(', ') + '.', { label: 'Formation', value: formation })
       ]
     };
   }
 
-  token(p, isStarter, flags) {
+  benchOf(squad, starterIds) {
+    return squad.filter((p) => !starterIds.includes(p.id)).sort((a, b) => (b.position === 'GK') - (a.position === 'GK'));
+  }
+
+  token(p, isStarter, flags, hintId) {
     const st = this.state;
     const sel = st.selected === p.id;
     const cap = isStarter && st.captain === p.id;
@@ -517,17 +495,17 @@ export default class Component extends DCLogic {
     const target = st.dropId === p.id;
     const popped = st.popIds.includes(p.id);
     return {
-      id: p.id, name: p.name, num: String(p.num), tone: this.tone(p.pos),
-      pred: p.pred.toFixed(1), price: '£' + p.price.toFixed(1),
+      id: p.id, name: p.name, tone: this.tone(p.position),
+      expected: p.expected.toFixed(1),
       isCaptain: cap, flagged: flags.has(p.id),
-      doubt: p.status !== 'fit', doubtText: p.status === 'out' ? 'Out' : p.chance + '%',
-      doubtBg: p.status === 'out' ? '#FF453A' : '#FFD60A',
-      hint: !st.touched && p.id === 'kerr' && !isStarter,
+      doubt: p.availability !== 'fit', doubtText: p.availabilityLabel,
+      doubtBg: p.availability === 'out' ? BAD : '#FFD60A',
+      hint: !st.touched && p.id === hintId,
       ring: target ? '#F5F5F7' : (sel ? 'rgba(245,245,247,0.85)' : 'transparent'),
       sc: target ? '1.1' : '1', op: dragging ? '0.25' : '1',
       pop: popped ? (st.popKey % 2 ? 'pl-popA' : 'pl-popB') : '',
       pressed: sel ? 'true' : 'false',
-      aria: p.name + ', ' + p.club + ' ' + p.pos + ', £' + p.price.toFixed(1) + 'm, predicted ' + p.pred.toFixed(1) + ' points' + (cap ? ', captain' : '') + (isStarter ? '' : ', on the bench') + (flags.has(p.id) ? ', breaks a rule' : ''),
+      aria: this.playerLabel(p) + (cap ? ', captain' : '') + (isStarter ? '' : ', on the bench') + (flags.has(p.id) ? ', breaks a rule' : ''),
       onDown: (e) => this.onTokDown(e, p.id),
       onKey: (e) => { if (e && e.detail === 0) this.tapPlayer(p.id); }
     };
@@ -537,39 +515,34 @@ export default class Component extends DCLogic {
     const st = this.state;
     const squad = st.squad.map((id) => this.pl(id));
     const starters = st.starters.map((id) => this.pl(id));
-    const bench = squad.filter((p) => !st.starters.includes(p.id)).sort((a, b) => (b.pos === 'GK') - (a.pos === 'GK'));
+    const bench = this.benchOf(squad, st.starters);
     const checks = this.runChecks(starters, squad);
-    const byPos = (pos) => starters.filter((p) => p.pos === pos);
-    const mk = (list, isStarter) => list.map((p) => this.token(p, isStarter, checks.flags));
-    let proj = starters.reduce((t, p) => t + p.pred, 0);
-    let projF = starters.reduce((t, p) => t + p.xp, 0);
-    const capP = starters.find((p) => p.id === st.captain);
-    if (capP) { proj += capP.pred; projF += capP.xp; }
+    const byPos = (pos) => starters.filter((p) => p.position === pos);
+    const hint = bench.find((p) => p.position !== 'GK');
+    const mk = (list, isStarter) => list.map((p) => this.token(p, isStarter, checks.flags, isStarter || !hint ? null : hint.id));
     const selP = st.selected ? this.pl(st.selected) : null;
     const selIn = selP ? st.starters.includes(selP.id) : false;
     const canCap = !!(selP && selIn && st.captain !== selP.id);
-    const o = this.odo(selP ? selP.pred : 0);
     const dragP = st.dragId ? this.pl(st.dragId) : null;
     return {
       rowFwd: mk(byPos('FWD'), true), rowMid: mk(byPos('MID'), true), rowDef: mk(byPos('DEF'), true), rowGk: mk(byPos('GK'), true),
       bench: mk(bench, false),
       checks: checks.list, formation: checks.formation,
-      projected: proj.toFixed(1), projectedFpl: projF.toFixed(1),
+      expected: this.expectedTotal(starters, st.captain).toFixed(1),
       hasSel: !!selP, noSel: !selP,
-      sel: selP ? {
-        name: selP.name, num: String(selP.num), tone: this.tone(selP.pos),
-        meta: selP.club + ' · ' + selP.pos + ' · £' + selP.price.toFixed(1) + 'm',
+      sel: selP ? Object.assign({
+        name: selP.name, tone: this.tone(selP.position),
+        meta: selP.club + ' · ' + selP.position + ' · ' + this.price(selP),
         status: selIn ? (st.captain === selP.id ? 'Starting · captain' : 'Starting') : 'On the bench',
-        fpl: selP.xp.toFixed(1), oi: o.i, od: o.d, segs: this.segs(selP),
-        fix: selP.fix.map((f) => ({ opp: f[0], ha: f[1] === 'H' ? 'Home' : 'Away', d: String(f[2]), bg: this.diffBg(f[2]), fg: this.diffFg(f[2]) }))
-      } : { name: '', num: '', tone: '#8E8E93', meta: '', status: '', fpl: '', oi: '0em', od: '0em', segs: [], fix: [] },
+        stats: this.seasonStats(selP), fix: this.fixtureVals(selP)
+      }, this.odo(selP.expected)) : {},
       canCap: canCap, captainDisabled: !canCap, captainOpacity: canCap ? '1' : '0.45',
       makeCaptain: () => { if (canCap) this.setState({ captain: selP.id, msg: selP.name + ' has the armband. Their points count double.' }); },
       deselect: () => this.setState({ selected: null }),
       market: st.market.map((id) => {
         const m = this.pl(id);
         return {
-          name: m.name, num: String(m.num), tone: this.tone(m.pos), meta: m.club + ' · ' + m.pos, pred: m.pred.toFixed(1), price: '£' + m.price.toFixed(1) + 'm',
+          name: m.name, tone: this.tone(m.position), meta: m.club + ' · ' + m.position, expected: m.expected.toFixed(1), price: this.price(m),
           disabled: !selP, opacity: selP ? '1' : '0.45',
           aria: selP ? 'Bring in ' + m.name + ' for ' + selP.name : 'Bring in ' + m.name + '. Select a player to replace first.',
           bring: () => this.bringIn(m.id)
@@ -578,48 +551,49 @@ export default class Component extends DCLogic {
       msg: st.msg,
       reset: () => this.setState(Object.assign(this.freshSquad(), { msg: 'Squad reset.', popIds: [], dragId: null, dropId: null })),
       dragging: !!dragP,
-      ghost: dragP ? { name: dragP.name, num: String(dragP.num), tone: this.tone(dragP.pos), pred: dragP.pred.toFixed(1) } : { name: '', num: '', tone: '#8E8E93', pred: '' }
+      ghost: dragP ? { name: dragP.name, tone: this.tone(dragP.position) } : { name: '', tone: '#8E8E93' }
     };
   }
 
   // ---------- analytics table
   analyticsVals() {
     const st = this.state;
-    const ids = ['moreau', 'varela', 'haddad', 'akande', 'ferreira', 'kerr', 'quaye', 'lindgren', 'doyle'];
-    const all = ids.map((id) => this.pl(id));
+    const story = this.props.story;
+    const all = story.heroes.concat(story.market).map((id) => this.pl(id));
     const keep = (p) => {
-      if (st.anFilter === 'cheap') return p.price < 6.0;
-      if (st.anFilter === 'rising') return p.rising;
+      if (st.anFilter === 'cheap') return p.price < CHEAP_BELOW;
+      if (st.anFilter === 'form') return p.form >= IN_FORM_FROM;
       if (st.anFilter === 'favs') return st.favs.includes(p.id);
       return true;
     };
-    const key = st.anSort === 'price' ? 'price' : 'xp';
+    const key = st.anSort === 'price' ? 'price' : 'expected';
     const shown = all.filter(keep).sort((a, b) => b[key] - a[key]);
     const pos = {};
     shown.forEach((p, i) => { pos[p.id] = i; });
+    const best = Math.max(1, ...all.map((p) => p.expected));
     const chip = (id, label) => ({
       label, pressed: st.anFilter === id ? 'true' : 'false',
       bg: st.anFilter === id ? '#F5F5F7' : 'transparent', fg: st.anFilter === id ? '#111113' : '#A1A1A6', bd: st.anFilter === id ? '#F5F5F7' : '#2C2C31',
       pick: () => this.setState({ anFilter: id })
     });
     return {
-      chips: [chip('all', 'All'), chip('cheap', 'Under £6.0m'), chip('rising', 'Rising'), chip('favs', 'Favourites')],
+      chips: [chip('all', 'All'), chip('cheap', 'Under £6.0m'), chip('form', 'In form'), chip('favs', 'Favourites')],
       count: shown.length + (shown.length === 1 ? ' player' : ' players'),
       empty: shown.length === 0,
-      sortPrice: () => this.setState({ anSort: 'price' }), sortXp: () => this.setState({ anSort: 'xp' }),
-      priceCol: key === 'price' ? '#F5F5F7' : '#6E6E73', xpCol: key === 'xp' ? '#F5F5F7' : '#6E6E73',
-      priceSort: key === 'price' ? 'descending' : 'none', xpSort: key === 'xp' ? 'descending' : 'none',
+      emptyText: st.anFilter === 'favs' ? 'No favourites yet. Pick All and tap a star.' : 'No player here matches this filter.',
+      sortPrice: () => this.setState({ anSort: 'price' }), sortXp: () => this.setState({ anSort: 'expected' }),
+      priceCol: key === 'price' ? '#F5F5F7' : '#6E6E73', xpCol: key === 'expected' ? '#F5F5F7' : '#6E6E73',
       rows: all.map((p, i) => {
         const vis = pos[p.id] !== undefined;
         const y = (vis ? pos[p.id] : i) * 46;
         const fav = st.favs.includes(p.id);
         return {
-          id: p.id, name: p.name, meta: p.club + ' · ' + p.pos, num: String(p.num), tone: this.tone(p.pos),
-          price: '£' + p.price.toFixed(1), form: p.form.toFixed(1), xp: p.xp.toFixed(1),
-          bar: ((p.xp / 7) * 100).toFixed(1) + '%',
+          id: p.id, name: p.name, meta: p.club + ' · ' + p.position, tone: this.tone(p.position),
+          price: '£' + p.price.toFixed(1), form: p.form.toFixed(1), expected: p.expected.toFixed(1),
+          bar: ((p.expected / best) * 100).toFixed(1) + '%',
           y: y + 'px', o: vis ? '1' : '0', sc: vis ? '1' : '0.97', pe: vis ? 'auto' : 'none', hidden: vis ? 'false' : 'true', inert: !vis,
-          rising: p.rising, doubt: p.status !== 'fit', doubtText: p.status === 'out' ? 'Out' : p.chance + '%',
-          fix: p.fix.map((f) => ({ t: f[0] + ' ' + f[1], bg: this.diffBg(f[2]), fg: this.diffFg(f[2]) })),
+          doubt: p.availability !== 'fit', doubtText: p.availabilityLabel,
+          fix: this.fixtureVals(p),
           star: fav ? '1' : '0', starLabel: (fav ? 'Remove ' : 'Add ') + p.name + (fav ? ' from favourites' : ' to favourites'), starPressed: fav ? 'true' : 'false',
           toggle: () => {
             const favs = this.state.favs.includes(p.id) ? this.state.favs.filter((x) => x !== p.id) : this.state.favs.concat([p.id]);
@@ -633,7 +607,8 @@ export default class Component extends DCLogic {
   // ---------- hero: player story
   heroAVals() {
     const st = this.state;
-    const order = ['haddad', 'moreau', 'ferreira', 'kerr', 'calloway'];
+    const story = this.props.story;
+    const order = story.heroes;
     const flat = st.hMode !== 'pin';
     let idx = st.haIdx;
     let open = st.haOpen;
@@ -645,7 +620,6 @@ export default class Component extends DCLogic {
       open = (t % 10) >= 4;
     }
     const p = this.pl(order[idx]);
-    const o = this.odo(p.pred);
     const manual = (changes) => this.setState(Object.assign({ haAuto: false, haIdx: idx, haOpen: open }, changes));
     const setOpen = (v) => (flat ? this.setState({ hfOpen: v }) : manual({ haOpen: v }));
     const pickK = (k) => {
@@ -654,15 +628,14 @@ export default class Component extends DCLogic {
     };
     const calls = [
       ['Form', p.form.toFixed(1) + ' pts a game'],
-      ['Price', '£' + p.price.toFixed(1) + 'm' + (p.rising ? ' · rising' : '')],
-      ['Owned by', p.own.toFixed(1) + '% of managers'],
-      ['FPL expected points', p.xp.toFixed(1) + ' this gameweek'],
+      ['Price', this.price(p)],
+      ['Owned by', p.ownership.toFixed(1) + '% of managers'],
+      ['FPL expected points', p.expected.toFixed(1) + ' this gameweek'],
       ['Next three', this.fixShort(p)],
-      ['Our prediction', p.pred.toFixed(1) + ' pts · January']
+      ['Our Prediction', 'Arriving January']
     ];
-    const squadClubs = {};
-    this.baseSquadIds().forEach((id) => { const c = this.pl(id).club; squadClubs[c] = (squadClubs[c] || 0) + 1; });
-    return Object.assign(this.hxVals(order[idx], flat), {
+    const fromClub = story.squad.filter((id) => this.pl(id).club === p.club).length;
+    return Object.assign(this.hxVals(order[idx], flat), this.odo(p.expected), {
       open, closed: !open,
       px: open ? '-300px' : '0px',
       callO: open ? '0' : '1', callY: open ? '12px' : '0px',
@@ -671,70 +644,163 @@ export default class Component extends DCLogic {
       aria: open ? 'Close ' + p.name + "'s story" : 'Open ' + p.name + "'s story",
       toggle: () => setOpen(!open),
       close: () => setOpen(false),
-      name: p.name, meta: p.club + ' · ' + p.pos + ' · No. ' + p.num, num: String(p.num), tone: this.tone(p.pos),
+      name: p.name, meta: p.club + ' · ' + p.position + ' · ' + this.price(p), tone: this.tone(p.position),
       c1: { label: calls[0][0], value: calls[0][1] }, c2: { label: calls[1][0], value: calls[1][1] }, c3: { label: calls[2][0], value: calls[2][1] },
       c4: { label: calls[3][0], value: calls[3][1] }, c5: { label: calls[4][0], value: calls[4][1] }, c6: { label: calls[5][0], value: calls[5][1] },
       lineOff: open ? '1' : '0', expanded: open ? 'true' : 'false',
-      fpl: p.xp.toFixed(1), oi: o.i, od: o.d, segs: this.segs(p),
-      fix: p.fix.map((f) => ({ opp: f[0], ha: f[1] === 'H' ? 'Home' : 'Away', d: String(f[2]), bg: this.diffBg(f[2]), fg: this.diffFg(f[2]) })),
-      spark: this.spark(p.hist, 236, 56), sparkLabel: 'Points in recent games, in order: ' + p.hist.join(', '), form: p.form.toFixed(1),
+      stats: this.seasonStats(p), fix: this.fixtureVals(p),
+      form: p.form.toFixed(1), season: p.points + ' points this season',
       checks: [
-        { t: 'Fits the budget', v: '£' + p.price.toFixed(1) + 'm' },
-        { t: 'Club limit', v: ((squadClubs[p.club] || 0) >= 3 && !this.baseSquadIds().includes(p.id) ? 'Full' : 'OK') },
-        { t: 'Position', v: p.pos }
+        { t: 'Fits the budget', v: this.price(p) },
+        { t: 'Club limit', v: fromClub + ' of 3 from ' + p.club },
+        { t: 'Position', v: p.position }
       ],
       players: order.map((id, k) => {
         const q = this.pl(id);
         const on = k === idx;
-        return { name: q.name, num: String(q.num), tone: this.tone(q.pos), pressed: on ? 'true' : 'false', bg: on ? '#F5F5F7' : 'transparent', fg: on ? '#000000' : '#A1A1A6', bd: on ? '#F5F5F7' : '#2C2C31', pick: () => pickK(k) };
+        return { name: q.name, tone: this.tone(q.position), pressed: on ? 'true' : 'false', bg: on ? '#F5F5F7' : 'transparent', fg: on ? '#000000' : '#A1A1A6', bd: on ? '#F5F5F7' : '#2C2C31', pick: () => pickK(k) };
       })
     });
   }
 
+  heroSquad() {
+    const story = this.props.story;
+    const squad = story.squad.map((id) => this.pl(id));
+    const starters = story.starters.map((id) => this.pl(id));
+    return { squad, starters, bench: this.benchOf(squad, story.starters) };
+  }
+
   hxPos() {
-    return { akande: [450, 168], moreau: [620, 168], quaye: [790, 168], kerr: [385, 288], haddad: [540, 288], varela: [700, 288], sorensen: [855, 288],
-      ferreira: [450, 400], lindgren: [620, 400], mensah: [790, 400], calloway: [620, 510], brandt: [470, 620], oduya: [590, 620], achterberg: [710, 620], doyle: [830, 620] };
+    const { starters, bench } = this.heroSquad();
+    const pos = {};
+    const signing = this.signingId();
+    const side = (p) => (p.id === signing ? -1 : (p.id === this.props.story.captain ? 1 : 0));
+    Object.keys(HERO_ROWS).forEach((position) => {
+      const row = HERO_ROWS[position];
+      const inRow = starters.filter((p) => p.position === position).sort((a, b) => side(a) - side(b));
+      inRow.forEach((p, k) => { pos[p.id] = [row.xs[k], row.y]; });
+    });
+    bench.forEach((p, k) => { pos[p.id] = [HERO_BENCH.xs[k], HERO_BENCH.y]; });
+    return pos;
+  }
+
+  heroToken(p, at, onBench, sel, flat) {
+    const story = this.props.story;
+    const cap = story.captain === p.id;
+    const out = p.availability === 'out';
+    return {
+      left: (at[0] - (onBench ? 55 : 50)).toFixed(2) + 'px', top: (at[1] - (onBench ? 20.46 : 27.28)).toFixed(2) + 'px',
+      name: p.name, tone: this.tone(p.position),
+      expected: onBench && out ? 'Out' : p.expected.toFixed(1),
+      isCaptain: cap, isSigning: p.id === this.signingId(), out,
+      doubt: p.availability === 'doubt', doubtText: p.availabilityLabel,
+      pressed: sel === p.id ? 'true' : 'false',
+      ring: sel === p.id ? '0 0 0 2px #F5F5F7' : '0 0 0 0 rgba(0, 0, 0, 0)',
+      aria: this.playerLabel(p) + (cap ? ', captain' : '') + (onBench ? ', on the bench' : ''),
+      pick: () => {
+        const next = this.state.hxSel === p.id ? null : p.id;
+        if (flat && next && (this.hu < 8 || this.hu > 13.5)) { this.hu = 8; this.hAdv = false; }
+        this.setState({ hxSel: next });
+      }
+    };
   }
 
   hxVals(id, flat) {
     const st = this.state;
+    const story = this.props.story;
     const pos = this.hxPos();
-    const at = pos[id] || pos.moreau;
+    const { starters, bench } = this.heroSquad();
+    const at = pos[id] || pos[story.captain];
     const sel = st.hxSel && pos[st.hxSel] ? st.hxSel : null;
     if (sel) this.hxLast = sel;
-    const show = this.hxLast || 'moreau';
+    const show = pos[this.hxLast] ? this.hxLast : story.captain;
     const q = this.pl(show);
     const sp = pos[show];
-    const bench = sp[1] >= 600;
+    const onBench = sp[1] >= 600;
     const left = sp[0] <= 620 ? sp[0] + 34 : sp[0] - 34 - 232;
-    const top = bench ? sp[1] - 214 : Math.max(56, Math.min(470, sp[1] - 70));
-    const tk = {};
-    const tp = {};
-    const tr = {};
-    Object.keys(pos).forEach((k) => {
-      tk[k] = () => {
-        const next = this.state.hxSel === k ? null : k;
-        if (flat && next && (this.hu < 8 || this.hu > 13.5)) { this.hu = 8; this.hAdv = false; }
-        this.setState({ hxSel: next });
-      };
-      tp[k] = sel === k ? 'true' : 'false';
-      tr[k] = sel === k ? '0 0 0 2px #F5F5F7' : '0 0 0 0 rgba(0, 0, 0, 0)';
-    });
-    let status = show === 'moreau' ? 'Your captain' : (bench ? 'On your bench' : 'In your starting XI');
-    if (q.status === 'out') status = 'Out this week';
-    else if (q.status !== 'fit') status = q.chance + '% chance of playing';
+    const top = onBench ? sp[1] - 214 : Math.max(56, Math.min(470, sp[1] - 70));
+    let status = show === story.captain ? 'Your captain' : (onBench ? 'On your bench' : 'In your starting XI');
+    if (q.availability === 'out') status = 'Out this week';
+    else if (q.availability === 'doubt') status = q.availabilityLabel === 'Doubt' ? 'A doubt this week' : q.availabilityLabel + ' chance of playing';
     return {
       tx: String(at[0]), ty: String(at[1]),
       camPE: st.hxLive ? 'auto' : 'none', closePE: st.hxLive ? 'none' : 'auto', pickPE: (st.hzOn || st.hxLive) ? 'none' : 'auto',
       camOff: !st.hxLive, closeOff: !!st.hxLive, pickOff: !!(st.hzOn || st.hxLive),
-      tk, tp, tr,
+      starters: starters.map((p) => this.heroToken(p, pos[p.id], false, sel, flat)),
+      bench: bench.map((p) => this.heroToken(p, pos[p.id], true, sel, flat)),
+      side: this.heroSideVals(pos),
+      sceneLabel: "The landing scene. It opens on one player's card with his form, price, ownership, FPL's expected points and next three fixtures. Scrolling pulls the camera back until he is one token on a pitch of 15 real players, with the bench below, FPL's expected score for the eleven, rule checks, a list of cheap players, a sample tier list and a sample scorecard around it.",
       pop: {
         l: left + 'px', t: top + 'px', o: sel ? '1' : '0', y: sel ? '0px' : '10px', sc: sel ? '1' : '0.96', pe: sel ? 'auto' : 'none', hidden: sel ? 'false' : 'true', inert: !sel,
-        name: q.name, meta: q.club + ' · ' + q.pos + ' · £' + q.price.toFixed(1) + 'm', status,
-        form: q.form.toFixed(1), xp: q.xp.toFixed(1), pred: q.pred.toFixed(1),
-        fix: q.fix.map((f) => ({ opp: f[0] + ' ' + f[1], bg: this.diffBg(f[2]), fg: this.diffFg(f[2]) })),
+        name: q.name, meta: q.club + ' · ' + q.position + ' · ' + this.price(q), status,
+        form: q.form.toFixed(1), expected: q.expected.toFixed(1), owned: q.ownership.toFixed(1) + '%',
+        fix: this.fixtureVals(q),
         close: () => this.setState({ hxSel: null })
       }
+    };
+  }
+
+  // ---------- hero: cards around the pitch
+  cheapPlayers() {
+    const story = this.props.story;
+    return story.squad.concat(story.market).map((id) => this.pl(id))
+      .filter((p) => p.price < CHEAP_BELOW)
+      .sort((a, b) => b.expected - a.expected);
+  }
+
+  signingId() {
+    const story = this.props.story;
+    const starters = this.cheapPlayers().filter((p) => story.starters.includes(p.id) && p.id !== story.captain);
+    const signing = ['MID', 'FWD', 'DEF'].map((position) => starters.find((p) => p.position === position)).find(Boolean);
+    return signing ? signing.id : null;
+  }
+
+  heroTiers(starters) {
+    const taken = [];
+    const take = (order) => {
+      const picked = starters.filter((p) => !taken.includes(p)).sort(order).slice(0, 2);
+      taken.push(...picked);
+      return picked;
+    };
+    const tiers = [take((a, b) => b.expected - a.expected), take((a, b) => b.points - a.points), take((a, b) => a.ownership - b.ownership)];
+    return tiers.flat().map((p) => ({ name: p.name, tone: this.tone(p.position) }));
+  }
+
+  heroSideVals(pos) {
+    const story = this.props.story;
+    const { squad, starters } = this.heroSquad();
+    const signing = this.signingId();
+    const cheap = this.cheapPlayers();
+    const listed = cheap.filter((p) => p.id === signing).concat(cheap.filter((p) => p.id !== signing)).slice(0, 4);
+    const checks = this.runChecks(starters, squad);
+    const problems = checks.list.filter((c) => c.bad).length;
+    const total = this.expectedTotal(starters, story.captain);
+    const digits = Math.round(total * 10);
+    const share = (p) => (p.expected * (p.id === story.captain ? 2 : 1)) / Math.max(total, 0.1);
+    const sAt = signing ? pos[signing] : null;
+    const cAt = pos[story.captain];
+    return {
+      count: listed.length + ' of ' + (story.squad.length + story.market.length),
+      rows: listed.map((p, k) => ({
+        at: (0.62 + k * 0.04).toFixed(2), bg: p.id === signing ? '#1C1C1F' : 'transparent',
+        name: p.name, meta: p.club + ' · ' + p.position, tone: this.tone(p.position), price: this.price(p), expected: p.expected.toFixed(1)
+      })),
+      tier: this.heroTiers(starters),
+      formation: checks.formation,
+      total: { tens: -Math.floor(digits / 100) + 'em', units: -((Math.floor(digits / 10) % 10) || 10) + 'em', tenths: -(digits % 10) + 'em' },
+      shares: starters.slice().sort((a, b) => share(b) - share(a)).map((p) => ({
+        width: (share(p) * 100).toFixed(2) + '%', tone: this.tone(p.position), opacity: p.id === story.captain ? '1' : '0.7'
+      })),
+      verdict: problems === 0 ? 'All clear' : problems + (problems === 1 ? ' problem' : ' problems'),
+      verdictTone: problems === 0 ? OK : BAD,
+      checks: checks.list.map((c, k) => ({
+        at: (0.66 + k * 0.04).toFixed(2), line: k === checks.list.length - 1 ? '0' : '1px solid #2A2A2F',
+        ok: c.ok, bad: c.bad, label: c.short.label, value: c.ok ? c.short.value : 'Problem'
+      })),
+      signingLine: sAt ? 'M274 148 C 320 148, ' + (sAt[0] - 63) + ' ' + sAt[1] + ', ' + (sAt[0] - 25) + ' ' + sAt[1] : '',
+      signingDot: sAt ? { left: (sAt[0] - 30) + 'px', top: (sAt[1] - 5) + 'px' } : { left: '-100px', top: '-100px' },
+      captainLine: 'M966 112 C 860 112, ' + (cAt[0] + 120) + ' ' + (cAt[1] - 40) + ', ' + (cAt[0] + 26) + ' ' + (cAt[1] - 10),
+      captainDot: { left: (cAt[0] + 21) + 'px', top: (cAt[1] - 15) + 'px' }
     };
   }
 
@@ -798,15 +864,33 @@ export default class Component extends DCLogic {
   }
 
   // ---------- render
+  deadlineVals() {
+    const upcoming = this.props.gameweek;
+    const names = upcoming
+      ? { gwLong: 'Gameweek ' + upcoming.gameweek, gwShort: 'GW' + upcoming.gameweek, gwSlug: 'gw' + upcoming.gameweek }
+      : { gwLong: 'Next gameweek', gwShort: 'Next GW', gwSlug: 'next' };
+    const left = upcoming ? countdownTo(upcoming.deadline_time, this.state.now) : null;
+    if (!left) {
+      const cdLabel = upcoming ? names.gwLong + ' deadline has passed' : this.props.deadlineNote;
+      return Object.assign(names, { cdLabel, cdShort: '', cdD: '--', cdH: '--', cdM: '--', cdS: '--' });
+    }
+    return Object.assign(names, {
+      cdLabel: names.gwLong + ' deadline in',
+      cdShort: left.days + 'd ' + twoDigits(left.hours) + 'h ' + twoDigits(left.minutes) + 'm',
+      cdD: twoDigits(left.days), cdH: twoDigits(left.hours), cdM: twoDigits(left.minutes), cdS: twoDigits(left.seconds)
+    });
+  }
+
+  followVals() {
+    if (!this.hasStory()) return [0, 1, 2].map(() => ({ name: 'A player you follow', meta: '' }));
+    return this.props.story.heroes.slice(0, 3).map((id) => {
+      const p = this.pl(id);
+      return { name: p.name, meta: p.club + ' · ' + p.position };
+    });
+  }
+
   renderVals() {
-    if (!this.state || !this.state.squad) this.state = Object.assign({}, this.state || {}, this.initState());
     const st = this.state;
-    const left = Math.max(0, this.deadline() - st.now);
-    const secs = Math.floor(left / 1000);
-    const pad = (n) => String(n).padStart(2, '0');
-    const dd = Math.floor(secs / 86400);
-    const hh = Math.floor((secs % 86400) / 3600);
-    const mm = Math.floor((secs % 3600) / 60);
     const words = ['explained.', 'compared.', 'planned.', 'predicted.'];
     const still = this.reduced();
     const idx = still ? 0 : Math.floor(st.now / 3000) % words.length;
@@ -815,24 +899,27 @@ export default class Component extends DCLogic {
       const prev = i === (idx + words.length - 1) % words.length;
       return { t, hidden: on ? 'false' : 'true', o: on ? '1' : '0', y: on ? '0' : (prev ? '-45%' : '45%'), b: on ? '0px' : '10px' };
     });
-    return {
+    const ready = this.hasStory();
+    return Object.assign(this.deadlineVals(), {
       rot,
-      cdShort: dd + 'd ' + pad(hh) + 'h ' + pad(mm) + 'm',
-      cdD: pad(dd), cdH: pad(hh), cdM: pad(mm), cdS: pad(secs % 60),
+      gameweekSection: this.props.gameweekSection,
+      storyFallback: this.props.storyFallback,
+      hasStory: ready, noStory: !ready,
+      follow: this.followVals(),
       teamMsg: st.teamMsg, hasTeamMsg: !!st.teamMsg,
       submitTeam: (e) => {
         e.preventDefault();
         let v = '';
         try { v = String(e.target.elements.teamId.value || '').trim(); } catch (err) { v = ''; }
         if (!/^\d{1,10}$/.test(v)) { this.setState({ teamMsg: 'Team IDs are numbers only, like 4120337.' }); return; }
-        this.setState({ teamMsg: 'Demo: team ' + v + ' would load here. Try the sample squad above.' });
+        this.setState({ teamMsg: 'Demo: team ' + v + ' would load here. Try the squad above.' });
         const target = document.getElementById('try');
         if (target && target.scrollIntoView) target.scrollIntoView({ behavior: this.reduced() ? 'auto' : 'smooth', block: 'start' });
       },
       jump0: () => this.jump(0), jump1: () => this.jump(1), jump2: () => this.jump(2), jump3: () => this.jump(3),
-      an: this.analyticsVals(),
-      pl: this.plannerVals(),
-      ha: this.heroAVals()
-    };
+      an: ready ? this.analyticsVals() : { chips: [], rows: [], count: '', empty: true, emptyText: 'Players appear here once they load.' },
+      pl: ready ? this.plannerVals() : {},
+      ha: ready ? this.heroAVals() : {}
+    });
   }
 }

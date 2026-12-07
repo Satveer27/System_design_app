@@ -1,18 +1,10 @@
-import type { PlayerDetail, PlayerStatus } from '@/api/players'
+import type { PlayerDetail } from '@/api/players'
 import { LastUpdated } from '@/components/last-updated'
 import { StatusIndicator } from '@/components/status-indicator'
 import { formatPrice } from '@/lib/format'
-import type { Status } from '@/lib/status'
+import { availabilityLabel, PLAYER_STATUSES } from '@/lib/player-status'
 
 const POSITION_NAMES = { GK: 'goalkeeper', DEF: 'defender', MID: 'midfielder', FWD: 'forward' }
-
-const STATUSES: Record<PlayerStatus, { status: Status; label: string }> = {
-  available: { status: 'ok', label: 'Available' },
-  doubtful: { status: 'warn', label: 'Doubtful' },
-  injured: { status: 'bad', label: 'Injured' },
-  suspended: { status: 'bad', label: 'Suspended' },
-  unavailable: { status: 'bad', label: 'Unavailable' },
-}
 
 export function PlayerHeader({ player }: { player: PlayerDetail }) {
   return (
@@ -33,14 +25,11 @@ export function PlayerHeader({ player }: { player: PlayerDetail }) {
 }
 
 function PlayerAvailability({ player }: { player: PlayerDetail }) {
-  const { status, label } = STATUSES[player.status]
-  const chance = player.chance_of_playing_next_round
-
   return (
     <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <StatusIndicator
-        status={status}
-        label={player.status === 'doubtful' && chance !== null ? `${label}, ${chance}%` : label}
+        status={PLAYER_STATUSES[player.status].status}
+        label={availabilityLabel(player.status, player.chance_of_playing_next_round)}
       />
       {player.news && <span className="text-[13px] text-muted-foreground">{player.news}</span>}
     </p>

@@ -6,7 +6,7 @@ import { renderTemplate, type Scope } from './render-template'
 const parsed = new DOMParser().parseFromString(template, 'text/html')
 
 /** Base class of the canvas logic: renders the canvas template with the values of `renderVals`. */
-export abstract class DCLogic extends Component<object, Scope> {
+export abstract class DCLogic<Props = object> extends Component<Props, Scope> {
   abstract renderVals(): Scope
 
   render() {
