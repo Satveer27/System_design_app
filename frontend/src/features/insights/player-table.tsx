@@ -80,7 +80,7 @@ function PlayerCell({ player, note }: Pick<PlayerRow, 'player' | 'note'>) {
           {player.club.short_name} · {player.position} ·{' '}
           <span className="font-mono">{formatPrice(player.price)}</span>
         </p>
-        {note && <p className="text-xs text-muted-foreground">{note}</p>}
+        {note && <p className="relative text-xs text-muted-foreground">{note}</p>}
       </div>
     </div>
   )
