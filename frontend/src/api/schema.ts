@@ -11,7 +11,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Health */
+        /**
+         * Check the API is running
+         * @description Returns `ok` while the API is up. Anyone may call it.
+         */
         get: operations["health_api_health_get"];
         put?: never;
         post?: never;
@@ -28,7 +31,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Verify Email Address */
+        /**
+         * Confirm an email address
+         * @description Opens the emailed verification link: confirms the address, signs the user in and
+         *     redirects to the site. A link that is invalid, used or expired redirects to the
+         *     sign-in page with an error code instead. Anyone with the link may call it.
+         */
         get: operations["verify_email_address_api_auth_verify_email_get"];
         put?: never;
         post?: never;
@@ -45,7 +53,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read Session */
+        /**
+         * Read the current session
+         * @description Returns the signed-in user, or null, and the CSRF token for later requests.
+         *     Anyone may call it; a browser without a visitor cookie gets one.
+         */
         get: operations["read_session_api_session_get"];
         put?: never;
         post?: never;
@@ -64,7 +76,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sign Out */
+        /**
+         * Sign out of the site
+         * @description Ends the current session and clears its cookies. Works whether or not the user
+         *     is signed in.
+         */
         post: operations["sign_out_api_auth_sign_out_post"];
         delete?: never;
         options?: never;
@@ -82,11 +98,18 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete Me */
+        /**
+         * Delete the account
+         * @description Deletes the signed-in user with their Plans, tier lists, favourites and imported
+         *     squads, and ends every session of the user.
+         */
         delete: operations["delete_me_api_me_delete"];
         options?: never;
         head?: never;
-        /** Update Me */
+        /**
+         * Update the account
+         * @description Changes the signed-in user's username or linked FPL team ID.
+         */
         patch: operations["update_me_api_me_patch"];
         trace?: never;
     };
@@ -99,7 +122,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sign Up */
+        /**
+         * Sign up with an email address
+         * @description Creates an unverified account and emails a verification link. Signing up again
+         *     with an unverified email replaces its username and password. Anyone may call it.
+         */
         post: operations["sign_up_api_auth_sign_up_post"];
         delete?: never;
         options?: never;
@@ -116,7 +143,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Resend Verification Link */
+        /**
+         * Resend the verification email
+         * @description Emails a new verification link if an unverified account has this email. The
+         *     response is the same whether or not it does. Anyone may call it.
+         */
         post: operations["resend_verification_link_api_auth_sign_up_resend_post"];
         delete?: never;
         options?: never;
@@ -133,7 +164,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sign In */
+        /**
+         * Sign in with email and password
+         * @description Signs in with email and password, sets the session cookie and returns the user.
+         *     Anyone may call it.
+         */
         post: operations["sign_in_api_auth_sign_in_post"];
         delete?: never;
         options?: never;
@@ -150,7 +185,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Request Password Reset */
+        /**
+         * Request a password reset
+         * @description Emails a password reset link if an account has this email. The response is the
+         *     same whether or not it does. Anyone may call it.
+         */
         post: operations["request_password_reset_api_auth_password_reset_post"];
         delete?: never;
         options?: never;
@@ -167,7 +206,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Confirm Reset */
+        /**
+         * Set a new password from a reset link
+         * @description Sets a new password using the emailed token and ends every session of the user.
+         *     Anyone with the token may call it.
+         */
         post: operations["confirm_reset_api_auth_password_reset_confirm_post"];
         delete?: never;
         options?: never;
@@ -183,7 +226,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Change Password */
+        /**
+         * Change the password
+         * @description Changes the signed-in user's password and ends every session of the user.
+         */
         put: operations["change_password_api_me_password_put"];
         post?: never;
         delete?: never;
@@ -199,7 +245,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Players */
+        /**
+         * Search and rank players
+         * @description A page of players matching the filters, ranked by one stat. Anyone may call
+         *     it.
+         */
         get: operations["list_players_api_players_get"];
         put?: never;
         post?: never;
@@ -216,7 +266,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Top Players */
+        /**
+         * Best players by position
+         * @description The best available players in each position by one stat. Anyone may call it.
+         */
         get: operations["top_players_api_players_top_get"];
         put?: never;
         post?: never;
@@ -233,7 +286,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Player */
+        /**
+         * Player page
+         * @description A player's points by gameweek, best and worst fixture and next fixtures. Anyone
+         *     may call it.
+         */
         get: operations["get_player_api_players__player_id__get"];
         put?: never;
         post?: never;
@@ -250,7 +307,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** League Table */
+        /**
+         * Premier League table
+         * @description The Premier League table with each club's movement, form and expected goals.
+         *     Anyone may call it.
+         */
         get: operations["league_table_api_clubs_table_get"];
         put?: never;
         post?: never;
@@ -267,7 +328,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Difficulty Grid */
+        /**
+         * Fixture difficulty grid
+         * @description Each club's fixtures and their difficulty over the next gameweeks, with doubles
+         *     and blanks. Anyone may call it.
+         */
         get: operations["difficulty_grid_api_fixtures_difficulty_get"];
         put?: never;
         post?: never;
@@ -284,7 +349,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Gameweek Fixtures */
+        /**
+         * Fixtures of a gameweek
+         * @description The fixtures of one gameweek with its deadline. Anyone may call it.
+         */
         get: operations["gameweek_fixtures_api_fixtures_get"];
         put?: never;
         post?: never;
@@ -301,9 +369,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Fpl Squad */
+        /**
+         * Get the imported squad
+         * @description The squad of the signed-in user's linked manager for a gameweek, with selling
+         *     prices, bank and free transfers. It is imported from FPL on the first request and
+         *     stored for the gameweek.
+         */
         get: operations["get_fpl_squad_api_me_fpl_squad_get"];
-        /** Set Free Transfers */
+        /**
+         * Set free transfers for the imported squad
+         * @description Sets how many free transfers the signed-in user has for the imported squad of a
+         *     gameweek.
+         */
         put: operations["set_free_transfers_api_me_fpl_squad_put"];
         post?: never;
         delete?: never;
@@ -321,7 +398,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Refresh Fpl Squad */
+        /**
+         * Import the squad again
+         * @description Imports the linked manager's squad for a gameweek from FPL again and replaces
+         *     the stored one; a stored squad from the latest deadline is returned without
+         *     calling FPL. Only a signed-in user may call it.
+         */
         post: operations["refresh_fpl_squad_api_me_fpl_squad_refresh_post"];
         delete?: never;
         options?: never;
@@ -336,10 +418,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Plans */
+        /**
+         * Plans for a gameweek
+         * @description The signed-in user's Plans for a gameweek.
+         */
         get: operations["list_plans_api_plans_get"];
         put?: never;
-        /** Create Plan */
+        /**
+         * Create a Plan
+         * @description Saves a new Plan for a gameweek for the signed-in user, empty or copied from
+         *     the imported squad.
+         */
         post: operations["create_plan_api_plans_post"];
         delete?: never;
         options?: never;
@@ -354,12 +443,21 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Plan */
+        /**
+         * Get a Plan
+         * @description One of the signed-in user's Plans.
+         */
         get: operations["get_plan_api_plans__plan_id__get"];
-        /** Update Plan */
+        /**
+         * Update a Plan
+         * @description Replaces the contents of one of the signed-in user's Plans.
+         */
         put: operations["update_plan_api_plans__plan_id__put"];
         post?: never;
-        /** Delete Plan */
+        /**
+         * Delete a Plan
+         * @description Deletes one of the signed-in user's Plans.
+         */
         delete: operations["delete_plan_api_plans__plan_id__delete"];
         options?: never;
         head?: never;
@@ -373,10 +471,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Tier Lists */
+        /**
+         * The user's tier lists
+         * @description The signed-in user's tier lists.
+         */
         get: operations["list_tier_lists_api_tier_lists_get"];
         put?: never;
-        /** Create Tier List */
+        /**
+         * Create a tier list
+         * @description Saves a new tier list of players in named tiers for the signed-in user.
+         */
         post: operations["create_tier_list_api_tier_lists_post"];
         delete?: never;
         options?: never;
@@ -391,12 +495,21 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Tier List */
+        /**
+         * Get a tier list
+         * @description One of the signed-in user's tier lists.
+         */
         get: operations["get_tier_list_api_tier_lists__tier_list_id__get"];
-        /** Update Tier List */
+        /**
+         * Update a tier list
+         * @description Replaces the name and tiers of one of the signed-in user's tier lists.
+         */
         put: operations["update_tier_list_api_tier_lists__tier_list_id__put"];
         post?: never;
-        /** Delete Tier List */
+        /**
+         * Delete a tier list
+         * @description Deletes one of the signed-in user's tier lists.
+         */
         delete: operations["delete_tier_list_api_tier_lists__tier_list_id__delete"];
         options?: never;
         head?: never;
@@ -412,9 +525,16 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Start Sharing */
+        /**
+         * Share a tier list
+         * @description Makes one of the signed-in user's tier lists readable by anyone with its share
+         *     link, and returns the link.
+         */
         post: operations["start_sharing_api_tier_lists__tier_list_id__share_post"];
-        /** Stop Sharing */
+        /**
+         * Stop sharing a tier list
+         * @description Turns off the share link of one of the signed-in user's tier lists.
+         */
         delete: operations["stop_sharing_api_tier_lists__tier_list_id__share_delete"];
         options?: never;
         head?: never;
@@ -428,7 +548,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Shared Tier List */
+        /**
+         * Get a shared tier list
+         * @description A shared tier list, read-only, without anything else about its owner. Anyone may
+         *     call it.
+         */
         get: operations["get_shared_tier_list_api_shared_tier_lists__token__get"];
         put?: never;
         post?: never;
@@ -445,7 +569,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Favourites */
+        /**
+         * The user's favourites
+         * @description The players and clubs the signed-in user has favourited.
+         */
         get: operations["list_favourites_api_favourites_get"];
         put?: never;
         post?: never;
@@ -463,10 +590,16 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Add Player */
+        /**
+         * Favourite a player
+         * @description Adds a player to the signed-in user's favourites.
+         */
         put: operations["add_player_api_favourites_players__player_id__put"];
         post?: never;
-        /** Remove Player */
+        /**
+         * Unfavourite a player
+         * @description Removes a player from the signed-in user's favourites.
+         */
         delete: operations["remove_player_api_favourites_players__player_id__delete"];
         options?: never;
         head?: never;
@@ -481,10 +614,16 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Add Club */
+        /**
+         * Favourite a club
+         * @description Adds a club to the signed-in user's favourites.
+         */
         put: operations["add_club_api_favourites_clubs__club_id__put"];
         post?: never;
-        /** Remove Club */
+        /**
+         * Unfavourite a club
+         * @description Removes a club from the signed-in user's favourites.
+         */
         delete: operations["remove_club_api_favourites_clubs__club_id__delete"];
         options?: never;
         head?: never;
@@ -498,7 +637,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Performance */
+        /**
+         * Performance and value insights
+         * @description Lists players scoring above and below their expected goal involvements, widely
+         *     owned players out of form, and players over- or under-priced for their points, over
+         *     the last `window` finished gameweeks. Anyone may call it.
+         */
         get: operations["performance_api_insights_performance_get"];
         put?: never;
         post?: never;
@@ -515,7 +659,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Opportunities */
+        /**
+         * Opportunity insights
+         * @description Lists players stepping up in minutes or points, cheap bench options and injured
+         *     players. Anyone may call it.
+         */
         get: operations["opportunities_api_insights_opportunities_get"];
         put?: never;
         post?: never;
@@ -551,6 +699,11 @@ export interface components {
         ClubRef: {
             /** Id */
             id: number;
+            /**
+             * Code
+             * @description FPL's code for the Premier League image URL; 0 when the code is unknown, meaning no image
+             */
+            code: number;
             /** Short Name */
             short_name: string;
         };
@@ -558,6 +711,11 @@ export interface components {
         ClubSummary: {
             /** Id */
             id: number;
+            /**
+             * Code
+             * @description FPL's code for the Premier League image URL; 0 when the code is unknown, meaning no image
+             */
+            code: number;
             /** Name */
             name: string;
             /** Short Name */
@@ -866,6 +1024,11 @@ export interface components {
         PlayerDetail: {
             /** Id */
             id: number;
+            /**
+             * Code
+             * @description FPL's code for the Premier League image URL; 0 when the code is unknown, meaning no image
+             */
+            code: number;
             /** Web Name */
             web_name: string;
             /** First Name */
@@ -966,6 +1129,11 @@ export interface components {
         PlayerSummary: {
             /** Id */
             id: number;
+            /**
+             * Code
+             * @description FPL's code for the Premier League image URL; 0 when the code is unknown, meaning no image
+             */
+            code: number;
             /** Web Name */
             web_name: string;
             /** First Name */
@@ -1123,6 +1291,11 @@ export interface components {
         TableClub: {
             /** Id */
             id: number;
+            /**
+             * Code
+             * @description FPL's code for the Premier League image URL; 0 when the code is unknown, meaning no image
+             */
+            code: number;
             /** Name */
             name: string;
             /** Short Name */
@@ -1328,6 +1501,7 @@ export interface operations {
     verify_email_address_api_auth_verify_email_get: {
         parameters: {
             query?: {
+                /** @description The token from the emailed verification link. Default: empty, which redirects with an error. */
                 token?: string;
             };
             header?: never;
@@ -1343,7 +1517,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Validation Error */
+            /** @description A parameter or the request body is missing, malformed or outside its limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1378,6 +1552,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description The CSRF token from GET /api/session. */
                 "X-CSRF-Token": string;
             };
             path?: never;
@@ -1392,7 +1567,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Forbidden */
+            /** @description The X-CSRF-Token header is missing or does not match the session. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1407,6 +1582,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description The CSRF token from GET /api/session. */
                 "X-CSRF-Token": string;
             };
             path?: never;
@@ -1421,7 +1597,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Unauthorized */
+            /** @description The request has no valid session: the user is not signed in. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1430,7 +1606,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Forbidden */
+            /** @description The X-CSRF-Token header is missing or does not match the session. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1445,6 +1621,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description The CSRF token from GET /api/session. */
                 "X-CSRF-Token": string;
             };
             path?: never;
@@ -1465,7 +1642,7 @@ export interface operations {
                     "application/json": components["schemas"]["User"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The request has no valid session: the user is not signed in. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1474,7 +1651,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Forbidden */
+            /** @description The X-CSRF-Token header is missing or does not match the session. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1483,7 +1660,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflict */
+            /** @description The username is taken. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1492,7 +1669,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description The username is null or not 3 to 20 letters, digits or underscores, the team ID is not a whole number from 1 to 2147483647, or FPL has no manager with this team ID. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1501,7 +1678,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Too Many Requests */
+            /** @description Too many requests: wait before trying again. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -1510,7 +1687,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Bad Gateway */
+            /** @description FPL could not be reached to check the team ID. */
             502: {
                 headers: {
                     [name: string]: unknown;
@@ -1525,6 +1702,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description The CSRF token from GET /api/session. */
                 "X-CSRF-Token": string;
             };
             path?: never;
@@ -1543,7 +1721,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Bad Request */
+            /** @description The return_to path is not a path on this site. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1552,7 +1730,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Forbidden */
+            /** @description The X-CSRF-Token header is missing or does not match the session. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1561,7 +1739,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflict */
+            /** @description The email is already verified or the username is taken. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1570,7 +1748,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description The email, username or password is invalid. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1579,7 +1757,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Too Many Requests */
+            /** @description Too many requests: wait before trying again. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -1594,6 +1772,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description The CSRF token from GET /api/session. */
                 "X-CSRF-Token": string;
             };
             path?: never;
@@ -1612,7 +1791,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Bad Request */
+            /** @description The return_to path is not a path on this site. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1621,7 +1800,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Forbidden */
+            /** @description The X-CSRF-Token header is missing or does not match the session. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1630,7 +1809,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description A parameter or the request body is missing, malformed or outside its limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1639,7 +1818,7 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Too Many Requests */
+            /** @description Too many requests: wait before trying again. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -1654,6 +1833,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description The CSRF token from GET /api/session. */
                 "X-CSRF-Token": string;
             };
             path?: never;
@@ -1674,7 +1854,7 @@ export interface operations {
                     "application/json": components["schemas"]["User"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The email or password is wrong. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1683,7 +1863,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Forbidden */
+            /** @description The email is not verified, or the CSRF token is missing or wrong. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1692,7 +1872,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description A parameter or the request body is missing, malformed or outside its limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1701,7 +1881,7 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Too Many Requests */
+            /** @description Too many requests: wait before trying again. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -1716,6 +1896,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description The CSRF token from GET /api/session. */
                 "X-CSRF-Token": string;
             };
             path?: never;
@@ -1734,7 +1915,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Forbidden */
+            /** @description The X-CSRF-Token header is missing or does not match the session. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1743,7 +1924,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description A parameter or the request body is missing, malformed or outside its limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1752,7 +1933,7 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Too Many Requests */
+            /** @description Too many requests: wait before trying again. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -1767,6 +1948,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description The CSRF token from GET /api/session. */
                 "X-CSRF-Token": string;
             };
             path?: never;
@@ -1785,7 +1967,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Bad Request */
+            /** @description The reset link is invalid, used or expired. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1794,7 +1976,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Forbidden */
+            /** @description The X-CSRF-Token header is missing or does not match the session. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1803,7 +1985,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description The new password is invalid. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1818,6 +2000,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description The CSRF token from GET /api/session. */
                 "X-CSRF-Token": string;
             };
             path?: never;
@@ -1836,7 +2019,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Bad Request */
+            /** @description The current password is wrong. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1845,7 +2028,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The request has no valid session: the user is not signed in. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1854,7 +2037,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Forbidden */
+            /** @description The X-CSRF-Token header is missing or does not match the session. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1863,7 +2046,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description The new password is invalid. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1872,7 +2055,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Too Many Requests */
+            /** @description Too many requests: wait before trying again. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -1886,14 +2069,23 @@ export interface operations {
     list_players_api_players_get: {
         parameters: {
             query?: {
+                /** @description Only these player IDs, each 1 to 2147483647; repeat the parameter, up to 100 times. Default: every player. */
                 ids?: number[] | null;
+                /** @description Only players in this position: GK, DEF, MID or FWD. */
                 position?: components["schemas"]["PositionCode"] | null;
+                /** @description Only players of this club ID, 1 to 2147483647. */
                 club_id?: number | null;
+                /** @description Only players priced at or below this, in millions of pounds, 0 to 999.9. */
                 max_price?: number | string | null;
+                /** @description Only players whose name contains this text, 1 to 50 characters. */
                 q?: string | null;
+                /** @description The stat to rank by: total_points, form, price, ownership_pct, expected_goals, expected_assists, fpl_expected_points_next, goals_scored, assists, goal_involvements, clean_sheets, goals_conceded, saves, bonus, minutes, bps. Default: total_points. */
                 sort?: components["schemas"]["PlayerSort"];
+                /** @description asc for lowest first, desc for highest first. Default: desc. */
                 order?: components["schemas"]["SortOrder"];
+                /** @description Players per page, 1 to 100. Default: 50. */
                 limit?: number;
+                /** @description How many players to skip, 0 to 2147483647, for paging. Default: 0. */
                 offset?: number;
             };
             header?: never;
@@ -1911,7 +2103,7 @@ export interface operations {
                     "application/json": components["schemas"]["PlayerList"];
                 };
             };
-            /** @description Validation Error */
+            /** @description A parameter or the request body is missing, malformed or outside its limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1925,7 +2117,9 @@ export interface operations {
     top_players_api_players_top_get: {
         parameters: {
             query?: {
+                /** @description The stat to rank by: total_points or form. Default: total_points. */
                 by?: components["schemas"]["TopBy"];
+                /** @description How many players per position: 5 or 10. Default: 5. */
                 limit?: components["schemas"]["TopLimit"];
             };
             header?: never;
@@ -1943,7 +2137,7 @@ export interface operations {
                     "application/json": components["schemas"]["TopPlayers"];
                 };
             };
-            /** @description Validation Error */
+            /** @description A parameter or the request body is missing, malformed or outside its limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1959,6 +2153,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The player's ID, 1 to 2147483647. */
                 player_id: number;
             };
             cookie?: never;
@@ -1974,7 +2169,7 @@ export interface operations {
                     "application/json": components["schemas"]["PlayerDetail"];
                 };
             };
-            /** @description Not Found */
+            /** @description No player has this ID. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -1983,7 +2178,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description A parameter or the request body is missing, malformed or outside its limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1997,6 +2192,7 @@ export interface operations {
     league_table_api_clubs_table_get: {
         parameters: {
             query?: {
+                /** @description Count finished fixtures up to this gameweek, 1 to 38. Default: every finished fixture. */
                 gameweek?: number | null;
             };
             header?: never;
@@ -2014,7 +2210,7 @@ export interface operations {
                     "application/json": components["schemas"]["LeagueTable"];
                 };
             };
-            /** @description Not Found */
+            /** @description No fixture has finished yet, up to the gameweek if one is given. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2023,7 +2219,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description A parameter or the request body is missing, malformed or outside its limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2037,7 +2233,9 @@ export interface operations {
     difficulty_grid_api_fixtures_difficulty_get: {
         parameters: {
             query?: {
+                /** @description First gameweek of the grid, 1 to 38. Default: the next gameweek. */
                 from_gameweek?: number | null;
+                /** @description How many gameweeks the grid covers, 1 to 38; it stops at gameweek 38. Default: 5. */
                 count?: number;
             };
             header?: never;
@@ -2055,7 +2253,7 @@ export interface operations {
                     "application/json": components["schemas"]["DifficultyGrid"];
                 };
             };
-            /** @description Not Found */
+            /** @description No gameweek was given and there is no next gameweek. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2064,7 +2262,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description A parameter or the request body is missing, malformed or outside its limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2078,6 +2276,7 @@ export interface operations {
     gameweek_fixtures_api_fixtures_get: {
         parameters: {
             query?: {
+                /** @description The gameweek, 1 to 38. Default: the next gameweek. */
                 gameweek?: number | null;
             };
             header?: never;
@@ -2095,7 +2294,7 @@ export interface operations {
                     "application/json": components["schemas"]["GameweekFixtures"];
                 };
             };
-            /** @description Not Found */
+            /** @description No stored gameweek has this number. No gameweek was given and there is no next gameweek. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2104,7 +2303,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description A parameter or the request body is missing, malformed or outside its limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2118,6 +2317,7 @@ export interface operations {
     get_fpl_squad_api_me_fpl_squad_get: {
         parameters: {
             query: {
+                /** @description The gameweek, 1 to 38. */
                 gameweek: number;
             };
             header?: never;
@@ -2135,7 +2335,7 @@ export interface operations {
                     "application/json": components["schemas"]["FplSquad"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The request has no valid session: the user is not signed in. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2144,7 +2344,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Forbidden */
+            /** @description The X-CSRF-Token header is missing or does not match the session. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2153,7 +2353,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Not Found */
+            /** @description No stored gameweek has this number. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2162,7 +2362,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflict */
+            /** @description The user has not linked a manager's FPL team ID, or FPL has no manager with it. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2171,7 +2371,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description A parameter or the request body is missing, malformed or outside its limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2180,7 +2380,7 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Too Many Requests */
+            /** @description Too many requests: wait before trying again. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -2189,7 +2389,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Bad Gateway */
+            /** @description FPL could not be reached, or the squad has players that are not stored. */
             502: {
                 headers: {
                     [name: string]: unknown;
@@ -2203,9 +2403,11 @@ export interface operations {
     set_free_transfers_api_me_fpl_squad_put: {
         parameters: {
             query: {
+                /** @description The gameweek, 1 to 38. */
                 gameweek: number;
             };
             header: {
+                /** @description The CSRF token from GET /api/session. */
                 "X-CSRF-Token": string;
             };
             path?: never;
@@ -2226,7 +2428,7 @@ export interface operations {
                     "application/json": components["schemas"]["FplSquad"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The request has no valid session: the user is not signed in. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2235,7 +2437,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Forbidden */
+            /** @description The X-CSRF-Token header is missing or does not match the session. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2244,7 +2446,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Not Found */
+            /** @description The user has not imported a squad for this gameweek. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2253,7 +2455,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description A parameter or the request body is missing, malformed or outside its limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2267,9 +2469,11 @@ export interface operations {
     refresh_fpl_squad_api_me_fpl_squad_refresh_post: {
         parameters: {
             query: {
+                /** @description The gameweek, 1 to 38. */
                 gameweek: number;
             };
             header: {
+                /** @description The CSRF token from GET /api/session. */
                 "X-CSRF-Token": string;
             };
             path?: never;
@@ -2286,7 +2490,7 @@ export interface operations {
                     "application/json": components["schemas"]["FplSquad"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The request has no valid session: the user is not signed in. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2295,7 +2499,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Forbidden */
+            /** @description The X-CSRF-Token header is missing or does not match the session. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2304,7 +2508,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Not Found */
+            /** @description No stored gameweek has this number. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2313,7 +2517,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflict */
+            /** @description The user has not linked a manager's FPL team ID, or FPL has no manager with it. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2322,7 +2526,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description A parameter or the request body is missing, malformed or outside its limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2331,7 +2535,7 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Too Many Requests */
+            /** @description Too many requests: wait before trying again. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -2340,7 +2544,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Bad Gateway */
+            /** @description FPL could not be reached, or the squad has players that are not stored. */
             502: {
                 headers: {
                     [name: string]: unknown;
@@ -2354,6 +2558,7 @@ export interface operations {
     list_plans_api_plans_get: {
         parameters: {
             query: {
+                /** @description Only Plans for this gameweek, 1 to 38. */
                 gameweek: number;
             };
             header?: never;
@@ -2371,7 +2576,7 @@ export interface operations {
                     "application/json": components["schemas"]["PlanList"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The request has no valid session: the user is not signed in. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2380,7 +2585,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description A parameter or the request body is missing, malformed or outside its limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2395,6 +2600,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description The CSRF token from GET /api/session. */
                 "X-CSRF-Token": string;
             };
             path?: never;
@@ -2415,7 +2621,7 @@ export interface operations {
                     "application/json": components["schemas"]["Plan"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The request has no valid session: the user is not signed in. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2424,7 +2630,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Not Found */
+            /** @description No stored gameweek has this number, or the Plan starts from the imported squad and none is imported for the gameweek. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2433,7 +2639,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflict */
+            /** @description The user already has the most Plans allowed for the gameweek. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2442,7 +2648,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description A parameter or the request body is missing, malformed or outside its limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2458,6 +2664,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The ID of one of the user's Plans, 1 to 2147483647. */
                 plan_id: number;
             };
             cookie?: never;
@@ -2473,7 +2680,7 @@ export interface operations {
                     "application/json": components["schemas"]["Plan"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The request has no valid session: the user is not signed in. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2482,7 +2689,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Not Found */
+            /** @description The user has no Plan with this ID. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2491,7 +2698,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description A parameter or the request body is missing, malformed or outside its limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2506,9 +2713,11 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description The CSRF token from GET /api/session. */
                 "X-CSRF-Token": string;
             };
             path: {
+                /** @description The ID of one of the user's Plans, 1 to 2147483647. */
                 plan_id: number;
             };
             cookie?: never;
@@ -2528,7 +2737,7 @@ export interface operations {
                     "application/json": components["schemas"]["Plan"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The request has no valid session: the user is not signed in. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2537,7 +2746,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Not Found */
+            /** @description The user has no Plan with this ID. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2546,7 +2755,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request body is invalid, or names players that are not stored. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2561,9 +2770,11 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description The CSRF token from GET /api/session. */
                 "X-CSRF-Token": string;
             };
             path: {
+                /** @description The ID of one of the user's Plans, 1 to 2147483647. */
                 plan_id: number;
             };
             cookie?: never;
@@ -2577,7 +2788,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Unauthorized */
+            /** @description The request has no valid session: the user is not signed in. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2586,7 +2797,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Not Found */
+            /** @description The user has no Plan with this ID. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2595,7 +2806,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description A parameter or the request body is missing, malformed or outside its limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2624,7 +2835,7 @@ export interface operations {
                     "application/json": components["schemas"]["TierListItems"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The request has no valid session: the user is not signed in. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2639,6 +2850,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description The CSRF token from GET /api/session. */
                 "X-CSRF-Token": string;
             };
             path?: never;
@@ -2659,7 +2871,7 @@ export interface operations {
                     "application/json": components["schemas"]["TierList"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The request has no valid session: the user is not signed in. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2668,7 +2880,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflict */
+            /** @description The user already has the most tier lists allowed. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2677,7 +2889,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description The tier list is invalid, or names players that are not stored. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2693,6 +2905,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The ID of one of the user's tier lists, 1 to 2147483647. */
                 tier_list_id: number;
             };
             cookie?: never;
@@ -2708,7 +2921,7 @@ export interface operations {
                     "application/json": components["schemas"]["TierList"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The request has no valid session: the user is not signed in. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2717,7 +2930,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Not Found */
+            /** @description The user has no tier list with this ID. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2726,7 +2939,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description A parameter or the request body is missing, malformed or outside its limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2741,9 +2954,11 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description The CSRF token from GET /api/session. */
                 "X-CSRF-Token": string;
             };
             path: {
+                /** @description The ID of one of the user's tier lists, 1 to 2147483647. */
                 tier_list_id: number;
             };
             cookie?: never;
@@ -2763,7 +2978,7 @@ export interface operations {
                     "application/json": components["schemas"]["TierList"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The request has no valid session: the user is not signed in. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2772,7 +2987,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Not Found */
+            /** @description The user has no tier list with this ID. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2781,7 +2996,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description The tier list is invalid, or names players that are not stored. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2796,9 +3011,11 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description The CSRF token from GET /api/session. */
                 "X-CSRF-Token": string;
             };
             path: {
+                /** @description The ID of one of the user's tier lists, 1 to 2147483647. */
                 tier_list_id: number;
             };
             cookie?: never;
@@ -2812,7 +3029,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Unauthorized */
+            /** @description The request has no valid session: the user is not signed in. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2821,7 +3038,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Not Found */
+            /** @description The user has no tier list with this ID. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2830,7 +3047,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description A parameter or the request body is missing, malformed or outside its limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2845,9 +3062,11 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description The CSRF token from GET /api/session. */
                 "X-CSRF-Token": string;
             };
             path: {
+                /** @description The ID of one of the user's tier lists, 1 to 2147483647. */
                 tier_list_id: number;
             };
             cookie?: never;
@@ -2863,7 +3082,7 @@ export interface operations {
                     "application/json": components["schemas"]["ShareLink"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The request has no valid session: the user is not signed in. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2872,7 +3091,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Not Found */
+            /** @description The user has no tier list with this ID. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2881,7 +3100,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description A parameter or the request body is missing, malformed or outside its limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2896,9 +3115,11 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description The CSRF token from GET /api/session. */
                 "X-CSRF-Token": string;
             };
             path: {
+                /** @description The ID of one of the user's tier lists, 1 to 2147483647. */
                 tier_list_id: number;
             };
             cookie?: never;
@@ -2912,7 +3133,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Unauthorized */
+            /** @description The request has no valid session: the user is not signed in. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2921,7 +3142,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Not Found */
+            /** @description The user has no tier list with this ID. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2930,7 +3151,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description A parameter or the request body is missing, malformed or outside its limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2946,6 +3167,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The token in a tier list share link. */
                 token: string;
             };
             cookie?: never;
@@ -2961,7 +3183,7 @@ export interface operations {
                     "application/json": components["schemas"]["SharedTierList"];
                 };
             };
-            /** @description Not Found */
+            /** @description No tier list is shared under this token. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2970,7 +3192,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description A parameter or the request body is missing, malformed or outside its limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2999,7 +3221,7 @@ export interface operations {
                     "application/json": components["schemas"]["Favourites"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The request has no valid session: the user is not signed in. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3014,9 +3236,11 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description The CSRF token from GET /api/session. */
                 "X-CSRF-Token": string;
             };
             path: {
+                /** @description The player's ID, 1 to 2147483647. */
                 player_id: number;
             };
             cookie?: never;
@@ -3030,7 +3254,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Unauthorized */
+            /** @description The request has no valid session: the user is not signed in. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3039,7 +3263,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Not Found */
+            /** @description No player has this ID. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -3048,7 +3272,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description A parameter or the request body is missing, malformed or outside its limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -3063,9 +3287,11 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description The CSRF token from GET /api/session. */
                 "X-CSRF-Token": string;
             };
             path: {
+                /** @description The player's ID, 1 to 2147483647. */
                 player_id: number;
             };
             cookie?: never;
@@ -3079,7 +3305,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Unauthorized */
+            /** @description The request has no valid session: the user is not signed in. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3088,7 +3314,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Not Found */
+            /** @description No player has this ID. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -3097,7 +3323,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description A parameter or the request body is missing, malformed or outside its limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -3112,9 +3338,11 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description The CSRF token from GET /api/session. */
                 "X-CSRF-Token": string;
             };
             path: {
+                /** @description The club's ID, 1 to 2147483647. */
                 club_id: number;
             };
             cookie?: never;
@@ -3128,7 +3356,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Unauthorized */
+            /** @description The request has no valid session: the user is not signed in. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3137,7 +3365,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Not Found */
+            /** @description No club has this ID. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -3146,7 +3374,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description A parameter or the request body is missing, malformed or outside its limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -3161,9 +3389,11 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description The CSRF token from GET /api/session. */
                 "X-CSRF-Token": string;
             };
             path: {
+                /** @description The club's ID, 1 to 2147483647. */
                 club_id: number;
             };
             cookie?: never;
@@ -3177,7 +3407,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Unauthorized */
+            /** @description The request has no valid session: the user is not signed in. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3186,7 +3416,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Not Found */
+            /** @description No club has this ID. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -3195,7 +3425,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description A parameter or the request body is missing, malformed or outside its limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -3209,6 +3439,7 @@ export interface operations {
     performance_api_insights_performance_get: {
         parameters: {
             query?: {
+                /** @description How many of the latest finished gameweeks to measure, 1 to 38. Default: 5. */
                 window?: number;
             };
             header?: never;
@@ -3226,7 +3457,7 @@ export interface operations {
                     "application/json": components["schemas"]["PerformanceInsights"];
                 };
             };
-            /** @description Validation Error */
+            /** @description A parameter or the request body is missing, malformed or outside its limits. */
             422: {
                 headers: {
                     [name: string]: unknown;

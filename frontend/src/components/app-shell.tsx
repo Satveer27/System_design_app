@@ -2,6 +2,7 @@ import { CircleDot } from 'lucide-react'
 import type { ComponentProps } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
 
+import { AccountMenu } from '@/features/auth/account-menu'
 import { cn, FOCUS_RING } from '@/lib/utils'
 
 const REPOSITORY_URL = 'https://github.com/Satveer27/System_design_app'
@@ -28,11 +29,11 @@ function SiteHeader() {
         <PageContainer className="@container flex h-14 items-center justify-between gap-2 sm:gap-6">
           <Link to="/" className={cn('flex items-center gap-2 rounded-sm', FOCUS_RING)}>
             <CircleDot aria-hidden className="size-[22px]" />
-            <span className="text-[15px] font-semibold tracking-tight whitespace-nowrap @max-[430px]:sr-only">
+            <span className="text-[15px] font-semibold tracking-tight whitespace-nowrap @max-[480px]:sr-only">
               FPL Analytics
             </span>
           </Link>
-          <div className="flex items-center gap-4 sm:gap-6 @max-[330px]:gap-2">
+          <div className="flex items-center gap-4 sm:gap-6 @max-[400px]:gap-2 @max-[330px]:gap-1.5">
             {NAV_LINKS.map((link) => (
               <NavLink
                 key={link.to}
@@ -46,15 +47,20 @@ function SiteHeader() {
               </NavLink>
             ))}
           </div>
-          <Link
-            to="/#start"
-            className={cn(
-              'inline-flex h-8 items-center rounded-full bg-primary px-4 text-[13px] font-medium whitespace-nowrap text-primary-foreground transition-opacity hover:opacity-85 @max-[330px]:px-3',
-              FOCUS_RING,
-            )}
-          >
-            Load my squad
-          </Link>
+          <div className="flex items-center gap-3 sm:gap-4 @max-[400px]:gap-2 @max-[330px]:gap-1.5">
+            <AccountMenu />
+            <Link
+              to="/#start"
+              className={cn(
+                'inline-flex h-8 items-center rounded-full bg-primary px-4 text-[13px] font-medium whitespace-nowrap text-primary-foreground transition-opacity hover:opacity-85 @max-[400px]:px-3',
+                FOCUS_RING,
+              )}
+            >
+              <span>
+                Load <span className="@max-[400px]:hidden">my </span>squad
+              </span>
+            </Link>
+          </div>
         </PageContainer>
       </nav>
     </header>
