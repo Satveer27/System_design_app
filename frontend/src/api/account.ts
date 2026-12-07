@@ -1,6 +1,6 @@
+import type { User } from './auth'
 import { api, csrfHeader, unwrap } from './client'
 import type { components } from './schema'
-import type { User } from './session'
 
 export type AccountChanges = components['schemas']['MeUpdate']
 

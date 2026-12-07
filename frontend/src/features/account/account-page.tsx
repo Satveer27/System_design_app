@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 
 import { PageContainer } from '@/components/app-shell'
 import { BentoGrid, Tile } from '@/components/bento'
-import { useSignedInUser } from '@/features/auth/require-user'
+import { useSignedInUser } from '@/features/auth/require-sign-in'
 import { cn, FOCUS_RING } from '@/lib/utils'
 
 import { DeleteAccount } from './delete-account'

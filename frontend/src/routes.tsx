@@ -4,7 +4,14 @@ import { AppShell } from '@/components/app-shell'
 import { RootLayout } from '@/components/root-layout'
 import { LoadingTiles } from '@/components/states'
 import { AccountPage } from '@/features/account/account-page'
-import { RequireUser } from '@/features/auth/require-user'
+import { ChangePasswordPage } from '@/features/auth/change-password-page'
+import { EmailVerifiedPage } from '@/features/auth/email-verified-page'
+import { ForgotPasswordPage } from '@/features/auth/forgot-password-page'
+import { RequireSignIn } from '@/features/auth/require-sign-in'
+import { ResendVerificationPage } from '@/features/auth/resend-verification-page'
+import { ResetPasswordPage } from '@/features/auth/reset-password-page'
+import { SignInPage } from '@/features/auth/sign-in-page'
+import { SignUpPage } from '@/features/auth/sign-up-page'
 import { ClubsPage } from '@/features/clubs/clubs-page'
 import { FixturesPage } from '@/features/clubs/fixtures-page'
 import { HomePage } from '@/features/home/home-page'
@@ -39,9 +46,18 @@ export const routes: RouteObject[] = [
           { path: 'fixtures', element: <FixturesPage /> },
           { path: 'insights', element: <InsightsPage /> },
           { path: 'privacy', element: <PrivacyPage /> },
+          { path: 'sign-in', element: <SignInPage /> },
+          { path: 'sign-up', element: <SignUpPage /> },
+          { path: 'resend-verification', element: <ResendVerificationPage /> },
+          { path: 'forgot-password', element: <ForgotPasswordPage /> },
+          { path: 'reset-password', element: <ResetPasswordPage /> },
           {
-            element: <RequireUser />,
-            children: [{ path: 'account', element: <AccountPage /> }],
+            element: <RequireSignIn />,
+            children: [
+              { path: 'email-verified', element: <EmailVerifiedPage /> },
+              { path: 'account', element: <AccountPage /> },
+              { path: 'account/password', element: <ChangePasswordPage /> },
+            ],
           },
           ...developmentRoutes,
           {
