@@ -4,9 +4,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Club, FavouriteClub, FavouritePlayer, Player, User
 from app.schemas.favourites import Favourites
-from app.schemas.players import ClubSummary
 from app.services.errors import ClubNotFoundError, PlayerNotFoundError
-from app.services.players import data_updated_at, summaries
+from app.services.players import club_summary, data_updated_at, summaries
 
 
 async def list_favourites(session: AsyncSession, user: User) -> Favourites:
@@ -26,10 +25,7 @@ async def list_favourites(session: AsyncSession, user: User) -> Favourites:
     )
     return Favourites(
         players=players,
-        clubs=[
-            ClubSummary(id=club.id, name=club.name, short_name=club.short_name)
-            for club in clubs
-        ],
+        clubs=[club_summary(club) for club in clubs],
         data_updated_at=await data_updated_at(session),
     )
 

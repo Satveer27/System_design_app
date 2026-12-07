@@ -87,3 +87,11 @@ def test_every_error_status_says_when_it_is_returned() -> None:
                 phrase = HTTPStatus(int(status_code)).phrase
                 described = response["description"] not in {phrase, "Validation Error"}
                 assert described, f"{name} {status_code}"
+
+
+def test_every_code_field_says_that_0_means_no_image() -> None:
+    schemas = app.openapi()["components"]["schemas"]
+
+    for name in ("TableClub", "ClubRef", "ClubSummary", "PlayerSummary"):
+        description = schemas[name]["properties"]["code"]["description"]
+        assert "0 when the code is unknown, meaning no image" in description

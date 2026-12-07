@@ -135,9 +135,15 @@ async def summaries(
 def player_summary(player: Player, club: Club) -> PlayerSummary:
     return PlayerSummary(
         **{name: getattr(player, name) for name in COPIED_FIELDS},
-        club=ClubSummary(id=club.id, name=club.name, short_name=club.short_name),
+        club=club_summary(club),
         position=POSITION_CODES[player.position],
         status=STATUSES[player.status],
+    )
+
+
+def club_summary(club: Club) -> ClubSummary:
+    return ClubSummary(
+        id=club.id, code=club.code, name=club.name, short_name=club.short_name
     )
 
 

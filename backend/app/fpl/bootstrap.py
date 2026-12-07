@@ -1,11 +1,18 @@
 """Typed models of FPL's `bootstrap-static` response."""
 
 from enum import IntEnum
-from typing import Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import AwareDatetime, BaseModel, Field, ValidationError
+from pydantic import AwareDatetime, BaseModel, BeforeValidator, Field, ValidationError
 
 from app.fpl.errors import FplShapeError
+
+
+def null_as_zero(value: Any) -> Any:
+    return 0 if value is None else value
+
+
+ImageCode = Annotated[int, BeforeValidator(null_as_zero)]
 
 
 class Position(IntEnum):
@@ -17,6 +24,7 @@ class Position(IntEnum):
 
 class Club(BaseModel):
     id: int
+    code: ImageCode = 0
     name: str
     short_name: str
 
@@ -32,6 +40,7 @@ class Gameweek(BaseModel):
 
 class Player(BaseModel):
     id: int
+    code: ImageCode = 0
     first_name: str
     second_name: str
     web_name: str
