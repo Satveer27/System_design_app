@@ -904,6 +904,7 @@ export default class Component extends DCLogic {
       rot,
       gameweekSection: this.props.gameweekSection,
       accountEntry: this.props.accountEntry,
+      navMenu: this.props.navMenu,
       storyFallback: this.props.storyFallback,
       hasStory: ready, noStory: !ready,
       follow: this.followVals(),
