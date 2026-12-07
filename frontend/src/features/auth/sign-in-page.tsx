@@ -1,0 +1,100 @@
+import { useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router'
+
+import { Field, FormMessage, textField, TextLink } from '@/components/form'
+
+import { AuthForm, AuthPage } from './auth-page'
+import { useReturnTo, withReturnTo } from './return-to'
+import { useSignIn } from './use-auth-mutations'
+import {
+  emailError,
+  failureMessage,
+  type FieldErrors,
+  hasErrors,
+  hasStatus,
+  requiredPasswordError,
+} from './validation'
+
+const UNVERIFIED_STATUS = 403
+
+export function SignInPage() {
+  const [params] = useSearchParams()
+  const returnTo = useReturnTo()
+  const navigate = useNavigate()
+  const signIn = useSignIn()
+  const [errors, setErrors] = useState<FieldErrors<'email' | 'password'>>({})
+
+  function handleSubmit(form: FormData) {
+    const email = textField(form, 'email').trim()
+    const password = textField(form, 'password')
+    const found = { email: emailError(email), password: requiredPasswordError(password) }
+    setErrors(found)
+    if (hasErrors(found)) {
+      signIn.reset()
+      return
+    }
+    signIn.mutate({ email, password }, { onSuccess: () => navigate(returnTo, { replace: true }) })
+  }
+
+  return (
+    <AuthPage
+      title="Sign in"
+      statement="Sign in."
+      followUp="Back to your Plans."
+      footer={
+        <>
+          <p>
+            No account? <TextLink to={withReturnTo('/sign-up', returnTo)}>Sign up</TextLink>
+          </p>
+          <p>
+            <TextLink to="/forgot-password">Forgot your password?</TextLink>
+          </p>
+        </>
+      }
+    >
+      {params.get('notice') === 'password_changed' && (
+        <FormMessage tone="ok">Password changed. Sign in with your new password.</FormMessage>
+      )}
+      {params.get('error') === 'link_invalid' && (
+        <FormMessage tone="bad">
+          This link is invalid or has expired.{' '}
+          <TextLink to={withReturnTo('/resend-verification', returnTo)}>Send a new link</TextLink>
+        </FormMessage>
+      )}
+      <AuthForm submitLabel="Sign in" pending={signIn.isPending} onSubmit={handleSubmit}>
+        <Field
+          label="Email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          maxLength={254}
+          error={errors.email}
+        />
+        <Field
+          label="Password"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          maxLength={128}
+          error={errors.password}
+        />
+        {signIn.error && (
+          <FormMessage tone="bad">
+            {failureMessage(signIn.error)}
+            {hasStatus(signIn.error, UNVERIFIED_STATUS) && (
+              <>
+                {' '}
+                <TextLink
+                  to={withReturnTo('/resend-verification', returnTo)}
+                  state={{ email: signIn.variables?.email }}
+                >
+                  Send the verification email again
+                </TextLink>
+              </>
+            )}
+          </FormMessage>
+        )}
+      </AuthForm>
+    </AuthPage>
+  )
+}
