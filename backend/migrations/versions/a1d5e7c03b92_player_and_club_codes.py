@@ -25,7 +25,6 @@ def upgrade() -> None:
             table,
             sa.Column("code", sa.Integer(), nullable=False, server_default="0"),
         )
-        op.alter_column(table, "code", server_default=None)
 
 
 def downgrade() -> None:

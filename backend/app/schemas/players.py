@@ -4,6 +4,7 @@ from enum import IntEnum, StrEnum
 from pydantic import BaseModel
 
 from app.schemas.fixtures import ClubRef
+from app.schemas.image_code import ImageCode
 
 
 class PositionCode(StrEnum):
@@ -57,14 +58,14 @@ class TopLimit(IntEnum):
 
 class ClubSummary(BaseModel):
     id: int
-    code: int
+    code: ImageCode
     name: str
     short_name: str
 
 
 class PlayerSummary(BaseModel):
     id: int
-    code: int
+    code: ImageCode
     web_name: str
     first_name: str
     second_name: str

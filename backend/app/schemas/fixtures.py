@@ -2,10 +2,12 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
+from app.schemas.image_code import ImageCode
+
 
 class ClubRef(BaseModel):
     id: int
-    code: int
+    code: ImageCode
     short_name: str
 
 

@@ -299,3 +299,21 @@ async def test_player_fixture_stats_are_stored_once_per_player_and_fixture(
 
     with pytest.raises(IntegrityError):
         await db_session.execute(insert(PlayerFixtureStats).values(row))
+
+
+async def test_a_club_and_a_player_saved_without_a_code_get_code_0(
+    db_session: AsyncSession,
+) -> None:
+    club = Club(id=99, name="New", short_name="NEW", fetched_at=FETCHED_AT)
+    player = make_player(99)
+    player.id = 9999
+    await save(db_session, club)
+    stored_columns = {
+        column.name: getattr(player, column.name)
+        for column in Player.__table__.columns
+        if column.name != "code" and getattr(player, column.name) is not None
+    }
+    await db_session.execute(insert(Player).values(stored_columns))
+
+    assert await db_session.scalar(select(Club.code).where(Club.id == 99)) == 0
+    assert await db_session.scalar(select(Player.code).where(Player.id == 9999)) == 0

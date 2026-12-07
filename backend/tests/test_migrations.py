@@ -352,8 +352,8 @@ def test_codes_are_added_not_null_to_existing_rows_and_removed(
     command.upgrade(config, "a1d5e7c03b92")
 
     assert asyncio.run(query_sql(CODE_COLUMNS)) == [
-        ("clubs", "NO", None),
-        ("players", "NO", None),
+        ("clubs", "NO", "0"),
+        ("players", "NO", "0"),
     ]
     assert asyncio.run(query_sql("SELECT code FROM clubs")) == [(0,)]
     assert asyncio.run(query_sql("SELECT code FROM players")) == [(0,)]
