@@ -78,12 +78,7 @@ function PlayerRow({ player, by }: { player: PlayerSummary; by: TopBy }) {
     <TableRow className="h-12 hover:bg-transparent">
       <TableCell className="w-full max-w-0 py-1 pl-0">
         <div className="flex items-center gap-3">
-          <PlayerPortrait
-            code={player.code}
-            name={player.web_name}
-            position={player.position}
-            className="hidden @[17rem]:block"
-          />
+          <PlayerPortrait code={player.code} name={player.web_name} position={player.position} />
           <div className="min-w-0">
             <Link
               to={`/players/${player.id}`}
@@ -118,30 +113,28 @@ type PositionTableProps = { name: string; players: PlayerSummary[]; by: TopBy }
 
 function PositionTable({ name, players, by }: PositionTableProps) {
   return (
-    <div className="@container">
-      <Table>
-        <TableCaption className="sr-only">
-          {name} ranked by {RANKINGS[by].label.toLowerCase()}
-        </TableCaption>
-        <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            <TableHead className="pl-0">{name}</TableHead>
-            <TableHead className="text-right">Price</TableHead>
-            <TableHead className="text-right">{RANKINGS[by].column}</TableHead>
-            <TableHead className="pr-0 text-right text-fpl">
-              <abbr title="FPL's expected points for the next gameweek" className="no-underline">
-                FPL
-              </abbr>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {players.map((player) => (
-            <PlayerRow key={player.id} player={player} by={by} />
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+    <Table>
+      <TableCaption className="sr-only">
+        {name} ranked by {RANKINGS[by].label.toLowerCase()}
+      </TableCaption>
+      <TableHeader>
+        <TableRow className="hover:bg-transparent">
+          <TableHead className="pl-0">{name}</TableHead>
+          <TableHead className="text-right">Price</TableHead>
+          <TableHead className="text-right">{RANKINGS[by].column}</TableHead>
+          <TableHead className="pr-0 text-right text-fpl">
+            <abbr title="FPL's expected points for the next gameweek" className="no-underline">
+              FPL
+            </abbr>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {players.map((player) => (
+          <PlayerRow key={player.id} player={player} by={by} />
+        ))}
+      </TableBody>
+    </Table>
   )
 }
 
@@ -153,7 +146,7 @@ function PositionTables({ top, by, stale }: PositionTablesProps) {
       <Tile
         aria-label="Top players in each position"
         className={cn(
-          'grid gap-x-8 gap-y-6 p-4 transition-opacity duration-200 sm:grid-cols-2 sm:p-6',
+          'grid gap-x-8 gap-y-6 p-4 transition-opacity duration-200 sm:p-6 @[39rem]:grid-cols-2',
           stale && 'opacity-60',
         )}
       >
@@ -219,7 +212,10 @@ export function TopPlayersPanel({ className }: { className?: string }) {
   const query = useTopPlayers(by)
 
   return (
-    <section aria-labelledby="top-players-heading" className={cn('flex flex-col gap-4', className)}>
+    <section
+      aria-labelledby="top-players-heading"
+      className={cn('@container flex flex-col gap-4', className)}
+    >
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <h3 id="top-players-heading" className="text-xl font-semibold tracking-[-0.03em]">
           Top players
