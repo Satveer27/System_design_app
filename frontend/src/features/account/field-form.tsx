@@ -20,6 +20,8 @@ type FieldFormProps = {
   toChanges: (value: string) => AccountChanges
   /** What to say for each error status the API answers with. */
   errorMessages: Record<number, string>
+  /** What to say after a save, given the value the account now holds. "Saved" when left out. */
+  describeSave?: (savedValue: string) => string
 }
 
 function saveErrorMessage(error: Error, messages: Record<number, string>): string {
@@ -36,6 +38,7 @@ export function FieldForm({
   findProblem,
   toChanges,
   errorMessages,
+  describeSave,
 }: FieldFormProps) {
   const id = useId()
   const [value, setValue] = useState(savedValue)
@@ -92,7 +95,9 @@ export function FieldForm({
         )}
       </p>
       <p role="status" className="empty:hidden">
-        {isSuccess && isUnchanged && <StatusIndicator status="ok" label="Saved" />}
+        {isSuccess && isUnchanged && (
+          <StatusIndicator status="ok" label={describeSave?.(savedValue) ?? 'Saved'} />
+        )}
       </p>
       <p id={`${id}-help`} className="text-xs text-muted-foreground">
         {help}

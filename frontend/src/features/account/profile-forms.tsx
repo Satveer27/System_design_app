@@ -41,6 +41,10 @@ function teamIdProblem(teamId: string): string | null {
   return teamId === '' || isTeamId ? null : 'Enter the ID as a whole number, such as 4120337.'
 }
 
+function teamSaveMessage(teamId: string): string {
+  return teamId === '' ? 'Team unlinked' : 'Team linked'
+}
+
 export function UsernameForm({ user }: { user: User }) {
   return (
     <FieldForm
@@ -65,6 +69,7 @@ export function TeamIdForm({ user }: { user: User }) {
       findProblem={teamIdProblem}
       toChanges={(teamId) => ({ fpl_team_id: teamId === '' ? null : Number(teamId) })}
       errorMessages={TEAM_ID_ERRORS}
+      describeSave={teamSaveMessage}
     />
   )
 }
