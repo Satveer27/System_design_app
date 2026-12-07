@@ -119,7 +119,7 @@ async def get_detail(client: AsyncClient, player_id: int = PLAYER_ID) -> dict[st
 def expected_match(
     gameweek: int,
     fixture_id: int,
-    opponent: tuple[int, str],
+    opponent: tuple[int, int, str],
     was_home: bool,
     minutes: int,
     points: int,
@@ -128,7 +128,7 @@ def expected_match(
     return {
         "gameweek": gameweek,
         "fixture_id": fixture_id,
-        "opponent": {"id": opponent[0], "short_name": opponent[1]},
+        "opponent": {"id": opponent[0], "code": opponent[1], "short_name": opponent[2]},
         "was_home": was_home,
         "minutes": minutes,
         "total_points": points,
@@ -148,6 +148,8 @@ async def test_detail_returns_the_contract_shape(
     assert set(body) == DETAIL_KEYS
     assert body["web_name"] == "Petrović"
     assert body["club"]["id"] == CLUB_ID
+    assert body["club"]["code"] == 91
+    assert body["code"] == 457569
     assert body["total_points"] == 38
     assert body["data_updated_at"] == "2026-11-30T12:00:00Z"
     assert body["season"] == {
@@ -161,12 +163,14 @@ async def test_detail_returns_the_contract_shape(
         "expected_goals": 0.0,
         "expected_assists": 0.0,
     }
-    assert body["gameweeks"][0] == expected_match(1, 8, (15, "MCI"), False, 90, 2, 13)
-    assert body["best_match"] == expected_match(8, 79, (16, "MUN"), False, 90, 7, 27)
-    assert body["worst_match"] == expected_match(6, 53, (6, "CHE"), False, 90, 0, -8)
+    assert body["gameweeks"][0] == expected_match(
+        1, 8, (15, 43, "MCI"), False, 90, 2, 13
+    )
+    assert body["best_match"] == expected_match(8, 79, (16, 1, "MUN"), False, 90, 7, 27)
+    assert body["worst_match"] == expected_match(6, 53, (6, 8, "CHE"), False, 90, 0, -8)
     assert body["upcoming"][0] == {
         "gameweek": 13,
-        "opponent": {"id": 5, "short_name": "BHA"},
+        "opponent": {"id": 5, "code": 36, "short_name": "BHA"},
         "was_home": True,
         "difficulty": 4,
         "kickoff_time": "2026-12-02T20:15:00Z",

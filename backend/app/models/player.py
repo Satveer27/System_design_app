@@ -12,6 +12,7 @@ class Player(FetchedFromFpl, Base):
     __tablename__ = "players"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    code: Mapped[int] = mapped_column(server_default="0")
     first_name: Mapped[str]
     second_name: Mapped[str]
     web_name: Mapped[str]

@@ -103,10 +103,11 @@ async def test_list_returns_the_contract_shape(
     assert [item for item in body["items"] if item["id"] == 1] == [
         {
             "id": 1,
+            "code": 154561,
             "web_name": "Raya",
             "first_name": "David",
             "second_name": "Raya Martín",
-            "club": {"id": 1, "name": "Arsenal", "short_name": "ARS"},
+            "club": {"id": 1, "code": 3, "name": "Arsenal", "short_name": "ARS"},
             "position": "GK",
             "price": 6.2,
             "total_points": 63,
@@ -444,6 +445,20 @@ async def test_top_returns_five_per_position_by_total_points(
         assert {item["position"] for item in items} == {code}
         points = [item["total_points"] for item in items]
         assert points == sorted(points, reverse=True)
+
+
+async def test_top_players_carry_their_own_and_their_club_code(
+    players_client: AsyncClient, stored_players: list[Player]
+) -> None:
+    body = await get_top(players_client)
+
+    source = {player.id: player for player in BOOTSTRAP.players}
+    club_codes = {club.id: club.code for club in BOOTSTRAP.clubs}
+    items = body["GK"] + body["DEF"] + body["MID"] + body["FWD"]
+    assert len(items) == 20
+    for item in items:
+        assert item["code"] == source[item["id"]].code
+        assert item["club"]["code"] == club_codes[item["club"]["id"]]
 
 
 async def test_top_matches_the_best_available_players(

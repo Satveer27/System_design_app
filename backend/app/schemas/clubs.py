@@ -3,9 +3,12 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from app.schemas.image_code import ImageCode
+
 
 class TableClub(BaseModel):
     id: int
+    code: ImageCode
     name: str
     short_name: str
 

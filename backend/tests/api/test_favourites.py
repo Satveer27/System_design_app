@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import FavouriteClub, FavouritePlayer, Player, User
 from app.schemas.players import PlayerSummary
+from tests.api.stored_responses import BOOTSTRAP
 from tests.api.test_plans import csrf_headers
 
 KINDS = ["players", "clubs"]
@@ -49,8 +50,12 @@ async def test_listing_has_the_contract_shape(
     assert body["data_updated_at"] is not None
     assert [item["id"] for item in body["players"]] == [player.id]
     assert set(body["players"][0]) == set(PlayerSummary.model_fields)
-    assert set(body["clubs"][0]) == {"id", "name", "short_name"}
+    assert set(body["clubs"][0]) == {"id", "code", "name", "short_name"}
     assert body["clubs"][0]["id"] == player.club_id
+    club_code = next(c.code for c in BOOTSTRAP.clubs if c.id == player.club_id)
+    assert body["clubs"][0]["code"] == club_code
+    assert body["players"][0]["code"] == player.code
+    assert body["players"][0]["club"]["code"] == club_code
 
 
 @pytest.mark.parametrize("kind", KINDS)
