@@ -1,4 +1,5 @@
 import type { LeagueTableRow } from '@/api/clubs'
+import { PINNED_FIRST_COLUMN, SEPARATE_BORDERS } from '@/components/pinned-column'
 import {
   Table,
   TableBody,
@@ -36,13 +37,8 @@ const XG_COLUMNS = [
 
 const HEAD = 'h-10 font-mono text-[10px] font-normal tracking-[0.08em] text-faint uppercase'
 const NUMBER = 'text-right font-mono text-[13px] tabular-nums'
-/** Pinned while the table scrolls; a 4px fill on its left covers the scroll container's edge. */
-const STICKY_POSITION =
-  'sticky left-0 z-10 w-10 min-w-10 bg-card shadow-[-4px_0_0_var(--surface)]'
+const STICKY_POSITION = cn(PINNED_FIRST_COLUMN, 'w-10 min-w-10')
 const STICKY_CLUB = 'sticky left-10 z-10 bg-card'
-/** Separate borders, with the row lines drawn on the cells. */
-const TABLE =
-  'border-separate border-spacing-0 [&_td]:border-divider [&_th]:border-b [&_th]:border-divider [&_tbody_tr:not(:last-child)_td]:border-b'
 
 function Abbr({ short, full }: { short: string; full: string }) {
   return (
@@ -113,7 +109,7 @@ function LeagueTableBodyRow({ row }: { row: LeagueTableRow }) {
 
 export function LeagueTable({ rows, gameweek }: { rows: LeagueTableRow[]; gameweek: number }) {
   return (
-    <Table className={TABLE}>
+    <Table className={SEPARATE_BORDERS}>
       <TableCaption className="sr-only">
         Premier League table after gameweek {gameweek}
       </TableCaption>

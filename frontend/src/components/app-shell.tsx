@@ -8,6 +8,7 @@ import { cn, FOCUS_RING } from '@/lib/utils'
 export const REPOSITORY_URL = 'https://github.com/Satveer27/System_design_app'
 
 const NAV_LINKS = [
+  { to: '/players', label: 'Players' },
   { to: '/clubs', label: 'Clubs' },
   { to: '/fixtures', label: 'Fixtures' },
   { to: '/insights', label: 'Insights' },
