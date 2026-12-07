@@ -1,3 +1,9 @@
+import { createElement, Fragment } from 'react'
+
+import { ClubCrest } from '@/components/club-crest'
+import { difficultySurface } from '@/components/fixture-chip'
+import { PlayerPhoto } from '@/components/player-portrait'
+
 import { countdownTo, twoDigits } from '../countdown'
 import { DCLogic } from '../dc-logic'
 
@@ -36,15 +42,25 @@ export default class Component extends DCLogic {
   pl(id) { return this.props.story.players[id]; }
   hasStory() { return !!(this.props.story && this.state.squad); }
   tone(pos) { return { GK: '#636366', DEF: '#8E8E93', MID: '#C7C7CC', FWD: '#F5F5F7' }[pos] || '#C7C7CC'; }
+  photo(p, closeUp = true) { return createElement(PlayerPhoto, { code: p.code, name: p.name, position: p.position, closeUp }); }
   diffBg(d) { return ['#E5E5EA', '#E5E5EA', '#E5E5EA', '#8E8E93', '#3A3A3F', '#232327'][d] || '#8E8E93'; }
   diffFg(d) { return d >= 4 ? '#F5F5F7' : '#111113'; }
   price(p) { return '£' + p.price.toFixed(1) + 'm'; }
-  fixShort(p) { return p.fixtures.map((f) => f.opponent + ' ' + f.venue).join(' · ') || 'None left'; }
+  crest(club, surface, crestClassName = 'size-[1.2em]') { return createElement(ClubCrest, { club, surface, className: 'gap-[0.4em]', crestClassName }); }
+  meta(p, ...details) { return createElement(Fragment, null, this.crest(p.club), ' · ' + details.join(' · ')); }
+  fixShort(p) {
+    if (!p.fixtures.length) return 'None left';
+    const fixtures = p.fixtures.map((f) => createElement('span', null, this.crest(f.opponent, 'dark', 'size-[1em]'), ' ' + f.venue));
+    return createElement('span', { className: 'flex gap-[0.6em]' }, ...fixtures);
+  }
   fixtureVals(p) {
-    return p.fixtures.map((f) => ({
-      opponent: f.opponent, venue: f.venue === 'H' ? 'Home' : 'Away', code: f.opponent + ' ' + f.venue,
-      difficulty: String(f.difficulty), bg: this.diffBg(f.difficulty), fg: this.diffFg(f.difficulty)
-    }));
+    return p.fixtures.map((f) => {
+      const chip = this.crest(f.opponent, difficultySurface(f.difficulty));
+      return {
+        opponent: this.crest(f.opponent), chip, venue: f.venue === 'H' ? 'Home' : 'Away', code: createElement(Fragment, null, chip, ' ' + f.venue),
+        difficulty: String(f.difficulty), bg: this.diffBg(f.difficulty), fg: this.diffFg(f.difficulty)
+      };
+    });
   }
   seasonStats(p) {
     return [['Season points', p.points], ['Goals', p.goals], ['Assists', p.assists], ['Clean sheets', p.cleanSheets], ['Bonus', p.bonus]]
@@ -52,7 +68,7 @@ export default class Component extends DCLogic {
   }
   playerLabel(p) {
     const fitness = p.availability === 'out' ? ', out' : (p.availability === 'doubt' ? ', a doubt' : '');
-    return p.name + ', ' + p.club + ' ' + p.position + ', ' + this.price(p) + ', FPL expects ' + p.expected.toFixed(1) + ' points' + fitness;
+    return p.name + ', ' + p.club.short_name + ' ' + p.position + ', ' + this.price(p) + ', FPL expects ' + p.expected.toFixed(1) + ' points' + fitness;
   }
   expectedTotal(starters, captainId) {
     return starters.reduce((t, p) => t + p.expected * (p.id === captainId ? 2 : 1), 0);
@@ -452,9 +468,9 @@ export default class Component extends DCLogic {
     const over = total - 100;
     const budgetOk = over <= 0.0001;
     const clubs = {};
-    squad.forEach((p) => { clubs[p.club] = (clubs[p.club] || 0) + 1; });
+    squad.forEach((p) => { clubs[p.club.short_name] = (clubs[p.club.short_name] || 0) + 1; });
     const busted = Object.keys(clubs).filter((c) => clubs[c] > 3);
-    squad.forEach((p) => { if (busted.includes(p.club)) flags.add(p.id); });
+    squad.forEach((p) => { if (busted.includes(p.club.short_name)) flags.add(p.id); });
     const need = { GK: 2, DEF: 5, MID: 5, FWD: 3 };
     const have = { GK: 0, DEF: 0, MID: 0, FWD: 0 };
     squad.forEach((p) => { have[p.position] += 1; });
@@ -495,7 +511,7 @@ export default class Component extends DCLogic {
     const target = st.dropId === p.id;
     const popped = st.popIds.includes(p.id);
     return {
-      id: p.id, name: p.name, tone: this.tone(p.position),
+      id: p.id, name: p.name, photo: this.photo(p),
       expected: p.expected.toFixed(1),
       isCaptain: cap, flagged: flags.has(p.id),
       doubt: p.availability !== 'fit', doubtText: p.availabilityLabel,
@@ -531,8 +547,8 @@ export default class Component extends DCLogic {
       expected: this.expectedTotal(starters, st.captain).toFixed(1),
       hasSel: !!selP, noSel: !selP,
       sel: selP ? Object.assign({
-        name: selP.name, tone: this.tone(selP.position),
-        meta: selP.club + ' · ' + selP.position + ' · ' + this.price(selP),
+        name: selP.name, photo: this.photo(selP),
+        meta: this.meta(selP, selP.position, this.price(selP)),
         status: selIn ? (st.captain === selP.id ? 'Starting · captain' : 'Starting') : 'On the bench',
         stats: this.seasonStats(selP), fix: this.fixtureVals(selP)
       }, this.odo(selP.expected)) : {},
@@ -542,7 +558,7 @@ export default class Component extends DCLogic {
       market: st.market.map((id) => {
         const m = this.pl(id);
         return {
-          name: m.name, tone: this.tone(m.position), meta: m.club + ' · ' + m.position, expected: m.expected.toFixed(1), price: this.price(m),
+          name: m.name, photo: this.photo(m), meta: this.meta(m, m.position), expected: m.expected.toFixed(1), price: this.price(m),
           disabled: !selP, opacity: selP ? '1' : '0.45',
           aria: selP ? 'Bring in ' + m.name + ' for ' + selP.name : 'Bring in ' + m.name + '. Select a player to replace first.',
           bring: () => this.bringIn(m.id)
@@ -551,7 +567,7 @@ export default class Component extends DCLogic {
       msg: st.msg,
       reset: () => this.setState(Object.assign(this.freshSquad(), { msg: 'Squad reset.', popIds: [], dragId: null, dropId: null })),
       dragging: !!dragP,
-      ghost: dragP ? { name: dragP.name, tone: this.tone(dragP.position) } : { name: '', tone: '#8E8E93' }
+      ghost: dragP ? { name: dragP.name, photo: this.photo(dragP) } : { name: '', photo: null }
     };
   }
 
@@ -588,7 +604,7 @@ export default class Component extends DCLogic {
         const y = (vis ? pos[p.id] : i) * 46;
         const fav = st.favs.includes(p.id);
         return {
-          id: p.id, name: p.name, meta: p.club + ' · ' + p.position, tone: this.tone(p.position),
+          id: p.id, name: p.name, meta: this.meta(p, p.position), photo: this.photo(p),
           price: '£' + p.price.toFixed(1), form: p.form.toFixed(1), expected: p.expected.toFixed(1),
           bar: ((p.expected / best) * 100).toFixed(1) + '%',
           y: y + 'px', o: vis ? '1' : '0', sc: vis ? '1' : '0.97', pe: vis ? 'auto' : 'none', hidden: vis ? 'false' : 'true', inert: !vis,
@@ -634,7 +650,7 @@ export default class Component extends DCLogic {
       ['Next three', this.fixShort(p)],
       ['Our Prediction', 'Arriving January']
     ];
-    const fromClub = story.squad.filter((id) => this.pl(id).club === p.club).length;
+    const fromClub = story.squad.filter((id) => this.pl(id).club.id === p.club.id).length;
     return Object.assign(this.hxVals(order[idx], flat), this.odo(p.expected), {
       open, closed: !open,
       px: open ? '-300px' : '0px',
@@ -644,7 +660,7 @@ export default class Component extends DCLogic {
       aria: open ? 'Close ' + p.name + "'s story" : 'Open ' + p.name + "'s story",
       toggle: () => setOpen(!open),
       close: () => setOpen(false),
-      name: p.name, meta: p.club + ' · ' + p.position + ' · ' + this.price(p), tone: this.tone(p.position),
+      name: p.name, meta: this.meta(p, p.position, this.price(p)), photo: this.photo(p, false),
       c1: { label: calls[0][0], value: calls[0][1] }, c2: { label: calls[1][0], value: calls[1][1] }, c3: { label: calls[2][0], value: calls[2][1] },
       c4: { label: calls[3][0], value: calls[3][1] }, c5: { label: calls[4][0], value: calls[4][1] }, c6: { label: calls[5][0], value: calls[5][1] },
       lineOff: open ? '1' : '0', expanded: open ? 'true' : 'false',
@@ -652,13 +668,13 @@ export default class Component extends DCLogic {
       form: p.form.toFixed(1), season: p.points + ' points this season',
       checks: [
         { t: 'Fits the budget', v: this.price(p) },
-        { t: 'Club limit', v: fromClub + ' of 3 from ' + p.club },
+        { t: 'Club limit', v: createElement(Fragment, null, fromClub + ' of 3 ', this.crest(p.club)) },
         { t: 'Position', v: p.position }
       ],
       players: order.map((id, k) => {
         const q = this.pl(id);
         const on = k === idx;
-        return { name: q.name, tone: this.tone(q.position), pressed: on ? 'true' : 'false', bg: on ? '#F5F5F7' : 'transparent', fg: on ? '#000000' : '#A1A1A6', bd: on ? '#F5F5F7' : '#2C2C31', pick: () => pickK(k) };
+        return { name: q.name, photo: this.photo(q), pressed: on ? 'true' : 'false', bg: on ? '#F5F5F7' : 'transparent', fg: on ? '#000000' : '#A1A1A6', bd: on ? '#F5F5F7' : '#2C2C31', pick: () => pickK(k) };
       })
     });
   }
@@ -690,7 +706,7 @@ export default class Component extends DCLogic {
     const out = p.availability === 'out';
     return {
       left: (at[0] - (onBench ? 55 : 50)).toFixed(2) + 'px', top: (at[1] - (onBench ? 20.46 : 27.28)).toFixed(2) + 'px',
-      name: p.name, tone: this.tone(p.position),
+      name: p.name, photo: this.photo(p),
       expected: onBench && out ? 'Out' : p.expected.toFixed(1),
       isCaptain: cap, isSigning: p.id === this.signingId(), out,
       doubt: p.availability === 'doubt', doubtText: p.availabilityLabel,
@@ -732,7 +748,7 @@ export default class Component extends DCLogic {
       sceneLabel: "The landing scene. It opens on one player's card with his form, price, ownership, FPL's expected points and next three fixtures. Scrolling pulls the camera back until he is one token on a pitch of 15 real players, with the bench below, FPL's expected score for the eleven, rule checks, a list of cheap players, a sample tier list and a sample scorecard around it.",
       pop: {
         l: left + 'px', t: top + 'px', o: sel ? '1' : '0', y: sel ? '0px' : '10px', sc: sel ? '1' : '0.96', pe: sel ? 'auto' : 'none', hidden: sel ? 'false' : 'true', inert: !sel,
-        name: q.name, meta: q.club + ' · ' + q.position + ' · ' + this.price(q), status,
+        name: q.name, meta: this.meta(q, q.position, this.price(q)), status,
         form: q.form.toFixed(1), expected: q.expected.toFixed(1), owned: q.ownership.toFixed(1) + '%',
         fix: this.fixtureVals(q),
         close: () => this.setState({ hxSel: null })
@@ -763,7 +779,7 @@ export default class Component extends DCLogic {
       return picked;
     };
     const tiers = [take((a, b) => b.expected - a.expected), take((a, b) => b.points - a.points), take((a, b) => a.ownership - b.ownership)];
-    return tiers.flat().map((p) => ({ name: p.name, tone: this.tone(p.position) }));
+    return tiers.flat().map((p) => ({ name: p.name, photo: this.photo(p) }));
   }
 
   heroSideVals(pos) {
@@ -783,7 +799,7 @@ export default class Component extends DCLogic {
       count: listed.length + ' of ' + (story.squad.length + story.market.length),
       rows: listed.map((p, k) => ({
         at: (0.62 + k * 0.04).toFixed(2), bg: p.id === signing ? '#1C1C1F' : 'transparent',
-        name: p.name, meta: p.club + ' · ' + p.position, tone: this.tone(p.position), price: this.price(p), expected: p.expected.toFixed(1)
+        name: p.name, meta: this.meta(p, p.position), photo: this.photo(p), price: this.price(p), expected: p.expected.toFixed(1)
       })),
       tier: this.heroTiers(starters),
       formation: checks.formation,
@@ -885,7 +901,7 @@ export default class Component extends DCLogic {
     if (!this.hasStory()) return [0, 1, 2].map(() => ({ name: 'A player you follow', meta: '' }));
     return this.props.story.heroes.slice(0, 3).map((id) => {
       const p = this.pl(id);
-      return { name: p.name, meta: p.club + ' · ' + p.position };
+      return { name: p.name, meta: this.meta(p, p.position) };
     });
   }
 

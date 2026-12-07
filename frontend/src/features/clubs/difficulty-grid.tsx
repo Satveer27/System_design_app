@@ -1,5 +1,6 @@
 import type { ClubDifficulty, DifficultyCell, DifficultyFixture } from '@/api/fixtures'
-import { DIFFICULTY_STYLES } from '@/components/fixture-chip'
+import { ClubCrest } from '@/components/club-crest'
+import { DIFFICULTY_STYLES, difficultySurface } from '@/components/fixture-chip'
 import {
   Table,
   TableBody,
@@ -21,8 +22,13 @@ const BLOCK =
 function FixtureBlock({ fixture }: { fixture: DifficultyFixture }) {
   return (
     <div className={cn(BLOCK, DIFFICULTY_STYLES[fixture.difficulty])}>
-      <span>
-        {fixture.opponent.short_name} {venue(fixture.was_home)}
+      <span className="flex items-center gap-1.5">
+        <ClubCrest
+          club={fixture.opponent}
+          surface={difficultySurface(fixture.difficulty)}
+          crestClassName="hidden sm:block"
+        />
+        {venue(fixture.was_home)}
       </span>
       <span className="text-xs font-semibold tabular-nums sm:text-[13px]">
         <span className="sr-only">, difficulty </span>
@@ -60,7 +66,11 @@ function ClubRow({ club }: { club: ClubDifficulty }) {
   return (
     <TableRow className="hover:bg-transparent">
       <th scope="row" className="text-left font-medium">
-        {club.club.short_name}
+        <ClubCrest
+          club={club.club}
+          className="max-sm:flex-col max-sm:gap-0.5 max-sm:leading-none"
+          crestClassName="max-sm:size-3.5"
+        />
       </th>
       {club.cells.map((cell) => (
         <TableCell key={cell.gameweek} className="h-auto p-0">

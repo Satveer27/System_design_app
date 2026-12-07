@@ -3,7 +3,9 @@ import { Link } from 'react-router'
 
 import type { PlayerSummary, Position, TopBy, TopPlayers } from '@/api/players'
 import { Tile } from '@/components/bento'
+import { ClubCrest } from '@/components/club-crest'
 import { LastUpdated } from '@/components/last-updated'
+import { PlayerPortrait } from '@/components/player-portrait'
 import { EmptyState, ErrorState } from '@/components/states'
 import { StatusIndicator } from '@/components/status-indicator'
 import { Button } from '@/components/ui/button'
@@ -75,21 +77,31 @@ function PlayerRow({ player, by }: { player: PlayerSummary; by: TopBy }) {
   return (
     <TableRow className="h-12 hover:bg-transparent">
       <TableCell className="w-full max-w-0 py-1 pl-0">
-        <Link
-          to={`/players/${player.id}`}
-          className="block truncate font-medium underline-offset-4 hover:underline"
-        >
-          {player.web_name}
-        </Link>
-        <span className="flex items-center gap-2 font-mono text-[11px] text-muted-foreground">
-          {player.club.short_name}
-          {player.status !== 'available' && (
-            <StatusIndicator
-              status={PLAYER_STATUSES[player.status].status}
-              label={availabilityLabel(player.status, player.chance_of_playing_next_round)}
-            />
-          )}
-        </span>
+        <div className="flex items-center gap-3">
+          <PlayerPortrait
+            code={player.code}
+            name={player.web_name}
+            position={player.position}
+            className="hidden @[17rem]:block"
+          />
+          <div className="min-w-0">
+            <Link
+              to={`/players/${player.id}`}
+              className="block truncate font-medium underline-offset-4 hover:underline"
+            >
+              {player.web_name}
+            </Link>
+            <span className="flex items-center gap-2 font-mono text-[11px] text-muted-foreground">
+              <ClubCrest club={player.club} crestClassName="size-3.5" />
+              {player.status !== 'available' && (
+                <StatusIndicator
+                  status={PLAYER_STATUSES[player.status].status}
+                  label={availabilityLabel(player.status, player.chance_of_playing_next_round)}
+                />
+              )}
+            </span>
+          </div>
+        </div>
       </TableCell>
       <TableCell className={cn(NUMBER, 'text-muted-foreground')}>
         {formatPrice(player.price)}
@@ -106,28 +118,30 @@ type PositionTableProps = { name: string; players: PlayerSummary[]; by: TopBy }
 
 function PositionTable({ name, players, by }: PositionTableProps) {
   return (
-    <Table>
-      <TableCaption className="sr-only">
-        {name} ranked by {RANKINGS[by].label.toLowerCase()}
-      </TableCaption>
-      <TableHeader>
-        <TableRow className="hover:bg-transparent">
-          <TableHead className="pl-0">{name}</TableHead>
-          <TableHead className="text-right">Price</TableHead>
-          <TableHead className="text-right">{RANKINGS[by].column}</TableHead>
-          <TableHead className="pr-0 text-right text-fpl">
-            <abbr title="FPL's expected points for the next gameweek" className="no-underline">
-              FPL
-            </abbr>
-          </TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {players.map((player) => (
-          <PlayerRow key={player.id} player={player} by={by} />
-        ))}
-      </TableBody>
-    </Table>
+    <div className="@container">
+      <Table>
+        <TableCaption className="sr-only">
+          {name} ranked by {RANKINGS[by].label.toLowerCase()}
+        </TableCaption>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead className="pl-0">{name}</TableHead>
+            <TableHead className="text-right">Price</TableHead>
+            <TableHead className="text-right">{RANKINGS[by].column}</TableHead>
+            <TableHead className="pr-0 text-right text-fpl">
+              <abbr title="FPL's expected points for the next gameweek" className="no-underline">
+                FPL
+              </abbr>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {players.map((player) => (
+            <PlayerRow key={player.id} player={player} by={by} />
+          ))}
+        </TableBody>
+      </Table>
+    </div>
   )
 }
 
