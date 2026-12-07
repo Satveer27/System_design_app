@@ -3,10 +3,13 @@ import type { RouteObject } from 'react-router'
 import { AppShell } from '@/components/app-shell'
 import { RootLayout } from '@/components/root-layout'
 import { LoadingTiles } from '@/components/states'
+import { AccountPage } from '@/features/account/account-page'
+import { RequireUser } from '@/features/auth/require-user'
 import { ClubsPage } from '@/features/clubs/clubs-page'
 import { FixturesPage } from '@/features/clubs/fixtures-page'
 import { HomePage } from '@/features/home/home-page'
 import { InsightsPage } from '@/features/insights/insights-page'
+import { PrivacyPage } from '@/features/legal/privacy-page'
 import { NotFoundPage } from '@/features/not-found/not-found-page'
 import { RouteErrorPage } from '@/features/route-error/route-error-page'
 
@@ -35,6 +38,11 @@ export const routes: RouteObject[] = [
           { path: 'clubs', element: <ClubsPage /> },
           { path: 'fixtures', element: <FixturesPage /> },
           { path: 'insights', element: <InsightsPage /> },
+          { path: 'privacy', element: <PrivacyPage /> },
+          {
+            element: <RequireUser />,
+            children: [{ path: 'account', element: <AccountPage /> }],
+          },
           ...developmentRoutes,
           {
             path: 'players/:playerId',
