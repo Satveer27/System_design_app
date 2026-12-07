@@ -87,6 +87,7 @@
 .m-ghost:hover{border-color:#F5F5F7 !important}
 .ch-seg:hover{color:var(--ink) !important}
 .m-show-sm{display:none}
+@container (max-width:929px){[data-m-root] header nav>.m-hide-sm{display:none !important}}
 @media (max-width:900px){
 .m-hide-sm{display:none !important}
 .m-show-sm{display:flex !important}

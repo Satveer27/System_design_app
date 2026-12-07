@@ -19,7 +19,7 @@ import { useSignOut } from './use-auth-mutations'
 import { useSession } from './use-session'
 import { failureMessage } from './validation'
 
-/** The top bar's account entry: a sign-in link, or the signed-in user's name with a menu. */
+/** The top bar's account entry: a sign-in link, or the signed-in user's initial with a menu. */
 export function AccountMenu() {
   const session = useSession()
   const signInPath = useSignInPath()
@@ -51,9 +51,9 @@ export function AccountMenu() {
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
-          size="sm"
+          size="icon-sm"
           aria-label={`Account menu, signed in as ${name}`}
-          className="gap-2 px-2 text-[13px] font-normal @max-[430px]:px-0"
+          className="@max-[430px]:w-5"
         >
           <span
             aria-hidden
@@ -61,7 +61,6 @@ export function AccountMenu() {
           >
             {name.charAt(0)}
           </span>
-          <span className="max-w-[20ch] truncate @max-[720px]:hidden">{name}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent

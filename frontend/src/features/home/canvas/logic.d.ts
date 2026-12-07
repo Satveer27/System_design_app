@@ -15,6 +15,8 @@ export type CanvasPageProps = {
   storyFallback: ReactNode
   /** The live section under the hero. */
   gameweekSection: ReactNode
+  /** The top bar's account entry. */
+  accountEntry: ReactNode
 }
 
 declare const CanvasPage: ComponentType<CanvasPageProps>

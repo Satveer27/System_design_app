@@ -903,6 +903,7 @@ export default class Component extends DCLogic {
     return Object.assign(this.deadlineVals(), {
       rot,
       gameweekSection: this.props.gameweekSection,
+      accountEntry: this.props.accountEntry,
       storyFallback: this.props.storyFallback,
       hasStory: ready, noStory: !ready,
       follow: this.followVals(),

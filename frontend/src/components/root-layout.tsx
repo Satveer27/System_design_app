@@ -1,5 +1,7 @@
 import { Outlet, ScrollRestoration } from 'react-router'
 
+import { Toaster } from '@/components/ui/sonner'
+
 const PAGE_LOAD_KEY = `load-${performance.timeOrigin}`
 
 /** The key a history entry's scroll position is saved under. An entry made by a full page load gets a key of its own for each load. */
@@ -13,6 +15,7 @@ export function RootLayout() {
     <>
       <ScrollRestoration getKey={scrollKey} />
       <Outlet />
+      <Toaster />
     </>
   )
 }

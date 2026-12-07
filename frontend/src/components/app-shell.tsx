@@ -2,7 +2,6 @@ import { CircleDot } from 'lucide-react'
 import type { ComponentProps } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
 
-import { Toaster } from '@/components/ui/sonner'
 import { AccountMenu } from '@/features/auth/account-menu'
 import { cn, FOCUS_RING } from '@/lib/utils'
 
@@ -93,7 +92,6 @@ export function AppShell() {
         <Outlet />
       </main>
       <SiteFooter />
-      <Toaster />
     </div>
   )
 }
