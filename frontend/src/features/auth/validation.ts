@@ -41,6 +41,10 @@ export function newPasswordError(password: string): string | undefined {
   return undefined
 }
 
+export function confirmPasswordError(password: string, confirmation: string): string | undefined {
+  return password === confirmation ? undefined : 'The passwords do not match.'
+}
+
 export function hasStatus(error: Error | null, status: number): error is ApiError {
   return error instanceof ApiError && error.status === status
 }

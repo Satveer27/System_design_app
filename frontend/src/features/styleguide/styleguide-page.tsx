@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { PageContainer } from '@/components/app-shell'
 import { BentoGrid, Metric, Tile } from '@/components/bento'
 import { BlankChip, FixtureChip } from '@/components/fixture-chip'
-import { Field, FormMessage, TextLink } from '@/components/form'
+import { Field, FormMessage, PasswordField, TextLink } from '@/components/form'
 import { LastUpdated } from '@/components/last-updated'
 import { PlayerPortrait } from '@/components/player-portrait'
 import { StatCell } from '@/components/stat-cell'
@@ -86,6 +86,7 @@ export function StyleguidePage() {
         <Tile title="Form field and messages" className="flex flex-col gap-4 md:col-span-6">
           <Field label="Username" name="username" hint="3 to 20 letters, digits or underscores." />
           <Field label="Email" name="email" defaultValue="sample" error="Enter your email address." />
+          <PasswordField label="Password" name="password" defaultValue="sample password" />
           <FormMessage tone="ok">A link is on its way.</FormMessage>
           <FormMessage tone="bad">
             This link is invalid or has expired. <TextLink to="/styleguide">Send a new link</TextLink>

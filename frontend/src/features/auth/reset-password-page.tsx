@@ -1,13 +1,20 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 
-import { Field, FormMessage, textField } from '@/components/form'
+import { FormMessage, PasswordField, textField } from '@/components/form'
 import { Button } from '@/components/ui/button'
 
 import { AuthForm, AuthPage } from './auth-page'
 import { PASSWORD_CHANGED_PATH } from './return-to'
 import { useConfirmPasswordReset } from './use-auth-mutations'
-import { failureMessage, hasStatus, newPasswordError } from './validation'
+import {
+  confirmPasswordError,
+  failureMessage,
+  type FieldErrors,
+  hasErrors,
+  hasStatus,
+  newPasswordError,
+} from './validation'
 
 const INVALID_LINK_STATUS = 400
 
@@ -29,13 +36,16 @@ function InvalidLinkPage() {
 function NewPasswordPage({ token }: { token: string }) {
   const navigate = useNavigate()
   const confirm = useConfirmPasswordReset()
-  const [passwordError, setPasswordError] = useState<string>()
+  const [errors, setErrors] = useState<FieldErrors<'password' | 'confirm'>>({})
 
   function handleSubmit(form: FormData) {
     const password = textField(form, 'password')
-    const found = newPasswordError(password)
-    setPasswordError(found)
-    if (found) {
+    const found = {
+      password: newPasswordError(password),
+      confirm: confirmPasswordError(password, textField(form, 'confirm')),
+    }
+    setErrors(found)
+    if (hasErrors(found)) {
       confirm.reset()
       return
     }
@@ -59,13 +69,18 @@ function NewPasswordPage({ token }: { token: string }) {
         pending={confirm.isPending}
         onSubmit={handleSubmit}
       >
-        <Field
+        <PasswordField
           label="New password"
           name="password"
-          type="password"
           autoComplete="new-password"
           hint="At least 10 characters."
-          error={passwordError}
+          error={errors.password}
+        />
+        <PasswordField
+          label="Confirm new password"
+          name="confirm"
+          autoComplete="new-password"
+          error={errors.confirm}
         />
         {confirm.error && <FormMessage tone="bad">{failureMessage(confirm.error)}</FormMessage>}
       </AuthForm>

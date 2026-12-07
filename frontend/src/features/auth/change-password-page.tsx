@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 
-import { Field, FormMessage, textField } from '@/components/form'
+import { FormMessage, PasswordField, textField } from '@/components/form'
 
 import { AuthForm, AuthPage } from './auth-page'
 import { PASSWORD_CHANGED_PATH } from './return-to'
 import { useChangePassword } from './use-auth-mutations'
 import { useSession } from './use-session'
 import {
+  confirmPasswordError,
   failureMessage,
   type FieldErrors,
   hasErrors,
@@ -16,7 +17,7 @@ import {
   requiredPasswordError,
 } from './validation'
 
-type PasswordField = 'current' | 'new'
+type ChangeField = 'current' | 'new' | 'confirm'
 
 const WRONG_PASSWORD_STATUS = 400
 
@@ -24,7 +25,7 @@ export function ChangePasswordPage() {
   const navigate = useNavigate()
   const change = useChangePassword()
   const email = useSession().data?.user?.email ?? ''
-  const [errors, setErrors] = useState<FieldErrors<PasswordField>>({})
+  const [errors, setErrors] = useState<FieldErrors<ChangeField>>({})
   const wrongCurrentPassword = hasStatus(change.error, WRONG_PASSWORD_STATUS)
     ? failureMessage(change.error)
     : undefined
@@ -35,6 +36,7 @@ export function ChangePasswordPage() {
     const found = {
       current: requiredPasswordError(currentPassword),
       new: newPasswordError(password),
+      confirm: confirmPasswordError(password, textField(form, 'confirm')),
     }
     setErrors(found)
     if (hasErrors(found)) {
@@ -67,21 +69,25 @@ export function ChangePasswordPage() {
           autoComplete="username"
           value={email}
         />
-        <Field
+        <PasswordField
           label="Current password"
           name="current"
-          type="password"
           autoComplete="current-password"
           maxLength={128}
           error={wrongCurrentPassword ?? errors.current}
         />
-        <Field
+        <PasswordField
           label="New password"
           name="new"
-          type="password"
           autoComplete="new-password"
           hint="At least 10 characters."
           error={errors.new}
+        />
+        <PasswordField
+          label="Confirm new password"
+          name="confirm"
+          autoComplete="new-password"
+          error={errors.confirm}
         />
         {change.error && !wrongCurrentPassword && (
           <FormMessage tone="bad">{failureMessage(change.error)}</FormMessage>

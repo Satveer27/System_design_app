@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router'
 
-import { Field, FormMessage, textField, TextLink } from '@/components/form'
+import { Field, FormMessage, PasswordField, textField, TextLink } from '@/components/form'
 
 import { AuthForm, AuthPage } from './auth-page'
 import { useReturnTo, withReturnTo } from './return-to'
 import { useSignUp } from './use-auth-mutations'
 import { useIsSignedIn } from './use-session'
 import {
+  confirmPasswordError,
   emailError,
   failureMessage,
   type FieldErrors,
@@ -18,7 +19,7 @@ import {
   usernameError,
 } from './validation'
 
-type SignUpField = 'email' | 'username' | 'password'
+type SignUpField = 'email' | 'username' | 'password' | 'confirm'
 
 const CONFLICT_STATUS = 409
 
@@ -45,6 +46,7 @@ export function SignUpPage() {
       email: emailError(email),
       username: usernameError(username),
       password: newPasswordError(password),
+      confirm: confirmPasswordError(password, textField(form, 'confirm')),
     }
     setErrors(found)
     if (hasErrors(found)) {
@@ -117,13 +119,18 @@ export function SignUpPage() {
           hint="3 to 20 letters, digits or underscores."
           error={fieldErrors.username}
         />
-        <Field
+        <PasswordField
           label="Password"
           name="password"
-          type="password"
           autoComplete="new-password"
           hint="At least 10 characters."
           error={fieldErrors.password}
+        />
+        <PasswordField
+          label="Confirm password"
+          name="confirm"
+          autoComplete="new-password"
+          error={fieldErrors.confirm}
         />
         {signUp.error && !hasStatus(signUp.error, CONFLICT_STATUS) && (
           <FormMessage tone="bad">{failureMessage(signUp.error)}</FormMessage>
