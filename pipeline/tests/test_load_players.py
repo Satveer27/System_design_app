@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock
 import pytest
 from app.fpl.bootstrap import Position
 from app.fpl.errors import FplShapeError
-from app.models import Player
+from app.models import Club, Player
 from botocore.client import BaseClient
 from conftest import BUCKET
 from saved_player_list import (
@@ -17,7 +17,7 @@ from saved_player_list import (
     player_list,
     save_player_list,
 )
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tasks import load_clubs_gameweeks as clubs_task
@@ -192,6 +192,64 @@ async def test_a_player_who_left_the_game_is_kept_and_marked_unavailable(
             "fpl_expected_points_next": None,
         }
     }
+
+
+async def reset_codes(session: AsyncSession) -> None:
+    await session.execute(update(Club).values(code=0))
+    await session.execute(update(Player).values(code=0))
+
+
+async def test_stored_codes_of_0_are_overwritten_by_the_next_load(
+    db_session: AsyncSession, store: RawStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await load_players(db_session, store)
+    await reset_codes(db_session)
+    save_changed_player_list(store, monkeypatch, player_list())
+
+    await load_clubs_gameweeks(db_session, store)
+    await load_players(db_session, store)
+
+    assert await stored_players(db_session) == expected_players(player_list(), LATER)
+    clubs = await db_session.scalars(select(Club.code).order_by(Club.id))
+    assert list(clubs) == [team["code"] for team in player_list()["teams"]]
+
+
+async def test_a_player_missing_from_the_list_keeps_a_stored_code_of_0(
+    db_session: AsyncSession, store: RawStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await load_players(db_session, store)
+    await reset_codes(db_session)
+    changed = player_list()
+    departed = changed["elements"].pop(0)
+    save_changed_player_list(store, monkeypatch, changed)
+
+    await load_players(db_session, store)
+
+    stored = await stored_players(db_session)
+    assert stored[departed["id"]]["code"] == 0
+    assert (
+        stored[changed["elements"][0]["id"]]["code"] == changed["elements"][0]["code"]
+    )
+
+
+@pytest.mark.parametrize("bad_code", [None, "abc", 1.5])
+async def test_a_player_with_a_missing_or_non_integer_code_changes_nothing(
+    db_session: AsyncSession,
+    store: RawStore,
+    monkeypatch: pytest.MonkeyPatch,
+    bad_code: object,
+) -> None:
+    await load_players(db_session, store)
+    broken = player_list()
+    broken["elements"][-1]["code"] = bad_code
+    save_changed_player_list(store, monkeypatch, broken)
+
+    with pytest.raises(FplShapeError, match="elements.code"):
+        await load_players(db_session, store)
+
+    assert await stored_players(db_session) == expected_players(
+        player_list(), FETCHED_AT
+    )
 
 
 async def test_a_player_who_returns_is_updated_from_the_list(

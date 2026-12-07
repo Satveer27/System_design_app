@@ -24,6 +24,7 @@ OWNERSHIP = {
 }
 SUMMARY_KEYS = {
     "id",
+    "code",
     "web_name",
     "first_name",
     "second_name",

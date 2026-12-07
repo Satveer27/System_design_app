@@ -214,7 +214,7 @@ async def test_a_deleted_code_saves_nothing(
     del broken[section][-1]["code"]
     save_player_list(store, monkeypatch, json.dumps(broken).encode())
 
-    with pytest.raises(FplShapeError):
+    with pytest.raises(FplShapeError, match=f"{section}.code"):
         await load_clubs_gameweeks(db_session, store)
 
     assert await stored_rows(db_session, Club) == []

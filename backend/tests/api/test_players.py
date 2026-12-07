@@ -447,6 +447,18 @@ async def test_top_returns_five_per_position_by_total_points(
         assert points == sorted(points, reverse=True)
 
 
+async def test_top_players_carry_their_own_and_their_club_code(
+    players_client: AsyncClient, stored_players: list[Player]
+) -> None:
+    body = await get_top(players_client)
+
+    source = {player.id: player for player in BOOTSTRAP.players}
+    club_codes = {club.id: club.code for club in BOOTSTRAP.clubs}
+    for item in body["GK"] + body["DEF"] + body["MID"] + body["FWD"]:
+        assert item["code"] == source[item["id"]].code
+        assert item["club"]["code"] == club_codes[item["club"]["id"]]
+
+
 async def test_top_matches_the_best_available_players(
     players_client: AsyncClient, stored_players: list[Player]
 ) -> None:
