@@ -4,6 +4,7 @@ import { type ReactNode, useId } from 'react'
 import { Tile } from '@/components/bento'
 import { ErrorState } from '@/components/states'
 import { Skeleton } from '@/components/ui/skeleton'
+import { cn } from '@/lib/utils'
 
 const SKELETON_ROWS = ['a', 'b', 'c', 'd', 'e']
 
@@ -26,7 +27,7 @@ export function InsightPanel<T>({
   const headingId = useId()
 
   return (
-    <Tile aria-labelledby={headingId} className={className}>
+    <Tile aria-labelledby={headingId} className={cn('p-4 sm:p-6', className)}>
       <h2 id={headingId} className="text-xl font-semibold tracking-[-0.03em]">
         {title}
       </h2>

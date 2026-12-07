@@ -56,7 +56,7 @@ function UpcomingFixtureLine({ fixture }: { fixture: UpcomingFixture }) {
 
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <FixtureChip opponent={opponent.short_name} wasHome={wasHome} difficulty={difficulty} />
+      <FixtureChip opponent={opponent} wasHome={wasHome} difficulty={difficulty} />
       <span className="font-mono text-xs text-muted-foreground tabular-nums">
         {kickoff ? formatDateTime(kickoff) : 'Date to be confirmed'}
       </span>

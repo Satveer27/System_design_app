@@ -1,6 +1,7 @@
 import { Bar, CartesianGrid, ComposedChart, LabelList, Line, XAxis, YAxis } from 'recharts'
 
 import type { PlayerMatch } from '@/api/players'
+import { ClubCrest } from '@/components/club-crest'
 import { ChartContainer, ChartTooltip, type ChartConfig } from '@/components/ui/chart'
 import { plural, venue } from '@/lib/format'
 
@@ -140,7 +141,7 @@ function TooltipMatch({ match }: { match: PlayerMatch }) {
   return (
     <div className="grid grid-cols-[1fr_auto] gap-x-4">
       <span>
-        {match.opponent.short_name} ({venue(match.was_home)})
+        <ClubCrest club={match.opponent} crestClassName="size-3.5" /> ({venue(match.was_home)})
       </span>
       <span className="text-right font-mono tabular-nums">{plural(match.total_points, 'pt')}</span>
       <span className="col-span-2 font-mono text-muted-foreground tabular-nums">
