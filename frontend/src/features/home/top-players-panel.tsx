@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 
-import type { PlayerSummary, Position, TopBy, TopPlayers } from '@/api/players'
+import type { PlayerSummary, TopBy, TopPlayers } from '@/api/players'
 import { Tile } from '@/components/bento'
 import { ClubCrest } from '@/components/club-crest'
 import { LastUpdated } from '@/components/last-updated'
@@ -22,20 +22,14 @@ import {
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { formatPrice } from '@/lib/format'
 import { availabilityLabel, PLAYER_STATUSES } from '@/lib/player-status'
+import { POSITIONS } from '@/lib/positions'
 import { cn } from '@/lib/utils'
 
 import { type TopPlayersQuery, useTopPlayers } from './use-top-players'
 
-const PLAYERS_SHOWN = 5
+export const PLAYERS_SHOWN = 5
 
-const POSITIONS: { code: Position; name: string }[] = [
-  { code: 'GK', name: 'Goalkeepers' },
-  { code: 'DEF', name: 'Defenders' },
-  { code: 'MID', name: 'Midfielders' },
-  { code: 'FWD', name: 'Forwards' },
-]
-
-const RANKINGS: Record<TopBy, { label: string; column: string; value: (player: PlayerSummary) => string }> = {
+export const RANKINGS: Record<TopBy, { label: string; column: string; value: (player: PlayerSummary) => string }> = {
   total_points: {
     label: 'Total points',
     column: 'Pts',
@@ -46,7 +40,7 @@ const RANKINGS: Record<TopBy, { label: string; column: string; value: (player: P
 
 const NUMBER = 'text-right font-mono text-[13px] tabular-nums'
 
-function RankingChips({ by, onChange }: { by: TopBy; onChange: (by: TopBy) => void }) {
+export function RankingChips({ by, onChange }: { by: TopBy; onChange: (by: TopBy) => void }) {
   return (
     <ToggleGroup
       type="single"
@@ -170,7 +164,7 @@ function PositionTables({ top, by, stale }: PositionTablesProps) {
   )
 }
 
-function hasPlayers(top: TopPlayers): boolean {
+export function hasPlayers(top: TopPlayers): boolean {
   return POSITIONS.some((position) => top[position.code].length > 0)
 }
 

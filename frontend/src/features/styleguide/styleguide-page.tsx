@@ -38,6 +38,13 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -127,6 +134,18 @@ export function StyleguidePage() {
             Player name
             <Input placeholder="Search players" />
           </label>
+        </Tile>
+        <Tile title="Select" className="md:col-span-6">
+          <Select defaultValue="all">
+            <SelectTrigger aria-label="Club" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent position="popper">
+              <SelectItem value="all">All clubs</SelectItem>
+              <SelectItem value="first">First club</SelectItem>
+              <SelectItem value="second">Second club</SelectItem>
+            </SelectContent>
+          </Select>
         </Tile>
         <Tile title="Form field and messages" className="flex flex-col gap-4 md:col-span-6">
           <Field label="Username" name="username" hint="3 to 20 letters, digits or underscores." />

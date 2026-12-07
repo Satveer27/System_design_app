@@ -4,21 +4,23 @@
 <nav aria-label="Main" style="max-width: 1100px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 32px); height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 24px; container-type: inline-size">
 <a href="#top" style="display: flex; align-items: center; gap: 9px; text-decoration: none">
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 2v20"></path><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"></circle></svg>
-<span style="font-size: 15px; font-weight: 600; letter-spacing: -0.02em">FPL Analytics</span>
+<span class="m-brand-name" style="font-size: 15px; font-weight: 600; letter-spacing: -0.02em">FPL Analytics</span>
 </a>
-<div class="m-hide-sm" style="display: flex; align-items: center; gap: 28px; font-size: 13px; color: var(--muted)">
+<div class="m-hide-sm" style="display: flex; align-items: center; gap: 24px; font-size: 13px; color: var(--muted)">
 <a href="#gameweek" class="m-link" style="text-decoration: none">This gameweek</a>
 <a href="#tour" class="m-link" style="text-decoration: none">Tour</a>
 <a href="#data" class="m-link" style="text-decoration: none">Overview</a>
 <a href="#more" class="m-link" style="text-decoration: none">Features</a>
 <a href="#try" class="m-link" style="text-decoration: none">Plans</a>
+<a href="/players" class="m-link" style="text-decoration: none">Players</a>
 <a href="/clubs" class="m-link" style="text-decoration: none">Clubs</a>
 <a href="/fixtures" class="m-link" style="text-decoration: none">Fixtures</a>
 <a href="/insights" class="m-link" style="text-decoration: none">Insights</a>
 </div>
 <div style="display: flex; align-items: center; gap: 8px">
 <sc-slot value="{{ accountEntry }}"></sc-slot>
-<a href="#start" class="m-btn" style="display: inline-flex; align-items: center; height: 32px; padding: 0 15px; background: var(--btn); color: var(--btnText); border-radius: 999px; font-size: 13px; font-weight: 500; text-decoration: none">Load my squad</a>
+<a href="#start" class="m-btn" style="display: inline-flex; align-items: center; height: 32px; padding: 0 15px; background: var(--btn); color: var(--btnText); border-radius: 999px; font-size: 13px; font-weight: 500; text-decoration: none"><span>Load <span class="m-btn-my">my </span>squad</span></a>
+<sc-slot value="{{ navMenu }}"></sc-slot>
 </div>
 </nav>
 </header>

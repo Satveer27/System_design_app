@@ -1,6 +1,7 @@
 import './canvas/preflight-reset.css'
 import './canvas/page.css'
 
+import { NavMenu } from '@/components/nav-menu'
 import { AccountMenu } from '@/features/auth/account-menu'
 
 import CanvasPage from './canvas/logic'
@@ -36,6 +37,11 @@ export function HomePage() {
       accountEntry={
         <span data-live className="flex items-center text-sm leading-normal text-foreground">
           <AccountMenu />
+        </span>
+      }
+      navMenu={
+        <span data-live className="flex items-center text-sm leading-normal text-foreground">
+          <NavMenu className="@min-[980px]:hidden" />
         </span>
       }
     />

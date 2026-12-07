@@ -17,6 +17,8 @@ export type CanvasPageProps = {
   gameweekSection: ReactNode
   /** The top bar's account entry. */
   accountEntry: ReactNode
+  /** The top bar's menu of page links, for a bar too narrow to show its links. */
+  navMenu: ReactNode
 }
 
 declare const CanvasPage: ComponentType<CanvasPageProps>

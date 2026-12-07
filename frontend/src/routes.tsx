@@ -18,6 +18,7 @@ import { HomePage } from '@/features/home/home-page'
 import { InsightsPage } from '@/features/insights/insights-page'
 import { PrivacyPage } from '@/features/legal/privacy-page'
 import { NotFoundPage } from '@/features/not-found/not-found-page'
+import { PlayersPage } from '@/features/players/players-page'
 import { RouteErrorPage } from '@/features/route-error/route-error-page'
 
 const developmentRoutes: RouteObject[] = import.meta.env.DEV
@@ -42,6 +43,7 @@ export const routes: RouteObject[] = [
         errorElement: <RouteErrorPage />,
         hydrateFallbackElement: <LoadingTiles />,
         children: [
+          { path: 'players', element: <PlayersPage /> },
           { path: 'clubs', element: <ClubsPage /> },
           { path: 'fixtures', element: <FixturesPage /> },
           { path: 'insights', element: <InsightsPage /> },
