@@ -96,7 +96,7 @@ Build on shadcn/ui and Tailwind; don't hand-roll buttons, inputs, dialogs, menus
 | Panel | `--surface`, 1px `--border`, 20 to 24px radius, 24px padding (16px when dense) |
 | Filter chip | 26 to 32px pill, `--border` outline, muted text. Selected: `--primary` fill, black text |
 | Data table | Mono 10px caps header. Rows 44 to 50px with `--divider` lines; selected row `--raised`. Numbers right-aligned in mono |
-| Player portrait | Abstract silhouette in the position shade with the shirt number. Never a photo |
+| Player portrait | The player's real photo from the Premier League image server, built from the API's `code`. When `code` is 0 or the image fails to load: abstract silhouette in the position shade with the shirt number |
 | Pitch token | Portrait 40 x 55px, name pill (`rgba(17,17,19,0.85)`, 12px), "7.4 pts" under it. Badges: white "C", green "IN", yellow "75%", red tint for out |
 | Pitch | `--pitch` with faint 63px stripes and 16% white lines. Bench row below on `--surface-2` |
 | Rule check row | Tick or cross icon, the rule, a mono value or "Problem". A failure explains itself: "4 players from LIV. The limit is three." |
@@ -108,7 +108,9 @@ Build on shadcn/ui and Tailwind; don't hand-roll buttons, inputs, dialogs, menus
 
 ## Imagery
 
-- No real player photos, club crests, kits or Premier League marks. Clubs are three-letter codes.
+- Real player photos and club crests are used, loaded from the Premier League image server with the `code` the API returns for each player and club. The site does not store or serve them. A `code` of 0 means no image: show the silhouette or the three-letter club code.
+- Clubs keep their three-letter code next to the crest.
+- No kits or Premier League marks.
 - Prices are FPL game prices (for example £9.4m).
 - The footer says the data comes from Fantasy Premier League and the site isn't affiliated with or endorsed by the Premier League.
 
@@ -148,7 +150,7 @@ Only animate what carries meaning: a number changing, a player moving, a rule pa
 
 - Gradient blobs, glows, glass panels, neon accents.
 - Colour as decoration, or status shown by colour alone.
-- Stock photos, 3D renders, mascots, player photos or club crests.
+- Stock photos, 3D renders, mascots, kits or Premier League marks.
 - Copying a reference site's content or signature visuals.
 - Scroll scenes, ambient loops or motion over 300ms in tool pages (except number rolls and swaps).
 - More than one primary button on a screen.
