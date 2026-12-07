@@ -454,7 +454,9 @@ async def test_top_players_carry_their_own_and_their_club_code(
 
     source = {player.id: player for player in BOOTSTRAP.players}
     club_codes = {club.id: club.code for club in BOOTSTRAP.clubs}
-    for item in body["GK"] + body["DEF"] + body["MID"] + body["FWD"]:
+    items = body["GK"] + body["DEF"] + body["MID"] + body["FWD"]
+    assert len(items) == 20
+    for item in items:
         assert item["code"] == source[item["id"]].code
         assert item["club"]["code"] == club_codes[item["club"]["id"]]
 
