@@ -1,12 +1,12 @@
 <div data-m-root="1" style="--bg: #000000; --bg2: #0A0A0B; --ink: #F5F5F7; --muted: #A1A1A6; --hl: #86868B; --line: #232327; --card: #121214; --btn: #F5F5F7; --btnText: #000000; --link: #2997FF; --win: #111113; --win2: #19191C; --win3: #26262A; --wline: #2A2A2F; --wtext: #F5F5F7; --wmuted: #A1A1A6; --pitch: #16201A; position: relative; background: var(--bg); color: var(--ink); font-family: Geist Variable, Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 17px; line-height: 1.5; overflow-x: clip">
 
 <header style="position: sticky; top: 0; z-index: 60; background: color-mix(in srgb, var(--bg) 78%, transparent); -webkit-backdrop-filter: saturate(1.8) blur(20px); backdrop-filter: saturate(1.8) blur(20px); border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent)">
-<nav aria-label="Main" style="max-width: 1100px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 32px); height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 24px">
+<nav aria-label="Main" style="max-width: 1100px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 32px); height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 24px; container-type: inline-size">
 <a href="#top" style="display: flex; align-items: center; gap: 9px; text-decoration: none">
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 2v20"></path><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"></circle></svg>
 <span style="font-size: 15px; font-weight: 600; letter-spacing: -0.02em">FPL Analytics</span>
 </a>
-<div class="m-hide-sm" style="display: flex; align-items: center; gap: 32px; font-size: 13px; color: var(--muted)">
+<div class="m-hide-sm" style="display: flex; align-items: center; gap: 28px; font-size: 13px; color: var(--muted)">
 <a href="#gameweek" class="m-link" style="text-decoration: none">This gameweek</a>
 <a href="#tour" class="m-link" style="text-decoration: none">Tour</a>
 <a href="#data" class="m-link" style="text-decoration: none">Overview</a>
@@ -16,7 +16,10 @@
 <a href="/fixtures" class="m-link" style="text-decoration: none">Fixtures</a>
 <a href="/insights" class="m-link" style="text-decoration: none">Insights</a>
 </div>
+<div style="display: flex; align-items: center; gap: 8px">
+<sc-slot value="{{ accountEntry }}"></sc-slot>
 <a href="#start" class="m-btn" style="display: inline-flex; align-items: center; height: 32px; padding: 0 15px; background: var(--btn); color: var(--btnText); border-radius: 999px; font-size: 13px; font-weight: 500; text-decoration: none">Load my squad</a>
+</div>
 </nav>
 </header>
 

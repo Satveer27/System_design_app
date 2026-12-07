@@ -1,6 +1,8 @@
 import './canvas/preflight-reset.css'
 import './canvas/page.css'
 
+import { AccountMenu } from '@/features/auth/account-menu'
+
 import CanvasPage from './canvas/logic'
 import { GameweekSection } from './gameweek-section'
 import { StoryFallback } from './story-fallback'
@@ -31,6 +33,11 @@ export function HomePage() {
       story={story.squad}
       storyFallback={<StoryFallback story={story} />}
       gameweekSection={<GameweekSection query={gameweek} />}
+      accountEntry={
+        <span data-live className="flex items-center text-sm leading-normal text-foreground">
+          <AccountMenu />
+        </span>
+      }
     />
   )
 }

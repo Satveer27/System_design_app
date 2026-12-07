@@ -6,6 +6,7 @@ import { PageContainer } from '@/components/app-shell'
 import { BentoGrid, Metric, Tile } from '@/components/bento'
 import { ClubCrest } from '@/components/club-crest'
 import { BlankChip, FixtureChip } from '@/components/fixture-chip'
+import { Field, FormMessage, PasswordField, TextLink } from '@/components/form'
 import { LastUpdated } from '@/components/last-updated'
 import { PlayerPortrait } from '@/components/player-portrait'
 import { StatCell } from '@/components/stat-cell'
@@ -27,7 +28,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Toaster } from '@/components/ui/sonner'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
@@ -93,13 +93,21 @@ export function StyleguidePage() {
               </Button>
             </div>
           </TooltipProvider>
-          <Toaster />
         </Tile>
         <Tile title="Input" className="md:col-span-6">
           <label className="flex flex-col gap-2 font-medium">
             Player name
             <Input placeholder="Search players" />
           </label>
+        </Tile>
+        <Tile title="Form field and messages" className="flex flex-col gap-4 md:col-span-6">
+          <Field label="Username" name="username" hint="3 to 20 letters, digits or underscores." />
+          <Field label="Email" name="email" defaultValue="sample" error="Enter your email address." />
+          <PasswordField label="Password" name="password" defaultValue="sample password" />
+          <FormMessage tone="ok">A link is on its way.</FormMessage>
+          <FormMessage tone="bad">
+            This link is invalid or has expired. <TextLink to="/styleguide">Send a new link</TextLink>
+          </FormMessage>
         </Tile>
         <Tile title="Metric" className="md:col-span-3">
           <Metric value="8.4" label="FPL expected points" />
