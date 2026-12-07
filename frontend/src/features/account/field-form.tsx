@@ -47,10 +47,13 @@ export function FieldForm({
 
   const typed = value.trim()
   const isUnchanged = typed === savedValue
+  const cannotSave = isUnchanged || isPending
   const fieldError = problem ?? (error && saveErrorMessage(error, errorMessages))
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
+    setValue(typed)
+    if (cannotSave) return
     const found = findProblem(typed)
     setProblem(found)
     if (found === null) mutate(toChanges(typed))
@@ -80,8 +83,8 @@ export function FieldForm({
         <Button
           type="submit"
           variant="secondary"
-          className="h-11 px-5"
-          disabled={isUnchanged || isPending}
+          className="h-11 px-5 aria-disabled:pointer-events-none aria-disabled:opacity-50"
+          aria-disabled={cannotSave}
         >
           {isPending ? 'Saving' : 'Save'}
         </Button>
