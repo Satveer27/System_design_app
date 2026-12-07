@@ -11,8 +11,16 @@ const AUTH_PATHS = new Set([
 /** The sign-in page saying that the password was changed. */
 export const PASSWORD_CHANGED_PATH = '/sign-in?notice=password_changed'
 
+const CONTROL_CHARACTER = /\p{Cc}/u
+
 function isSitePath(path: string | null): path is string {
-  return path !== null && path.startsWith('/') && !path.startsWith('//') && !path.includes('\\')
+  return (
+    path !== null &&
+    path.startsWith('/') &&
+    !path.startsWith('//') &&
+    !path.includes('\\') &&
+    !CONTROL_CHARACTER.test(path)
+  )
 }
 
 /** The site path in `?return_to=`, or the home page when it is missing or not a site path. */

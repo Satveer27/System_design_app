@@ -1,4 +1,5 @@
 import type { ReactNode, SubmitEvent } from 'react'
+import { flushSync } from 'react-dom'
 
 import { PageContainer } from '@/components/app-shell'
 import { Tile } from '@/components/bento'
@@ -35,6 +36,8 @@ export function AuthPage({ title, statement, followUp, children, footer }: AuthP
 
 type AuthFormProps = {
   submitLabel: string
+  /** The button's label while `pending`. */
+  pendingLabel: string
   pending: boolean
   /** Receives the submitted fields. */
   onSubmit: (form: FormData) => void
@@ -42,18 +45,29 @@ type AuthFormProps = {
   children: ReactNode
 }
 
-/** A form validated by the page, with one submit button that is disabled while `pending`. */
-export function AuthForm({ submitLabel, pending, onSubmit, children }: AuthFormProps) {
+/**
+ * A form validated by the page, with one submit button that is disabled while `pending`. After a
+ * submit, focus moves to the first field the page marked invalid.
+ */
+export function AuthForm({
+  submitLabel,
+  pendingLabel,
+  pending,
+  onSubmit,
+  children,
+}: AuthFormProps) {
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    onSubmit(new FormData(event.currentTarget))
+    const form = event.currentTarget
+    flushSync(() => onSubmit(new FormData(form)))
+    form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
   }
 
   return (
     <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
       {children}
       <Button type="submit" disabled={pending}>
-        {submitLabel}
+        {pending ? pendingLabel : submitLabel}
       </Button>
     </form>
   )

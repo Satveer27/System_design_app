@@ -27,6 +27,7 @@ export function ForgotPasswordPage() {
       ) : (
         <EmailLinkForm
           submitLabel="Send reset link"
+          pendingLabel="Sending…"
           pending={request.isPending}
           error={request.error}
           onSubmit={(email) => request.mutate({ email })}

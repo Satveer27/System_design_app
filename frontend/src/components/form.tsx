@@ -32,7 +32,7 @@ export function Field({ label, error, hint, ...props }: FieldProps) {
       />
       {error ? (
         <p id={noteId} className="flex items-start gap-1.5 text-[13px] text-bad">
-          <CircleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+          <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
           {error}
         </p>
       ) : (

@@ -61,7 +61,12 @@ export function SignInPage() {
           <TextLink to={withReturnTo('/resend-verification', returnTo)}>Send a new link</TextLink>
         </FormMessage>
       )}
-      <AuthForm submitLabel="Sign in" pending={signIn.isPending} onSubmit={handleSubmit}>
+      <AuthForm
+        submitLabel="Sign in"
+        pendingLabel="Signing in…"
+        pending={signIn.isPending}
+        onSubmit={handleSubmit}
+      >
         <Field
           label="Email"
           name="email"

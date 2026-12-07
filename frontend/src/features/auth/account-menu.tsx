@@ -53,11 +53,11 @@ export function AccountMenu() {
           variant="ghost"
           size="icon-sm"
           aria-label={`Account menu, signed in as ${name}`}
-          className="@max-[430px]:w-5"
+          className="@max-[430px]:w-6"
         >
           <span
             aria-hidden
-            className="grid size-5 place-items-center rounded-full bg-primary text-[11px] text-primary-foreground uppercase"
+            className="grid size-5 place-items-center rounded-full bg-secondary text-[11px] text-foreground uppercase"
           >
             {name.charAt(0)}
           </span>
@@ -65,7 +65,7 @@ export function AccountMenu() {
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="min-w-48 rounded-2xl border-border-strong p-2 shadow-(--shadow-float)"
+        className="z-70 min-w-48 rounded-2xl border-border-strong p-2 shadow-(--shadow-float)"
       >
         <DropdownMenuLabel className="max-w-[260px] truncate text-xs font-normal text-muted-foreground">
           Signed in as {name}

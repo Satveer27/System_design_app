@@ -15,8 +15,8 @@ function InvalidLinkPage() {
   return (
     <AuthPage
       title="Reset your password"
-      statement="This link is spent."
-      followUp="Reset links work once."
+      statement="This link does not work."
+      followUp="Request a new one."
     >
       <FormMessage tone="bad">This reset link is invalid or has expired.</FormMessage>
       <Button asChild>
@@ -53,7 +53,12 @@ function NewPasswordPage({ token }: { token: string }) {
       statement="Choose a new password."
       followUp="It signs you out everywhere."
     >
-      <AuthForm submitLabel="Set new password" pending={confirm.isPending} onSubmit={handleSubmit}>
+      <AuthForm
+        submitLabel="Set new password"
+        pendingLabel="Saving…"
+        pending={confirm.isPending}
+        onSubmit={handleSubmit}
+      >
         <Field
           label="New password"
           name="password"

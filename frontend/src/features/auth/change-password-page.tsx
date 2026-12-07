@@ -51,7 +51,12 @@ export function ChangePasswordPage() {
       statement="Change your password."
       followUp="It signs you out everywhere."
     >
-      <AuthForm submitLabel="Change password" pending={change.isPending} onSubmit={handleSubmit}>
+      <AuthForm
+        submitLabel="Change password"
+        pendingLabel="Saving…"
+        pending={change.isPending}
+        onSubmit={handleSubmit}
+      >
         <Field
           label="Current password"
           name="current"

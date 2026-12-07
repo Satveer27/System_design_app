@@ -90,7 +90,12 @@ export function SignUpPage() {
         </p>
       }
     >
-      <AuthForm submitLabel="Sign up" pending={signUp.isPending} onSubmit={handleSubmit}>
+      <AuthForm
+        submitLabel="Sign up"
+        pendingLabel="Signing up…"
+        pending={signUp.isPending}
+        onSubmit={handleSubmit}
+      >
         <Field
           label="Email"
           name="email"

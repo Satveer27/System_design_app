@@ -7,6 +7,7 @@ import { emailError, failureMessage } from './validation'
 
 type EmailLinkFormProps = {
   submitLabel: string
+  pendingLabel: string
   defaultEmail?: string
   pending: boolean
   /** The failure of the last request, shown under the field. */
@@ -20,6 +21,7 @@ type EmailLinkFormProps = {
 /** A form with one email field, for requests that send a link to that address. */
 export function EmailLinkForm({
   submitLabel,
+  pendingLabel,
   defaultEmail,
   pending,
   error,
@@ -40,7 +42,12 @@ export function EmailLinkForm({
   }
 
   return (
-    <AuthForm submitLabel={submitLabel} pending={pending} onSubmit={handleSubmit}>
+    <AuthForm
+      submitLabel={submitLabel}
+      pendingLabel={pendingLabel}
+      pending={pending}
+      onSubmit={handleSubmit}
+    >
       <Field
         label="Email"
         name="email"

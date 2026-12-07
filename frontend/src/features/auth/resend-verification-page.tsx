@@ -33,6 +33,7 @@ export function ResendVerificationPage() {
       ) : (
         <EmailLinkForm
           submitLabel="Send verification link"
+          pendingLabel="Sending…"
           defaultEmail={linkState?.email}
           pending={resend.isPending}
           error={resend.error}
