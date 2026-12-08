@@ -1,5 +1,6 @@
 import { Check, CircleAlert, RefreshCw } from 'lucide-react'
 
+import { failureReason } from '@/api/client'
 import type { Plan } from '@/api/plans'
 import { Tile } from '@/components/bento'
 import { RuleCheck } from '@/components/rule-check'
@@ -69,7 +70,7 @@ export function SaveStatus({ state, error, onRetry }: SaveStatusProps) {
       <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
         <p className="flex items-center gap-1.5">
           <CircleAlert aria-hidden className="size-3.5 shrink-0 text-bad" />
-          Not saved ({error?.message}). The figures and rules are for the last saved Plan.
+          Not saved. {failureReason(error)} The figures and rules are for the last saved Plan.
         </p>
         <Button variant="secondary" size="sm" onClick={onRetry}>
           Try again

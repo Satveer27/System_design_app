@@ -1,3 +1,4 @@
+import { failureReason } from '@/api/client'
 import type { PlayerSummary, TopBy, TopPlayers as TopPlayersData } from '@/api/players'
 import { Tile } from '@/components/bento'
 import { ErrorState } from '@/components/states'
@@ -90,7 +91,7 @@ function TablesOrState({ query, by }: TablesOrStateProps) {
   }
   return (
     <ErrorState
-      message={`Top players could not be loaded (${query.error.message}).`}
+      message={`Top players could not be loaded. ${failureReason(query.error)}`}
       onRetry={() => void query.refetch()}
     />
   )

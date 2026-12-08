@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 
+import { failureReason } from '@/api/client'
 import { EmptyState, ErrorState } from '@/components/states'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -28,7 +29,7 @@ function SkeletonOrState({ story }: { story: StorySquadQuery }) {
   if (story.error) {
     return (
       <ErrorState
-        message={`The players could not be loaded (${story.error.message}).`}
+        message={`The players could not be loaded. ${failureReason(story.error)}`}
         onRetry={story.retry}
       />
     )

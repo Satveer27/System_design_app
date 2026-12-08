@@ -1,6 +1,7 @@
 import { ChevronLeft } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 
+import { failureReason } from '@/api/client'
 import { PageContainer } from '@/components/app-shell'
 import { TextLink } from '@/components/form'
 import { EmptyState, ErrorState } from '@/components/states'
@@ -80,7 +81,7 @@ function PlanOrState({ planId, openPlan }: PlanOrStateProps) {
   if (openPlan.isError) {
     return (
       <ErrorState
-        message={`The Plan could not be loaded (${openPlan.error.message}).`}
+        message={`The Plan could not be loaded. ${failureReason(openPlan.error)}`}
         onRetry={() => void openPlan.refetch()}
       />
     )

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 
+import { failureReason } from '@/api/client'
 import type { PlayerSummary, TopBy, TopPlayers } from '@/api/players'
 import { Tile } from '@/components/bento'
 import { ClubCrest } from '@/components/club-crest'
@@ -194,7 +195,7 @@ function TablesOrState({ query, by }: TablesOrStateProps) {
   }
   return (
     <ErrorState
-      message={`Top players could not be loaded (${query.error.message}).`}
+      message={`Top players could not be loaded. ${failureReason(query.error)}`}
       onRetry={() => void query.refetch()}
     />
   )

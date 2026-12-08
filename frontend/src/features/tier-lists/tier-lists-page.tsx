@@ -1,3 +1,4 @@
+import { failureReason } from '@/api/client'
 import { PageContainer } from '@/components/app-shell'
 import { LastUpdated } from '@/components/last-updated'
 import { EmptyState, ErrorState } from '@/components/states'
@@ -27,7 +28,7 @@ function NoTierList() {
   if (start.isError) {
     return (
       <ErrorState
-        message={`The Tier List could not be started (${start.error.message}).`}
+        message={`The Tier List could not be started. ${failureReason(start.error)}`}
         onRetry={() => start.mutate()}
       />
     )
@@ -54,7 +55,7 @@ function NoTierListState({ openTierList }: { openTierList: OpenTierListQuery }) 
   if (openTierList.isError) {
     return (
       <ErrorState
-        message={`The Tier List could not be loaded (${openTierList.error.message}).`}
+        message={`The Tier List could not be loaded. ${failureReason(openTierList.error)}`}
         onRetry={() => void openTierList.refetch()}
       />
     )

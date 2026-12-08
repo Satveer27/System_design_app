@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 
+import { failureReason } from '@/api/client'
 import type { GameweekFixtures } from '@/api/fixtures'
 import type { Plan } from '@/api/plans'
 import { PageContainer } from '@/components/app-shell'
@@ -153,7 +154,7 @@ function PlansOrState({ gameweek, plans }: PlansOrStateProps) {
   if (failed) {
     return (
       <ErrorState
-        message={`Your Plans could not be loaded (${failed.error.message}).`}
+        message={`Your Plans could not be loaded. ${failureReason(failed.error)}`}
         onRetry={() => void failed.refetch()}
       />
     )

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 
-import { ApiError } from '@/api/client'
+import { ApiError, failureReason } from '@/api/client'
 import type { DifficultyGrid as DifficultyGridData } from '@/api/fixtures'
 import { PageContainer } from '@/components/app-shell'
 import { Tile } from '@/components/bento'
@@ -146,7 +146,7 @@ function GridOrState({ query }: { query: GridQuery }) {
   }
   return (
     <ErrorState
-      message={`Fixture difficulty could not be loaded (${query.error.message}).`}
+      message={`Fixture difficulty could not be loaded. ${failureReason(query.error)}`}
       onRetry={() => void query.refetch()}
     />
   )

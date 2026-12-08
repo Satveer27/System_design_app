@@ -1,6 +1,7 @@
 import { CircleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import { failureReason } from '@/api/client'
 import type { GameweekFixtures } from '@/api/fixtures'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -77,7 +78,7 @@ function AfterDeadline({ gameweek, query }: { gameweek: number; query: UpcomingG
   if (query.isError && !query.isFetching) {
     return (
       <RetryLine
-        message={`The next gameweek could not be loaded (${query.error.message}).`}
+        message={`The next gameweek could not be loaded. ${failureReason(query.error)}`}
         onRetry={() => void query.refetch()}
       />
     )
@@ -115,7 +116,7 @@ function DeadlineError({ query }: { query: UpcomingGameweekQuery }) {
     <>
       <Headline lead="The next deadline." follow="Not loaded." />
       <RetryLine
-        message={`The deadline could not be loaded (${query.error?.message}).`}
+        message={`The deadline could not be loaded. ${failureReason(query.error)}`}
         onRetry={() => void query.refetch()}
       />
     </>

@@ -12,6 +12,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
+import { failureReason } from '@/api/client'
 import { Button } from '@/components/ui/button'
 
 import { useDeleteAccount } from './use-account'
@@ -48,7 +49,7 @@ function ConfirmDeletion({ error, isPending, onConfirm }: ConfirmDeletionProps) 
       {error && (
         <p role="alert" className="flex items-start gap-2">
           <CircleAlert aria-hidden className="h-5 w-4 shrink-0 text-bad" />
-          Your account could not be deleted ({error.message}). Try again.
+          Your account could not be deleted. {failureReason(error)} Try again.
         </p>
       )}
       <AlertDialogFooter>

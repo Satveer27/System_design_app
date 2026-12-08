@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
+import { failureReason } from '@/api/client'
 import type { Favourites } from '@/api/favourites'
 import { PageContainer } from '@/components/app-shell'
 import { BentoGrid, Tile } from '@/components/bento'
@@ -128,7 +129,7 @@ export function FavouritesPage() {
       {isPending && <ListsSkeleton />}
       {error && !data && (
         <ErrorState
-          message={`Your Favourites could not be loaded (${error.message}).`}
+          message={`Your Favourites could not be loaded. ${failureReason(error)}`}
           onRetry={() => void refetch()}
         />
       )}
