@@ -101,8 +101,8 @@ export function hasActiveFilter(filters: PlayerFilters): boolean {
   )
 }
 
-/** The players list request for the view. An invalid maximum price is not sent. */
-export function toListQuery(filters: PlayerFilters): PlayerListQuery {
+/** The players list request for the view, `pageSize` players a page. An invalid maximum price is not sent. */
+export function toListQuery(filters: PlayerFilters, pageSize = PAGE_SIZE): PlayerListQuery {
   return {
     q: filters.name.trim() || undefined,
     position: filters.position ?? undefined,
@@ -110,7 +110,7 @@ export function toListQuery(filters: PlayerFilters): PlayerListQuery {
     max_price: parseMaxPrice(filters.maxPrice),
     sort: filters.sort,
     order: filters.order,
-    limit: PAGE_SIZE,
-    offset: (filters.page - 1) * PAGE_SIZE,
+    limit: pageSize,
+    offset: (filters.page - 1) * pageSize,
   }
 }

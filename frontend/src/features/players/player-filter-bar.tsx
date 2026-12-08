@@ -116,9 +116,9 @@ export function PlayerFilterBar({ filters, update }: PlayerFilterBarProps) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 items-start gap-x-3 gap-y-4 min-[900px]:grid-cols-[minmax(0,1fr)_11rem_14rem]">
-        <div className="col-span-2 min-[900px]:col-span-1">
+    <div className="@container flex flex-col gap-4">
+      <div className="grid grid-cols-2 items-start gap-x-3 gap-y-4 @min-[820px]:grid-cols-[minmax(0,1fr)_11rem_14rem]">
+        <div className="col-span-2 @min-[820px]:col-span-1">
           <Field
             label="Name"
             type="search"

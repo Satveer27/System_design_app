@@ -36,6 +36,7 @@
   --color-fpl: var(--fpl);
   --color-link: var(--link);
   --color-surface-2: var(--surface-2);
+  --color-pitch: var(--pitch);
   --color-border-strong: var(--border-strong);
   --color-on-light: var(--on-light);
   --color-difficulty-1: var(--difficulty-1);
@@ -47,6 +48,20 @@
   --color-shade-def: var(--shade-def);
   --color-shade-mid: var(--shade-mid);
   --color-shade-fwd: var(--shade-fwd);
+
+  --animate-token-pop: token-pop 400ms cubic-bezier(0.2, 0.8, 0.1, 1);
+
+  @keyframes token-pop {
+    0% {
+      transform: scale(0.55);
+    }
+    60% {
+      transform: scale(1.1);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
 }
 
 @layer base {

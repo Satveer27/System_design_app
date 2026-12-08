@@ -14,6 +14,7 @@ const SHIRT_FILL: Record<Position, string> = {
 
 const SIZES = {
   sm: 'h-[34px] w-[25px] rounded-[6px]',
+  md: 'h-[55px] w-10 rounded-[6px]',
   lg: 'h-[140px] w-[110px] rounded-2xl',
 }
 
@@ -100,7 +101,7 @@ export function PlayerPortrait({ size = 'sm', className, ...photo }: PlayerPortr
         className,
       )}
     >
-      <PlayerPhoto {...photo} closeUp={size === 'sm'} />
+      <PlayerPhoto {...photo} closeUp={size !== 'lg'} />
     </span>
   )
 }
