@@ -98,13 +98,17 @@ export function useTierBoard(editor: TierListEditor) {
     setSelectedId((selected) => (selected === playerId ? null : selected))
   }
 
-  /** Adds a tier at the bottom and selects the text of its name, ready to be typed over. */
-  function addTier() {
+  /**
+   * Adds a tier at the bottom and selects the text of its name, ready to be typed over. Returns
+   * the tier's key.
+   */
+  function addTier(): string {
     let key = ''
     flushSync(() => {
       key = editor.addTier()
     })
     boardRef.current?.querySelector<HTMLInputElement>(`[data-tier-key="${key}"] input`)?.select()
+    return key
   }
 
   /** Moves the tier one place up (-1) or down (1). Does nothing at the top or bottom. */
@@ -129,17 +133,28 @@ export function useTierBoard(editor: TierListEditor) {
 
   /** Deletes the tier with its players, and clears the selection. */
   function deleteTier(tierKey: string) {
-    editor.deleteTier(tierKey)
-    setSelectedId(null)
+    flushSync(() => {
+      editor.deleteTier(tierKey)
+      setSelectedId(null)
+    })
   }
 
-  /** Puts keyboard focus on the tier's delete button, or on the board when the tier is gone. */
+  /** Puts keyboard focus on the tier's delete button, or on "Undo" when the tier is deleted. */
   function focusDeleteButton(tierKey: string) {
-    const button = boardRef.current?.querySelector<HTMLElement>(
-      `[data-tier-key="${tierKey}"] [data-delete]`,
-    )
-    const target = button ?? boardRef.current
-    target?.focus()
+    const board = boardRef.current
+    const button =
+      board?.querySelector<HTMLElement>(`[data-tier-key="${tierKey}"] [data-delete]`) ??
+      board?.querySelector<HTMLElement>('[data-undo]')
+    button?.focus()
+  }
+
+  /** Puts the deleted tier back, with keyboard focus on its delete button. */
+  function restoreTier() {
+    const tierKey = editor.deletedTier?.tier.key
+    if (tierKey !== undefined) {
+      flushSync(() => editor.restoreTier())
+      focusDeleteButton(tierKey)
+    }
   }
 
   return {
@@ -154,8 +169,8 @@ export function useTierBoard(editor: TierListEditor) {
     shiftTier,
     dropTier,
     deleteTier,
+    restoreTier,
     focusDeleteButton,
-    focusBoard: () => boardRef.current?.focus(),
   }
 }
 

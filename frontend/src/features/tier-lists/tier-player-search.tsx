@@ -47,7 +47,7 @@ type TierPlayerSearchProps = {
   /** The tier a new player goes to. Undefined when the Tier List has no tiers. */
   addTo: Tier | undefined
   onChooseTier: (tierKey: string) => void
-  onAdd: (player: PlayerSummary, tierKey: string) => void
+  onAdd: (player: PlayerSummary, tier: Tier) => void
   onRemove: (playerId: number) => void
 }
 
@@ -81,7 +81,7 @@ export function TierPlayerSearch({
         icon={Plus}
         word="Add"
         label={`Add ${player.web_name} to tier ${addTo.label}`}
-        onClick={() => onAdd(player, addTo.key)}
+        onClick={() => onAdd(player, addTo)}
       />
     )
   }

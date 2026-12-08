@@ -10,11 +10,13 @@ import { useState } from 'react'
 import type { PlayerSummary } from '@/api/players'
 import { TOKEN_SHAPE, TokenFace } from '@/components/pitch-token'
 import { NO_ANNOUNCEMENTS, usePointerDrag } from '@/lib/drag'
-import { cn, FOCUS_RING } from '@/lib/utils'
+import { cn } from '@/lib/utils'
 import type { Tier } from '@/stores/tier-list-store'
 
+import { DeletedTierNotice } from './deleted-tier-notice'
 import { TierRow } from './tier-row'
 import type { BoardItem, TierBoardMoves } from './use-tier-board'
+import type { DeletedTier } from './use-tier-list-editor'
 
 function isTier(item: BoardItem): item is { tierKey: string } {
   return 'tierKey' in item
@@ -57,9 +59,12 @@ function DragGhost({ dragged, tiers, players }: DragGhostProps) {
 type TierBoardProps = {
   tiers: Tier[]
   arrivedId: number | null
+  /** The tier that can be put back, shown in the place it was. */
+  deletedTier: DeletedTier | null
   board: TierBoardMoves
   onRenameTier: (tierKey: string, label: string) => void
   onDeleteTier: (tier: Tier) => void
+  onRestoreTier: () => void
 }
 
 /**
@@ -67,7 +72,15 @@ type TierBoardProps = {
  * selecting him and then another player or the end of a tier. A tier is moved by dragging its
  * handle, or with its buttons.
  */
-export function TierBoard({ tiers, arrivedId, board, onRenameTier, onDeleteTier }: TierBoardProps) {
+export function TierBoard({
+  tiers,
+  arrivedId,
+  deletedTier,
+  board,
+  onRenameTier,
+  onDeleteTier,
+  onRestoreTier,
+}: TierBoardProps) {
   const sensors = usePointerDrag()
   const [dragged, setDragged] = useState<BoardItem | null>(null)
   const players = tiers.flatMap((tier) => tier.players)
@@ -87,6 +100,27 @@ export function TierBoard({ tiers, arrivedId, board, onRenameTier, onDeleteTier 
     }
   }
 
+  const rows = tiers.map((tier, index) => (
+    <TierRow
+      key={tier.key}
+      tier={tier}
+      isFirst={index === 0}
+      isLast={index === tiers.length - 1}
+      selected={selected}
+      arrivedId={arrivedId}
+      board={board}
+      onRename={(label) => onRenameTier(tier.key, label)}
+      onDelete={() => onDeleteTier(tier)}
+    />
+  ))
+  if (deletedTier) {
+    rows.splice(
+      deletedTier.index,
+      0,
+      <DeletedTierNotice key="deleted" tier={deletedTier.tier} onRestore={onRestoreTier} />,
+    )
+  }
+
   return (
     <DndContext
       sensors={sensors}
@@ -98,36 +132,20 @@ export function TierBoard({ tiers, arrivedId, board, onRenameTier, onDeleteTier 
     >
       <div
         ref={board.boardRef}
-        tabIndex={-1}
         role="group"
         aria-label="Tiers"
-        className={cn('rounded-[20px]', FOCUS_RING)}
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
             board.clearSelection()
           }
         }}
       >
-        {tiers.length === 0 ? (
+        {rows.length === 0 ? (
           <p className="rounded-[20px] border border-dashed p-4 text-sm text-muted-foreground">
             This Tier List has no tiers. Add one to start ranking players.
           </p>
         ) : (
-          <ol className="flex flex-col gap-3">
-            {tiers.map((tier, index) => (
-              <TierRow
-                key={tier.key}
-                tier={tier}
-                isFirst={index === 0}
-                isLast={index === tiers.length - 1}
-                selected={selected}
-                arrivedId={arrivedId}
-                board={board}
-                onRename={(label) => onRenameTier(tier.key, label)}
-                onDelete={() => onDeleteTier(tier)}
-              />
-            ))}
-          </ol>
+          <ol className="flex flex-col gap-3">{rows}</ol>
         )}
       </div>
       <DragOverlay dropAnimation={null}>

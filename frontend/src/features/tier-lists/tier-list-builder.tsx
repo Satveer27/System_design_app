@@ -1,6 +1,8 @@
 import { Plus } from 'lucide-react'
 import { useId, useState } from 'react'
+import { toast } from 'sonner'
 
+import type { PlayerSummary } from '@/api/players'
 import { LastUpdated } from '@/components/last-updated'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -31,18 +33,51 @@ export function TierListBuilder({ openTierList, search }: TierListBuilderProps) 
   const [addToKey, setAddToKey] = useState(() => editor.tiers.at(-1)?.key)
   const [tierToDelete, setTierToDelete] = useState<Tier | null>(null)
   const [isAskingToDelete, setIsAskingToDelete] = useState(false)
-  const addTo = editor.tiers.find(({ key }) => key === addToKey) ?? editor.tiers.at(-1)
+  const addTo = editor.tiers.find(({ key }) => key === addToKey)
   const isFull = editor.tiers.length >= MAX_TIERS
 
-  /** Deletes an empty tier at once, and asks first about one that holds players. */
+  /** Adds the player to the end of the tier and names the tier in a toast. */
+  function addPlayer(player: PlayerSummary, tier: Tier) {
+    editor.addPlayer(player, tier.key)
+    toast.success(`${player.web_name} added to tier ${tier.label}.`)
+  }
+
+  /** Adds a tier. New players go to it when there was no tier for them. */
+  function addTier() {
+    if (isFull) {
+      return
+    }
+    const key = board.addTier()
+    if (!addTo) {
+      setAddToKey(key)
+    }
+  }
+
+  /** Deletes the tier. When new players went to it, they now go to the last tier left. */
   function deleteTier(tier: Tier) {
+    if (tier.key === addToKey) {
+      setAddToKey(editor.tiers.findLast(({ key }) => key !== tier.key)?.key)
+    }
+    board.deleteTier(tier.key)
+  }
+
+  /** Deletes an empty tier at once, and asks first about one that holds players. */
+  function askToDeleteTier(tier: Tier) {
     if (tier.players.length === 0) {
-      board.deleteTier(tier.key)
-      board.focusBoard()
+      deleteTier(tier)
+      board.focusDeleteButton(tier.key)
     } else {
       setTierToDelete(tier)
       setIsAskingToDelete(true)
     }
+  }
+
+  /** Puts the deleted tier back. New players go to it when there was no tier for them. */
+  function restoreTier() {
+    if (!addTo) {
+      setAddToKey(editor.deletedTier?.tier.key)
+    }
+    board.restoreTier()
   }
 
   return (
@@ -83,9 +118,11 @@ export function TierListBuilder({ openTierList, search }: TierListBuilderProps) 
           <TierBoard
             tiers={editor.tiers}
             arrivedId={editor.arrivedId}
+            deletedTier={editor.deletedTier}
             board={board}
             onRenameTier={editor.renameTier}
-            onDeleteTier={deleteTier}
+            onDeleteTier={askToDeleteTier}
+            onRestoreTier={restoreTier}
           />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <Button
@@ -93,11 +130,7 @@ export function TierListBuilder({ openTierList, search }: TierListBuilderProps) 
               size="sm"
               aria-disabled={isFull}
               className="aria-disabled:opacity-50"
-              onClick={() => {
-                if (!isFull) {
-                  board.addTier()
-                }
-              }}
+              onClick={addTier}
             >
               <Plus aria-hidden />
               Add tier
@@ -114,14 +147,14 @@ export function TierListBuilder({ openTierList, search }: TierListBuilderProps) 
           tiers={editor.tiers}
           addTo={addTo}
           onChooseTier={setAddToKey}
-          onAdd={editor.addPlayer}
+          onAdd={addPlayer}
           onRemove={board.removePlayer}
         />
       </div>
       <DeleteTierDialog
         open={isAskingToDelete}
         tier={tierToDelete}
-        onConfirm={(tier) => board.deleteTier(tier.key)}
+        onConfirm={deleteTier}
         onClose={() => setIsAskingToDelete(false)}
         onClosed={(tier) => board.focusDeleteButton(tier.key)}
       />
