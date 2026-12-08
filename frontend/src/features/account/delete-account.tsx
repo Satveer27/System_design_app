@@ -1,7 +1,7 @@
 import { CircleAlert, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { failureReason } from '@/api/client'
 
+import { failureReason } from '@/api/client'
 import {
   AlertDialog,
   AlertDialogAction,

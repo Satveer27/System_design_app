@@ -18,14 +18,17 @@ import {
 
 const INVALID_LINK_STATUS = 400
 
-function InvalidLinkPage() {
+function InvalidLinkPage({ reloaded = false }: { reloaded?: boolean }) {
   return (
     <AuthPage
       title="Reset your password"
       statement="This link does not work."
       followUp="Request a new one."
     >
-      <FormMessage tone="bad">This reset link is invalid or has expired. If you reloaded this page, open the link in your email again.</FormMessage>
+      <FormMessage tone="bad">
+        This reset link is invalid or has expired.
+        {reloaded && ' If you reloaded this page, open the link in your email again.'}
+      </FormMessage>
       <Button asChild>
         <Link to="/forgot-password">Request a new link</Link>
       </Button>
@@ -93,11 +96,11 @@ export function ResetPasswordPage() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const [token] = useState(() => params.get('token'))
-  const hasQuery = params.size > 0
+  const hasQuery = params.toString() !== ''
 
   useEffect(() => {
     if (hasQuery) void navigate('/reset-password', { replace: true })
   }, [hasQuery, navigate])
 
-  return token ? <NewPasswordPage token={token} /> : <InvalidLinkPage />
+  return token ? <NewPasswordPage token={token} /> : <InvalidLinkPage reloaded />
 }

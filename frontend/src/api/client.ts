@@ -16,8 +16,13 @@ export class ApiError extends Error {
     super(errorMessage(status, body))
     this.name = 'ApiError'
     this.status = status
-    this.code = (body as { code?: unknown } | undefined)?.code as string | undefined
+    this.code = errorCode(body)
   }
+}
+
+function errorCode(body: unknown): string | undefined {
+  const code = (body as { code?: unknown } | undefined)?.code
+  return typeof code === 'string' ? code : undefined
 }
 
 function errorMessage(status: number, body: unknown): string {
