@@ -1,7 +1,12 @@
 import { ArrowDown, ArrowUp } from 'lucide-react'
+import type { ReactNode } from 'react'
 
 import type { PlayerSort, PlayerSummary, SortOrder } from '@/api/players'
-import { PINNED_FIRST_COLUMN, SEPARATE_BORDERS } from '@/components/pinned-column'
+import {
+  PINNED_FIRST_COLUMN,
+  PINNED_LAST_COLUMN,
+  SEPARATE_BORDERS,
+} from '@/components/pinned-column'
 import { PlayerPortrait } from '@/components/player-portrait'
 import {
   Table,
@@ -56,9 +61,17 @@ function SortHeader({ column, order, onSort }: SortHeaderProps) {
   )
 }
 
-type PlayerRowProps = { player: PlayerSummary; sort: PlayerSort }
+/** A last column holding one control per player, under its heading. It stays in view. */
+export type RowAction = { heading: string; render: (player: PlayerSummary) => ReactNode }
 
-function PlayerRow({ player, sort }: PlayerRowProps) {
+type PlayerRowProps = {
+  player: PlayerSummary
+  sort: PlayerSort
+  columns: PlayerColumn[]
+  rowAction?: RowAction
+}
+
+function PlayerRow({ player, sort, columns, rowAction }: PlayerRowProps) {
   return (
     <TableRow className="h-12 hover:bg-transparent">
       <TableCell className={cn(PINNED_FIRST_COLUMN, 'py-1')}>
@@ -71,7 +84,7 @@ function PlayerRow({ player, sort }: PlayerRowProps) {
           </div>
         </div>
       </TableCell>
-      {PLAYER_COLUMNS.map((column) => (
+      {columns.map((column) => (
         <TableCell
           key={column.sort}
           className={cn(
@@ -83,6 +96,11 @@ function PlayerRow({ player, sort }: PlayerRowProps) {
           {column.value(player) ?? <span aria-label="Not available">–</span>}
         </TableCell>
       ))}
+      {rowAction && (
+        <TableCell className={cn(PINNED_LAST_COLUMN, 'text-right')}>
+          {rowAction.render(player)}
+        </TableCell>
+      )}
     </TableRow>
   )
 }
@@ -92,17 +110,27 @@ type PlayersTableProps = {
   sort: PlayerSort
   order: SortOrder
   onSort: (sort: PlayerSort) => void
+  /** The stat columns, left to right. Every stat the API can sort by unless given. */
+  columns?: PlayerColumn[]
+  rowAction?: RowAction
 }
 
-/** One page of players with every stat the API can sort by. The player column stays in view. */
-export function PlayersTable({ players, sort, order, onSort }: PlayersTableProps) {
+/** One page of players with a sortable column per stat. The player column stays in view. */
+export function PlayersTable({
+  players,
+  sort,
+  order,
+  onSort,
+  columns = PLAYER_COLUMNS,
+  rowAction,
+}: PlayersTableProps) {
   return (
     <Table className={SEPARATE_BORDERS}>
       <TableCaption className="sr-only">Players sorted by: {describeSort(sort, order)}</TableCaption>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
           <TableHead className={cn(PINNED_FIRST_COLUMN, 'w-full')}>Player</TableHead>
-          {PLAYER_COLUMNS.map((column) => (
+          {columns.map((column) => (
             <SortHeader
               key={column.sort}
               column={column}
@@ -110,11 +138,22 @@ export function PlayersTable({ players, sort, order, onSort }: PlayersTableProps
               onSort={onSort}
             />
           ))}
+          {rowAction && (
+            <TableHead className={cn(PINNED_LAST_COLUMN, 'text-right sm:min-w-24')}>
+              {rowAction.heading}
+            </TableHead>
+          )}
         </TableRow>
       </TableHeader>
       <TableBody>
         {players.map((player) => (
-          <PlayerRow key={player.id} player={player} sort={sort} />
+          <PlayerRow
+            key={player.id}
+            player={player}
+            sort={sort}
+            columns={columns}
+            rowAction={rowAction}
+          />
         ))}
       </TableBody>
     </Table>

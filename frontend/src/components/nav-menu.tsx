@@ -15,6 +15,7 @@ export const NAV_LINKS = [
   { to: '/clubs', label: 'Clubs' },
   { to: '/fixtures', label: 'Fixtures' },
   { to: '/insights', label: 'Insights' },
+  { to: '/plans', label: 'Plans' },
 ]
 
 /** The page links in a menu behind one button, for a top bar too narrow to show them in a row. */

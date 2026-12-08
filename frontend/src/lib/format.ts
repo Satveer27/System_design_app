@@ -17,6 +17,11 @@ export function formatPrice(price: number): string {
   return `£${price.toFixed(1)}m`
 }
 
+/** A sum in £m that can be negative, for example "£2.5m" or "−£1.2m". */
+export function formatMoney(amount: number): string {
+  return amount < 0 ? `${MINUS}${formatPrice(-amount)}` : formatPrice(amount)
+}
+
 /** A number to one decimal place with its sign written out, for example "+4.6" or "−2.1". */
 export function formatSigned(value: number): string {
   const sign = value < 0 ? MINUS : '+'
