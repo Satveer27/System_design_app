@@ -8,6 +8,9 @@ export type Place = Pick<PlanPlayer, 'slot' | 'bench_order'>
 
 export type SquadMember = { player: PlayerSummary; place: Place }
 
+/** The IDs of two players who exchange places. */
+export type Swap = [number, number]
+
 type PlanContents = {
   name: string
   squad: SquadMember[]
@@ -16,16 +19,53 @@ type PlanContents = {
   chip: Plan['chip']
 }
 
+type Lineup = Pick<PlanContents, 'squad' | 'captainId' | 'viceCaptainId'>
+
 type PlanActions = {
   addPlayer: (player: PlayerSummary, place: Place) => void
   /** Removes the player, and the captaincy or vice-captaincy he holds. */
   removePlayer: (playerId: number) => void
+  /** Moves the player to a free place. On the bench he gives up the captaincy or vice-captaincy he holds. */
+  movePlayer: (playerId: number, place: Place) => void
+  /**
+   * The two players exchange places. A captain or vice-captain who goes to the bench hands his
+   * role to the player who comes on.
+   */
+  swapPlayers: (firstId: number, secondId: number) => void
+  /** Makes each pair exchange places in turn, as `swapPlayers` does. */
+  changeFormation: (swaps: Swap[]) => void
+  /** Makes the player captain. A vice-captain made captain hands his role to the old captain. */
+  setCaptain: (playerId: number) => void
+  /** Makes the player vice-captain. A captain made vice-captain hands his role to the old vice-captain. */
+  setViceCaptain: (playerId: number) => void
 }
 
 type PlanState = PlanContents & PlanActions
 
 function withoutPlayer(playerId: number, heldBy: number | null): number | null {
   return heldBy === playerId ? null : heldBy
+}
+
+function swapped(lineup: Lineup, [firstId, secondId]: Swap): Lineup {
+  const first = lineup.squad.find((member) => member.player.id === firstId)
+  const second = lineup.squad.find((member) => member.player.id === secondId)
+  if (!first || !second) {
+    return lineup
+  }
+  const [starter, other] = first.place.slot === 'pitch' ? [first, second] : [second, first]
+  const starterIsBenched = starter.place.slot !== other.place.slot
+  const heldAfter = (heldBy: number | null) =>
+    starterIsBenched && heldBy === starter.player.id ? other.player.id : heldBy
+
+  return {
+    squad: lineup.squad.map((member) => {
+      if (member === first) return { ...member, place: second.place }
+      if (member === second) return { ...member, place: first.place }
+      return member
+    }),
+    captainId: heldAfter(lineup.captainId),
+    viceCaptainId: heldAfter(lineup.viceCaptainId),
+  }
 }
 
 /** A store holding the Plan as it is being edited. `players` are the Plan's players in any order. */
@@ -50,6 +90,37 @@ export function createPlanStore(plan: Plan, players: PlayerSummary[]) {
         squad: state.squad.filter((member) => member.player.id !== playerId),
         captainId: withoutPlayer(playerId, state.captainId),
         viceCaptainId: withoutPlayer(playerId, state.viceCaptainId),
+      })),
+
+    movePlayer: (playerId, place) =>
+      set((state) => {
+        const squad = state.squad.map((member) =>
+          member.player.id === playerId ? { ...member, place } : member,
+        )
+        if (place.slot === 'pitch') {
+          return { squad }
+        }
+        return {
+          squad,
+          captainId: withoutPlayer(playerId, state.captainId),
+          viceCaptainId: withoutPlayer(playerId, state.viceCaptainId),
+        }
+      }),
+
+    swapPlayers: (firstId, secondId) => set((state) => swapped(state, [firstId, secondId])),
+
+    changeFormation: (swaps) => set((state) => swaps.reduce<Lineup>(swapped, state)),
+
+    setCaptain: (playerId) =>
+      set((state) => ({
+        captainId: playerId,
+        viceCaptainId: state.viceCaptainId === playerId ? state.captainId : state.viceCaptainId,
+      })),
+
+    setViceCaptain: (playerId) =>
+      set((state) => ({
+        viceCaptainId: playerId,
+        captainId: state.captainId === playerId ? state.viceCaptainId : state.captainId,
       })),
   }))
 }

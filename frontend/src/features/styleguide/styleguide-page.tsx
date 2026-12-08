@@ -266,6 +266,18 @@ export function StyleguidePage() {
           <div className="flex justify-evenly rounded-2xl bg-pitch py-4">
             <PitchToken player={TOKEN_PLAYER} selected={false} onSelect={() => toast('Selected')} />
             <PitchToken player={TOKEN_PLAYER} selected onSelect={() => toast('Selected')} />
+            <PitchToken
+              player={TOKEN_PLAYER}
+              armband="captain"
+              selected={false}
+              onSelect={() => toast('Selected')}
+            />
+            <PitchToken
+              player={DOUBTFUL_PLAYER}
+              armband="vice-captain"
+              selected={false}
+              onSelect={() => toast('Selected')}
+            />
             <PitchToken player={DOUBTFUL_PLAYER} selected={false} onSelect={() => toast('Selected')} />
             <PitchToken player={OUT_PLAYER} selected={false} onSelect={() => toast('Selected')} />
           </div>
