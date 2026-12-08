@@ -49,6 +49,11 @@ export function hasStatus(error: Error | null, status: number): error is ApiErro
   return error instanceof ApiError && error.status === status
 }
 
+/** True when the API refused with the given error code. */
+export function hasCode(error: Error | null, code: string): error is ApiError {
+  return error instanceof ApiError && error.code === code
+}
+
 /**
  * What to tell the user about a failed request: a general message for a failed connection, a 403,
  * a 422 and a server error, the API's own message for any other refusal.
@@ -59,6 +64,7 @@ export function failureMessage(error: Error): string {
   }
   if (error.status === 403) return 'The request was refused. Reload the page and try again.'
   if (error.status === 422) return 'Some of these details are not valid. Check them and try again.'
+  if (error.status === 429) return 'Too many attempts. Wait a minute, then try again.'
   if (error.status >= 500) return 'The server had a problem. Try again in a moment.'
-  return `${error.message}.`
+  return error.message.endsWith('.') ? error.message : `${error.message}.`
 }

@@ -9,11 +9,14 @@ export const api = createClient<paths>({
 
 export class ApiError extends Error {
   readonly status: number
+  /** The API's machine-readable reason, such as `username_taken`. Undefined when the body has none. */
+  readonly code: string | undefined
 
   constructor(status: number, body: unknown) {
     super(errorMessage(status, body))
     this.name = 'ApiError'
     this.status = status
+    this.code = (body as { code?: unknown } | undefined)?.code as string | undefined
   }
 }
 

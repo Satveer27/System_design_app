@@ -12,11 +12,11 @@ import {
   failureMessage,
   type FieldErrors,
   hasErrors,
-  hasStatus,
+  hasCode,
   newPasswordError,
 } from './validation'
 
-const INVALID_LINK_STATUS = 400
+const INVALID_LINK_CODE = 'invalid_reset_link'
 
 function InvalidLinkPage() {
   return (
@@ -55,7 +55,7 @@ function NewPasswordPage({ token }: { token: string }) {
     )
   }
 
-  if (hasStatus(confirm.error, INVALID_LINK_STATUS)) return <InvalidLinkPage />
+  if (hasCode(confirm.error, INVALID_LINK_CODE)) return <InvalidLinkPage />
 
   return (
     <AuthPage

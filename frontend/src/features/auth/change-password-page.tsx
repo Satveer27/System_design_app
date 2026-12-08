@@ -12,21 +12,21 @@ import {
   failureMessage,
   type FieldErrors,
   hasErrors,
-  hasStatus,
+  hasCode,
   newPasswordError,
   requiredPasswordError,
 } from './validation'
 
 type ChangeField = 'current' | 'new' | 'confirm'
 
-const WRONG_PASSWORD_STATUS = 400
+const WRONG_PASSWORD_CODE = 'wrong_current_password'
 
 export function ChangePasswordPage() {
   const navigate = useNavigate()
   const change = useChangePassword()
   const email = useSession().data?.user?.email ?? ''
   const [errors, setErrors] = useState<FieldErrors<ChangeField>>({})
-  const wrongCurrentPassword = hasStatus(change.error, WRONG_PASSWORD_STATUS)
+  const wrongCurrentPassword = hasCode(change.error, WRONG_PASSWORD_CODE)
     ? failureMessage(change.error)
     : undefined
 

@@ -12,11 +12,11 @@ import {
   failureMessage,
   type FieldErrors,
   hasErrors,
-  hasStatus,
+  hasCode,
   requiredPasswordError,
 } from './validation'
 
-const UNVERIFIED_STATUS = 403
+const UNVERIFIED_CODE = 'email_not_verified'
 
 export function SignInPage() {
   const [params] = useSearchParams()
@@ -38,13 +38,13 @@ export function SignInPage() {
     signIn.mutate({ email, password }, { onSuccess: () => navigate(returnTo, { replace: true }) })
   }
 
-  if (signedIn && signIn.isIdle) return <Navigate to="/" replace />
+  if (signedIn && signIn.isIdle) return <Navigate to={returnTo} replace />
 
   return (
     <AuthPage
       title="Sign in"
       statement="Sign in."
-      followUp="Back to your Plans."
+      followUp="Welcome back."
       footer={
         <>
           <p>
@@ -86,7 +86,7 @@ export function SignInPage() {
           maxLength={128}
           error={errors.password}
         />
-        {hasStatus(signIn.error, UNVERIFIED_STATUS) ? (
+        {hasCode(signIn.error, UNVERIFIED_CODE) ? (
           <FormMessage tone="bad">
             {signIn.error.message}.{' '}
             <TextLink

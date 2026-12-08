@@ -26,7 +26,7 @@ const CONFLICT_STATUS = 409
 /** The API's 409 as an error on the field it is about: the username or the email. */
 function conflictErrors(error: Error | null): FieldErrors<SignUpField> {
   if (!hasStatus(error, CONFLICT_STATUS)) return {}
-  const field = /username/i.test(error.message) ? 'username' : 'email'
+  const field = error.code === 'username_taken' ? 'username' : 'email'
   return { [field]: failureMessage(error) }
 }
 
@@ -61,7 +61,7 @@ export function SignUpPage() {
     })
   }
 
-  if (signedIn) return <Navigate to="/" replace />
+  if (signedIn) return <Navigate to={returnTo} replace />
 
   if (signUp.isSuccess) {
     return (
