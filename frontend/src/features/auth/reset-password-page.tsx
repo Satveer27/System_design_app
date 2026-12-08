@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 
 import { FormMessage, PasswordField, textField } from '@/components/form'
@@ -88,9 +88,15 @@ function NewPasswordPage({ token }: { token: string }) {
   )
 }
 
-/** The page a reset email links to: `?token=` carries the link's token. */
+/** The page a reset email links to: `?token=` carries the link's token, which is removed from the address once read. */
 export function ResetPasswordPage() {
   const [params] = useSearchParams()
-  const token = params.get('token')
+  const navigate = useNavigate()
+  const [token] = useState(() => params.get('token'))
+
+  useEffect(() => {
+    void navigate('/reset-password', { replace: true })
+  }, [navigate])
+
   return token ? <NewPasswordPage token={token} /> : <InvalidLinkPage />
 }

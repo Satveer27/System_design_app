@@ -73,6 +73,7 @@ export function PlayerPhoto({
     <img
       src={photo.url}
       alt={name}
+      referrerPolicy="no-referrer"
       loading={loading}
       decoding="async"
       draggable={false}

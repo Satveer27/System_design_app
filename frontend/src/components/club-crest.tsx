@@ -28,6 +28,7 @@ export function ClubCrest({ club, surface = 'dark', className, crestClassName }:
             src={crest.url}
             alt={club.name ?? ''}
             loading="lazy"
+            referrerPolicy="no-referrer"
             decoding="async"
             onError={crest.onError}
             className="block size-full object-contain"
