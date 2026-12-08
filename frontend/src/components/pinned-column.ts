@@ -7,3 +7,6 @@ export const SEPARATE_BORDERS =
  * A 4px fill on its left covers the scroll container's edge.
  */
 export const PINNED_FIRST_COLUMN = 'sticky left-0 z-10 bg-card shadow-[-4px_0_0_var(--surface)]'
+
+/** Cell classes that pin the last column the same way, with the fill on its right. */
+export const PINNED_LAST_COLUMN = 'sticky right-0 z-10 bg-card shadow-[4px_0_0_var(--surface)]'

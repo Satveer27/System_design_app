@@ -49,7 +49,7 @@ export function FavouritePlayers({ players }: { players: FavouritePlayer[] }) {
           {players.map((player) => (
             <TableRow key={player.id} className="h-12 hover:bg-transparent">
               <TableCell className={cn(PINNED_FIRST_COLUMN, 'py-1')}>
-                <PlayerCell player={player} />
+                <PlayerCell player={player} withFavouriteStar />
               </TableCell>
               {STAT_COLUMNS.map((column) => (
                 <TableCell

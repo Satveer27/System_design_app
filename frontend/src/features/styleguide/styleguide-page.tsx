@@ -8,7 +8,9 @@ import { ClubCrest } from '@/components/club-crest'
 import { BlankChip, FixtureChip } from '@/components/fixture-chip'
 import { Field, FormMessage, PasswordField, TextLink } from '@/components/form'
 import { LastUpdated } from '@/components/last-updated'
+import { PitchToken, type TokenPlayer } from '@/components/pitch-token'
 import { PlayerPortrait } from '@/components/player-portrait'
+import { RuleCheck } from '@/components/rule-check'
 import { StatCell } from '@/components/stat-cell'
 import { EmptyState, ErrorState, LoadingTiles } from '@/components/states'
 import { StatusIndicator } from '@/components/status-indicator'
@@ -55,6 +57,32 @@ const TOTTENHAM = { code: 6, name: 'Spurs', short_name: 'TOT' }
 const CHELSEA = { code: 8, short_name: 'CHE' }
 /** A code the image server has no image for. */
 const UNKNOWN_CODE = 999999999
+
+const TOKEN_PLAYER: TokenPlayer = {
+  code: 223094,
+  web_name: 'Haaland',
+  position: 'FWD',
+  club: { short_name: 'MCI' },
+  status: 'available',
+  chance_of_playing_next_round: null,
+  fpl_expected_points_next: 8.4,
+}
+const DOUBTFUL_PLAYER: TokenPlayer = {
+  ...TOKEN_PLAYER,
+  code: 0,
+  web_name: 'Midfielder',
+  position: 'MID',
+  status: 'doubtful',
+  chance_of_playing_next_round: 75,
+}
+const OUT_PLAYER: TokenPlayer = {
+  ...DOUBTFUL_PLAYER,
+  web_name: 'Defender',
+  position: 'DEF',
+  status: 'injured',
+  chance_of_playing_next_round: 0,
+  fpl_expected_points_next: null,
+}
 
 function Sample({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -239,6 +267,23 @@ export function StyleguidePage() {
             <StatCell label="Form" value="5.4" />
             <StatCell label="FPL, next gameweek" value="5.4 pts" fpl />
           </div>
+        </Tile>
+        <Tile title="Pitch tokens (sample numbers)" className="md:col-span-6">
+          <div className="flex justify-evenly rounded-2xl bg-pitch py-4">
+            <PitchToken player={TOKEN_PLAYER} selected={false} onSelect={() => toast('Selected')} />
+            <PitchToken player={TOKEN_PLAYER} selected onSelect={() => toast('Selected')} />
+            <PitchToken player={DOUBTFUL_PLAYER} selected={false} onSelect={() => toast('Selected')} />
+            <PitchToken player={OUT_PLAYER} selected={false} onSelect={() => toast('Selected')} />
+          </div>
+        </Tile>
+        <Tile title="Rule checks" className="md:col-span-6">
+          <ul className="divide-y divide-divider">
+            <RuleCheck rule="Budget" problems={[]} />
+            <RuleCheck
+              rule="Three per club"
+              problems={['At most 3 players can come from one club']}
+            />
+          </ul>
         </Tile>
         <Tile title="Data table">
           <Table>

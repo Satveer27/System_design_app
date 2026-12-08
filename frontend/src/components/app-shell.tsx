@@ -28,7 +28,7 @@ function SiteHeader() {
               FPL Analytics
             </span>
           </Link>
-          <div className="flex items-center gap-6 @max-[640px]:hidden">
+          <div className="flex items-center gap-6 @max-[664px]:hidden">
             {NAV_LINKS.map((link) => (
               <NavLink
                 key={link.to}
@@ -55,7 +55,7 @@ function SiteHeader() {
                 Load <span className="@max-[400px]:hidden">my </span>squad
               </span>
             </Link>
-            <NavMenu className="@min-[640px]:hidden" />
+            <NavMenu className="@min-[664px]:hidden" />
           </div>
         </PageContainer>
       </nav>
