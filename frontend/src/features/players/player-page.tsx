@@ -1,12 +1,13 @@
 import { Link, useParams } from 'react-router'
 
-import type { PlayerDetail } from '@/api/players'
 import { ApiError } from '@/api/client'
+import type { PlayerDetail } from '@/api/players'
 import { PageContainer } from '@/components/app-shell'
 import { BentoGrid } from '@/components/bento'
 import { EmptyState, ErrorState } from '@/components/states'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { parseId } from '@/lib/ids'
 
 import { BestWorstPanel } from './best-worst-panel'
 import { gameweekRows } from './gameweek-rows'
@@ -17,14 +18,10 @@ import { RightNowPanel, SeasonPanel } from './season-panels'
 import { UpcomingPanel } from './upcoming-panel'
 import { usePlayer } from './use-player'
 
-const PLAYER_ID_PATTERN = /^[1-9]\d*$/
-const MAX_PLAYER_ID = 2_147_483_647
-
 /** The player ID in the page's address, or null when the address has none the API accepts. */
 function usePlayerId(): number | null {
   const { playerId = '' } = useParams()
-  const id = Number(playerId)
-  return PLAYER_ID_PATTERN.test(playerId) && id <= MAX_PLAYER_ID ? id : null
+  return parseId(playerId)
 }
 
 export function PlayerPage() {

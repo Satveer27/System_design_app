@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router'
 
+import { failureMessage, hasStatus } from '@/api/client'
 import { Field, FormMessage, PasswordField, textField, TextLink } from '@/components/form'
 
 import { AuthForm, AuthPage } from './auth-page'
 import { useReturnTo, withReturnTo } from './return-to'
 import { useSignUp } from './use-auth-mutations'
 import { useIsSignedIn } from './use-session'
-import { failureMessage, hasStatus } from '@/api/client'
 import {
   confirmPasswordError,
   emailError,

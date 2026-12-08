@@ -1,11 +1,45 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 
+/** The name of the table: its `aria-label`, or else its caption. */
+function tableName(table: HTMLTableElement): string | null {
+  return table.getAttribute("aria-label") ?? table.caption?.textContent ?? null
+}
+
+/** The name of the table when it is wider than its container, so that it scrolls. Otherwise null. */
+function useScrollRegionName() {
+  const containerRef = React.useRef<HTMLDivElement>(null)
+  const [name, setName] = React.useState<string | null>(null)
+
+  React.useEffect(() => {
+    const container = containerRef.current
+    const table = container?.querySelector("table")
+    if (!container || !table) {
+      return
+    }
+    function update() {
+      setName(container!.scrollWidth > container!.clientWidth ? tableName(table!) : null)
+    }
+    const observer = new ResizeObserver(update)
+    observer.observe(container)
+    observer.observe(table)
+    update()
+    return () => observer.disconnect()
+  }, [])
+
+  return { containerRef, name }
+}
+
 function Table({ className, ...props }: React.ComponentProps<"table">) {
+  const { containerRef, name } = useScrollRegionName()
+
   return (
     <div
+      ref={containerRef}
       data-slot="table-container"
-      tabIndex={0}
+      role={name ? "region" : undefined}
+      aria-label={name ?? undefined}
+      tabIndex={name ? 0 : undefined}
       className="relative w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ring"
     >
       <table

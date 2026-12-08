@@ -40,7 +40,7 @@ export function PlayerTable({ label, valueLabel, rows, emptyMessage }: PlayerTab
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             <TableHead scope="col">Player</TableHead>
-            <TableHead scope="col" className="w-24 text-right sm:w-31">
+            <TableHead scope="col" className="w-31 text-right">
               {valueLabel}
             </TableHead>
           </TableRow>

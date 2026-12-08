@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 
+import { failureMessage, hasCode } from '@/api/client'
 import { FormMessage, PasswordField, textField } from '@/components/form'
 
 import { AuthForm, AuthPage } from './auth-page'
 import { PASSWORD_CHANGED_PATH } from './return-to'
 import { useChangePassword } from './use-auth-mutations'
 import { useSession } from './use-session'
-import { failureMessage, hasCode } from '@/api/client'
 import {
   confirmPasswordError,
   type FieldErrors,

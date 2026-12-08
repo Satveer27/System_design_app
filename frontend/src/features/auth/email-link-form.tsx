@@ -1,9 +1,9 @@
 import { useState } from 'react'
 
+import { failureMessage } from '@/api/client'
 import { Field, FormMessage, textField } from '@/components/form'
 
 import { AuthForm } from './auth-page'
-import { failureMessage } from '@/api/client'
 import { emailError } from './validation'
 
 type EmailLinkFormProps = {

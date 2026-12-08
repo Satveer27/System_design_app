@@ -16,8 +16,13 @@ export class ApiError extends Error {
     super(errorMessage(status, body))
     this.name = 'ApiError'
     this.status = status
-    this.code = (body as { code?: unknown } | undefined)?.code as string | undefined
+    this.code = errorCode(body)
   }
+}
+
+function errorCode(body: unknown): string | undefined {
+  const code = (body as { code?: unknown } | undefined)?.code
+  return typeof code === 'string' ? code : undefined
 }
 
 function errorMessage(status: number, body: unknown): string {
@@ -58,6 +63,11 @@ export function hasStatus(error: Error | null, status: number): error is ApiErro
   return error instanceof ApiError && error.status === status
 }
 
+/** The text with a full stop at its end, unless it has one. */
+export function withFullStop(text: string): string {
+  return text.endsWith('.') ? text : `${text}.`
+}
+
 /** True when the API refused with the given error code. */
 export function hasCode(error: Error | null, code: string): error is ApiError {
   return error instanceof ApiError && error.code === code
@@ -65,7 +75,7 @@ export function hasCode(error: Error | null, code: string): error is ApiError {
 
 /**
  * What to tell the user about a failed request: a general message for a failed connection, a 403,
- * a 422 and a server error, the API's own message for any other refusal.
+ * a 422, a 429 and a server error, the API's own message for any other refusal.
  */
 export function failureMessage(error: Error): string {
   if (!(error instanceof ApiError)) {
@@ -75,5 +85,5 @@ export function failureMessage(error: Error): string {
   if (error.status === 422) return 'Some of these details are not valid. Check them and try again.'
   if (error.status === 429) return 'Too many attempts. Wait a minute, then try again.'
   if (error.status >= 500) return 'The server had a problem. Try again in a moment.'
-  return error.message.endsWith('.') ? error.message : `${error.message}.`
+  return withFullStop(error.message)
 }

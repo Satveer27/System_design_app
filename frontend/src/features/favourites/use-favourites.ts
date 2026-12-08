@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
+import { failureMessage } from '@/api/client'
 import {
   addFavouriteClub,
   addFavouritePlayer,
@@ -12,7 +13,6 @@ import {
   removeFavouritePlayer,
 } from '@/api/favourites'
 import { reloadSessionIfSignedOut, useSession } from '@/features/auth/use-session'
-import { failureMessage } from '@/api/client'
 
 const FAVOURITES_KEY = ['favourites']
 

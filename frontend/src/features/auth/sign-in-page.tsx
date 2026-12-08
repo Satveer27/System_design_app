@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 
+import { failureMessage, hasCode, withFullStop } from '@/api/client'
 import { Field, FormMessage, PasswordField, textField, TextLink } from '@/components/form'
 
 import { AuthForm, AuthPage } from './auth-page'
 import { useReturnTo, withReturnTo } from './return-to'
 import { useSignIn } from './use-auth-mutations'
 import { useIsSignedIn } from './use-session'
-import { failureMessage, hasCode } from '@/api/client'
 import {
   emailError,
   type FieldErrors,
@@ -43,7 +43,7 @@ export function SignInPage() {
     <AuthPage
       title="Sign in"
       statement="Sign in."
-      followUp="Welcome back."
+      followUp="Your Plans are waiting."
       footer={
         <>
           <p>
@@ -87,7 +87,7 @@ export function SignInPage() {
         />
         {hasCode(signIn.error, UNVERIFIED_CODE) ? (
           <FormMessage tone="bad">
-            {signIn.error.message}.{' '}
+            {withFullStop(signIn.error.message)}{' '}
             <TextLink
               to={withReturnTo('/resend-verification', returnTo)}
               state={{ email: signIn.variables?.email }}

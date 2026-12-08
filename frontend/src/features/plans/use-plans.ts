@@ -1,6 +1,7 @@
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 
+import { hasStatus } from '@/api/client'
 import { fetchFplSquad, type FplSquad } from '@/api/fpl-squad'
 import {
   createPlan,
@@ -13,7 +14,6 @@ import {
 } from '@/api/plans'
 import { useSignedInUser } from '@/features/auth/require-sign-in'
 import { reloadSessionIfSignedOut } from '@/features/auth/use-session'
-import { hasStatus } from '@/api/client'
 
 /** The most Plans the API keeps for one user and gameweek. */
 export const MAX_PLANS_PER_GAMEWEEK = 5

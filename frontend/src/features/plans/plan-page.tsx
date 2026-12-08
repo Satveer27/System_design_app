@@ -1,27 +1,25 @@
 import { ChevronLeft } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 
+import { hasStatus } from '@/api/client'
 import { PageContainer } from '@/components/app-shell'
 import { TextLink } from '@/components/form'
 import { EmptyState, ErrorState } from '@/components/states'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { hasStatus } from '@/api/client'
 import { formatDateTime } from '@/lib/format'
+import { parseId } from '@/lib/ids'
 
 import { PlanBuilder } from './plan-builder'
 import { type OpenPlan, type OpenPlanQuery, useOpenPlan } from './use-open-plan'
 
 const PLANS_PATH = '/plans'
-const PLAN_ID_PATTERN = /^[1-9]\d*$/
-const MAX_PLAN_ID = 2_147_483_647
 const NOT_FOUND_STATUS = 404
 
 /** The Plan ID in the page's address, or null when the address has none the API accepts. */
 function usePlanId(): number | null {
   const { planId = '' } = useParams()
-  const id = Number(planId)
-  return PLAN_ID_PATTERN.test(planId) && id <= MAX_PLAN_ID ? id : null
+  return parseId(planId)
 }
 
 function PlanHeader({ plan, deadline }: Pick<OpenPlan, 'plan' | 'deadline'>) {

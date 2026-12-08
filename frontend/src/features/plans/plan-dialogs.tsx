@@ -1,6 +1,7 @@
 import { CircleAlert, Trash2 } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 
+import { failureMessage } from '@/api/client'
 import type { Plan } from '@/api/plans'
 import { Field } from '@/components/form'
 import {
@@ -22,7 +23,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { failureMessage } from '@/api/client'
 import { plural } from '@/lib/format'
 import { MAX_NAME_LENGTH } from '@/lib/limits'
 
