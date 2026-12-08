@@ -30,6 +30,7 @@ function NotShared() {
   return (
     <>
       <title>Tier List not found · FPL Analytics</title>
+      <h1 className="sr-only">Tier List not found</h1>
       <EmptyState
         message="No Tier List is shared at this link. The link is wrong, or its owner stopped sharing it."
         action={
@@ -88,6 +89,7 @@ function SharedTierListOrState({ token }: { token: string }) {
   return (
     <>
       <title>Tier List · FPL Analytics</title>
+      <h1 className="sr-only">Tier List</h1>
       {shared.isError ? (
         <ErrorState
           message={`The Tier List could not be loaded. ${failureReason(shared.error)}`}

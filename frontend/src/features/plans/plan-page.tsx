@@ -82,6 +82,7 @@ function PlanOrState({ planId, openPlan }: PlanOrStateProps) {
       <ErrorState
         message={`The Plan could not be loaded (${openPlan.error.message}).`}
         onRetry={() => void openPlan.refetch()}
+        error={openPlan.error}
       />
     )
   }
@@ -96,6 +97,7 @@ export function PlanPage() {
   return (
     <PageContainer className="flex flex-col gap-6 py-8">
       <title>{`${openPlan.data?.plan.name ?? 'Plan'} · FPL Analytics`}</title>
+      {!openPlan.data && <h1 className="sr-only">Plan</h1>}
       <PlanOrState planId={planId} openPlan={openPlan} />
     </PageContainer>
   )

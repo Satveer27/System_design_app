@@ -6,7 +6,9 @@ import { Button } from '@/components/ui/button'
 
 export function NotFoundPage() {
   return (
-    <PageContainer>
+    <PageContainer className="py-12">
+      <title>Page not found · FPL Analytics</title>
+      <h1 className="sr-only">Page not found</h1>
       <EmptyState
         message="There is no page at this address."
         action={

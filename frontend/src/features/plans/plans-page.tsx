@@ -155,6 +155,7 @@ function PlansOrState({ gameweek, plans }: PlansOrStateProps) {
       <ErrorState
         message={`Your Plans could not be loaded (${failed.error.message}).`}
         onRetry={() => void failed.refetch()}
+        error={failed.error}
       />
     )
   }
@@ -169,6 +170,7 @@ export function PlansPage() {
   return (
     <PageContainer className="flex flex-col gap-6 py-8">
       <title>Plans · FPL Analytics</title>
+      {!(gameweek.data && plans.data) && <h1 className="sr-only">Plans</h1>}
       <PlansOrState gameweek={gameweek} plans={plans} />
     </PageContainer>
   )

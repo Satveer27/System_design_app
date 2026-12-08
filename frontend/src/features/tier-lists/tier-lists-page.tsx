@@ -29,6 +29,7 @@ function NoTierList() {
       <ErrorState
         message={`The Tier List could not be started (${start.error.message}).`}
         onRetry={() => start.mutate()}
+        error={start.error}
       />
     )
   }
@@ -56,6 +57,7 @@ function NoTierListState({ openTierList }: { openTierList: OpenTierListQuery }) 
       <ErrorState
         message={`The Tier List could not be loaded (${openTierList.error.message}).`}
         onRetry={() => void openTierList.refetch()}
+        error={openTierList.error}
       />
     )
   }

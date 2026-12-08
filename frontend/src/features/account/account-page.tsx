@@ -14,6 +14,7 @@ export function AccountPage() {
 
   return (
     <PageContainer className="flex flex-col gap-6 py-8">
+      <title>Your account · FPL Analytics</title>
       <header className="flex flex-col gap-2">
         <h1 className="text-[34px] leading-tight font-semibold tracking-[-0.04em]">
           Your account. <span className="text-subtle">Username and FPL team ID.</span>

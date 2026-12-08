@@ -1,6 +1,7 @@
 import { CircleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import { isUnauthorised } from '@/api/client'
 import { BentoGrid, Tile } from '@/components/bento'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -30,11 +31,15 @@ export function EmptyState({ message, action }: { message: string; action: React
 type ErrorStateProps = {
   message: string
   onRetry: () => void
+  /** The failure behind the message. After a 401 there is no retry: the page sends the user to sign in. */
+  error?: Error | null
   /** Renders as a panel inside a panel: left-aligned on `--surface-2`. */
   nested?: boolean
 }
 
-export function ErrorState({ message, onRetry, nested = false }: ErrorStateProps) {
+export function ErrorState({ message, onRetry, error, nested = false }: ErrorStateProps) {
+  const isSignedOut = isUnauthorised(error)
+
   return (
     <Tile
       role="alert"
@@ -45,11 +50,13 @@ export function ErrorState({ message, onRetry, nested = false }: ErrorStateProps
     >
       <p className="flex items-start gap-2">
         <CircleAlert aria-hidden className="h-5 w-4 shrink-0 text-bad" />
-        {message}
+        {isSignedOut ? 'You are signed out. Taking you to sign in.' : message}
       </p>
-      <Button variant="secondary" size={nested ? 'sm' : 'default'} onClick={onRetry}>
-        Try again
-      </Button>
+      {!isSignedOut && (
+        <Button variant="secondary" size={nested ? 'sm' : 'default'} onClick={onRetry}>
+          Try again
+        </Button>
+      )}
     </Tile>
   )
 }

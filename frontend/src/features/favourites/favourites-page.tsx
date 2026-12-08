@@ -130,6 +130,7 @@ export function FavouritesPage() {
         <ErrorState
           message={`Your Favourites could not be loaded (${error.message}).`}
           onRetry={() => void refetch()}
+          error={error}
         />
       )}
       {data && <FavouriteLists favourites={data} />}
