@@ -1,7 +1,7 @@
 import { type QueryClient, useQuery } from '@tanstack/react-query'
 
 import { fetchSession } from '@/api/auth'
-import { ApiError } from '@/api/client'
+import { isUnauthorised } from '@/api/client'
 
 export const SESSION_KEY = ['session']
 
@@ -18,7 +18,7 @@ export function useIsSignedIn(): boolean {
 
 /** Reloads the session after a 401, so the page sees that the user is signed out. */
 export function reloadSessionIfSignedOut(queryClient: QueryClient, error: Error) {
-  if (error instanceof ApiError && error.status === 401) {
+  if (isUnauthorised(error)) {
     void queryClient.invalidateQueries({ queryKey: SESSION_KEY })
   }
 }

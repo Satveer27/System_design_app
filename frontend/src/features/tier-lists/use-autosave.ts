@@ -2,7 +2,7 @@ import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-q
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
-import { failureReason } from '@/api/client'
+import { failureReason, isUnauthorised } from '@/api/client'
 import { type TierListWrite, updateTierList } from '@/api/tier-lists'
 import { reloadSessionIfSignedOut } from '@/features/auth/use-session'
 import { type TierListStore, toTierListWrite } from '@/stores/tier-list-store'
@@ -42,11 +42,11 @@ export function useAutosave(tierListId: number, store: TierListStore) {
     mutationKey: SAVE_KEY,
     mutationFn: (contents: TierListWrite) => updateTierList(tierListId, contents),
     scope: { id: `tier-list-${tierListId}` },
-    onMutate: () => {
+    onSuccess: () => {
       lastSaveFailed.current = false
     },
     onError: (failure) => {
-      lastSaveFailed.current = true
+      lastSaveFailed.current = !isUnauthorised(failure)
       reloadSessionIfSignedOut(queryClient, failure)
       if (hasLeft.current) {
         toast.error(

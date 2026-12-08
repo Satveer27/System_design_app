@@ -22,6 +22,11 @@ function errorMessage(status: number, body: unknown): string {
   return typeof detail === 'string' ? detail : `Request failed with status ${status}`
 }
 
+/** True when the server answered 401: nobody is signed in. */
+export function isUnauthorised(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 401
+}
+
 /** What stopped a request, in words for the page: the server's answer, or no answer at all. */
 export function failureReason(error: Error | null): string {
   return error instanceof ApiError
@@ -29,7 +34,7 @@ export function failureReason(error: Error | null): string {
     : 'The server could not be reached.'
 }
 
-type ApiResult<T> ={ data?: T; error?: unknown; response: Response }
+type ApiResult<T> = { data?: T; error?: unknown; response: Response }
 
 /** Resolves to the response data, or throws an ApiError for a non-2xx response. */
 export async function unwrap<T>(request: Promise<ApiResult<T>>): Promise<T> {
