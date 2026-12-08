@@ -7,9 +7,8 @@ import { createTierListStore, type Tier, type TierListState } from '@/stores/tie
 import { useAutosave } from './use-autosave'
 import type { OpenTierList } from './use-open-tier-list'
 
-/** The API's limits: tiers in a Tier List, and characters in its name and in a tier's name. */
+/** The API's limits: tiers in a Tier List, and characters in a tier's name. */
 export const MAX_TIERS = 10
-export const MAX_NAME_LENGTH = 50
 export const MAX_LABEL_LENGTH = 30
 const NEW_TIER_LABEL = 'New tier'
 

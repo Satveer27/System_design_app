@@ -5,12 +5,11 @@ import { toast } from 'sonner'
 import { failureReason, isUnauthorised } from '@/api/client'
 import { type TierListWrite, updateTierList } from '@/api/tier-lists'
 import { reloadSessionIfSignedOut } from '@/features/auth/use-session'
+import type { SaveState } from '@/components/save-status'
 import { type TierListStore, toTierListWrite } from '@/stores/tier-list-store'
 
 const SAVE_DELAY_MS = 1000
 const SAVE_KEY = ['tier-lists', 'save']
-
-export type SaveState = 'saved' | 'saving' | 'failed'
 
 /** Resolves once no save of a Tier List is running or waiting its turn. */
 export function savesFinished(queryClient: QueryClient): Promise<void> {

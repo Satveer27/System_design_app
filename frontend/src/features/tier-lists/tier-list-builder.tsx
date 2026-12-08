@@ -4,14 +4,15 @@ import { toast } from 'sonner'
 
 import type { PlayerSummary } from '@/api/players'
 import { LastUpdated } from '@/components/last-updated'
+import { SaveStatus } from '@/components/save-status'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import type { PlayerSearchQuery } from '@/features/players/use-player-search'
+import { MAX_NAME_LENGTH } from '@/lib/limits'
 import type { Tier } from '@/stores/tier-list-store'
 
 import { DeleteTierDialog } from './delete-tier-dialog'
 import { NameField } from './name-field'
-import { SaveStatus } from './save-status'
 import { ShareControl } from './share-control'
 import { TierBoard } from './tier-board'
 import { TierPlayerSearch } from './tier-player-search'
@@ -19,7 +20,6 @@ import type { OpenTierList } from './use-open-tier-list'
 import { useTierBoard } from './use-tier-board'
 import {
   MAX_LABEL_LENGTH,
-  MAX_NAME_LENGTH,
   MAX_TIERS,
   useTierListEditor,
 } from './use-tier-list-editor'
@@ -106,6 +106,7 @@ export function TierListBuilder({ openTierList, search }: TierListBuilderProps) 
           <SaveStatus
             state={editor.saveState}
             error={editor.saveError}
+            failedNote="Your edits are still on this page."
             onRetry={editor.retrySave}
           />
         </div>

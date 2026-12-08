@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useStore } from 'zustand'
 
+import type { SaveState } from '@/components/save-status'
 import { failureReason, isUnauthorised } from '@/api/client'
 import { type PlanUpdate, updatePlan } from '@/api/plans'
 import type { PlayerSummary } from '@/api/players'
@@ -13,8 +14,6 @@ import { freePlace } from './placement'
 import { useAutosave } from './use-autosave'
 import type { OpenPlan } from './use-open-plan'
 import { planScope, usePlanChangeHandlers } from './use-plans'
-
-export type SaveState = 'saving' | 'saved' | 'failed'
 
 /**
  * The Plan being edited. Each edit changes the Plan at once. The whole Plan is saved shortly
