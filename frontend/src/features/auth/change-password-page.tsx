@@ -7,12 +7,11 @@ import { AuthForm, AuthPage } from './auth-page'
 import { PASSWORD_CHANGED_PATH } from './return-to'
 import { useChangePassword } from './use-auth-mutations'
 import { useSession } from './use-session'
+import { failureMessage, hasCode } from '@/api/client'
 import {
   confirmPasswordError,
-  failureMessage,
   type FieldErrors,
   hasErrors,
-  hasCode,
   newPasswordError,
   requiredPasswordError,
 } from './validation'

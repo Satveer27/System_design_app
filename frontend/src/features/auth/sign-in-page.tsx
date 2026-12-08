@@ -7,12 +7,11 @@ import { AuthForm, AuthPage } from './auth-page'
 import { useReturnTo, withReturnTo } from './return-to'
 import { useSignIn } from './use-auth-mutations'
 import { useIsSignedIn } from './use-session'
+import { failureMessage, hasCode } from '@/api/client'
 import {
   emailError,
-  failureMessage,
   type FieldErrors,
   hasErrors,
-  hasCode,
   requiredPasswordError,
 } from './validation'
 

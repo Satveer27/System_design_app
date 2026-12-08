@@ -7,13 +7,12 @@ import { AuthForm, AuthPage } from './auth-page'
 import { useReturnTo, withReturnTo } from './return-to'
 import { useSignUp } from './use-auth-mutations'
 import { useIsSignedIn } from './use-session'
+import { failureMessage, hasStatus } from '@/api/client'
 import {
   confirmPasswordError,
   emailError,
-  failureMessage,
   type FieldErrors,
   hasErrors,
-  hasStatus,
   LINK_LIFETIME,
   newPasswordError,
   usernameError,

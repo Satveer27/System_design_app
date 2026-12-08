@@ -6,7 +6,7 @@ import { TextLink } from '@/components/form'
 import { EmptyState, ErrorState } from '@/components/states'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { hasStatus } from '@/features/auth/validation'
+import { hasStatus } from '@/api/client'
 import { formatDateTime } from '@/lib/format'
 
 import { PlanBuilder } from './plan-builder'

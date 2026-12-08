@@ -7,12 +7,11 @@ import { Button } from '@/components/ui/button'
 import { AuthForm, AuthPage } from './auth-page'
 import { PASSWORD_CHANGED_PATH } from './return-to'
 import { useConfirmPasswordReset } from './use-auth-mutations'
+import { failureMessage, hasCode } from '@/api/client'
 import {
   confirmPasswordError,
-  failureMessage,
   type FieldErrors,
   hasErrors,
-  hasCode,
   newPasswordError,
 } from './validation'
 

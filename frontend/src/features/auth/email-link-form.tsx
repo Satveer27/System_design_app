@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { Field, FormMessage, textField } from '@/components/form'
 
 import { AuthForm } from './auth-page'
-import { emailError, failureMessage } from './validation'
+import { failureMessage } from '@/api/client'
+import { emailError } from './validation'
 
 type EmailLinkFormProps = {
   submitLabel: string

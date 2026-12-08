@@ -12,7 +12,7 @@ import {
   removeFavouritePlayer,
 } from '@/api/favourites'
 import { reloadSessionIfSignedOut, useSession } from '@/features/auth/use-session'
-import { failureMessage } from '@/features/auth/validation'
+import { failureMessage } from '@/api/client'
 
 const FAVOURITES_KEY = ['favourites']
 

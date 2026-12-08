@@ -17,7 +17,7 @@ import { cn, FOCUS_RING } from '@/lib/utils'
 import { useSignInPath } from './return-to'
 import { useSignOut } from './use-auth-mutations'
 import { useSession } from './use-session'
-import { failureMessage } from './validation'
+import { failureMessage } from '@/api/client'
 
 /** The top bar's account entry: a sign-in link, or the signed-in user's initial with a menu. */
 export function AccountMenu() {

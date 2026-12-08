@@ -22,7 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { failureMessage } from '@/features/auth/validation'
+import { failureMessage } from '@/api/client'
 import { plural } from '@/lib/format'
 
 import { useDeletePlan, useRenamePlan } from './use-plans'

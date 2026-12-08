@@ -13,7 +13,7 @@ import {
 } from '@/api/plans'
 import { useSignedInUser } from '@/features/auth/require-sign-in'
 import { reloadSessionIfSignedOut } from '@/features/auth/use-session'
-import { hasStatus } from '@/features/auth/validation'
+import { hasStatus } from '@/api/client'
 
 /** The most Plans the API keeps for one user and gameweek. */
 export const MAX_PLANS_PER_GAMEWEEK = 5

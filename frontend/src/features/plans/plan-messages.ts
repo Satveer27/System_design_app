@@ -1,5 +1,4 @@
-import { ApiError } from '@/api/client'
-import { failureMessage } from '@/features/auth/validation'
+import { ApiError, failureMessage } from '@/api/client'
 
 import { MAX_PLANS_PER_GAMEWEEK, PLAN_LIMIT_STATUS } from './use-plans'
 
