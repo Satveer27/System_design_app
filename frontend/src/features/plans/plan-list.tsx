@@ -14,6 +14,7 @@ import {
 import {
   Table,
   TableBody,
+  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -99,6 +100,7 @@ type PlanListProps = PlanActions & {
 export function PlanList({ plans, uncomparedIds, ...actions }: PlanListProps) {
   return (
     <Table>
+      <TableCaption className="sr-only">Your Plans</TableCaption>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
           <TableHead className="w-0">Compare</TableHead>

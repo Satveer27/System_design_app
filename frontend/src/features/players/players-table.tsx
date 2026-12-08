@@ -44,7 +44,7 @@ function SortHeader({ column, order, onSort }: SortHeaderProps) {
     <TableHead aria-sort={order && ORDERS[order].ariaSort} className={cn('min-w-11', isFpl && 'text-fpl')}>
       <button
         type="button"
-        aria-label={`${column.short}, ${column.full}`}
+        aria-label={column.short === column.full ? column.short : `${column.short}, ${column.full}`}
         onClick={() => onSort(column.sort)}
         className={cn(
           'relative flex h-7 w-full items-center justify-end gap-1 rounded-sm tracking-[inherit] uppercase transition-colors after:absolute after:-inset-x-2 after:-inset-y-1.5 hover:text-foreground',

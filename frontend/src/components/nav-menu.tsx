@@ -29,7 +29,7 @@ export function NavMenu({ className }: { className?: string }) {
           variant="ghost"
           size="icon-sm"
           aria-label="Pages"
-          className={cn('relative after:absolute after:-inset-1.5', className)}
+          className={cn('relative after:absolute after:-inset-x-1 after:-inset-y-1.5', className)}
         >
           <Menu aria-hidden className="size-[18px]" />
         </Button>

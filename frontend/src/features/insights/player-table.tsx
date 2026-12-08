@@ -7,6 +7,7 @@ import { PlayerPortrait } from '@/components/player-portrait'
 import {
   Table,
   TableBody,
+  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -36,7 +37,8 @@ export function PlayerTable({ label, valueLabel, rows, emptyMessage }: PlayerTab
 
   return (
     <div className="-mx-2">
-      <Table aria-label={label} className="table-fixed">
+      <Table className="table-fixed">
+        <TableCaption className="sr-only">{label}</TableCaption>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             <TableHead scope="col">Player</TableHead>
@@ -77,7 +79,7 @@ function PlayerCell({ player, note }: Pick<PlayerRow, 'player' | 'note'>) {
         >
           {player.web_name}
         </Link>
-        <p className="truncate text-xs text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           <ClubCrest club={player.club} className="gap-1" crestClassName="size-3" /> · {player.position} ·{' '}
           <span className="font-mono">{formatPrice(player.price)}</span>
         </p>

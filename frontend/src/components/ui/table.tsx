@@ -1,15 +1,12 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 
-/** The name of the table: its `aria-label`, or else its caption. */
-function tableName(table: HTMLTableElement): string | null {
-  return table.getAttribute("aria-label") ?? table.caption?.textContent ?? null
-}
+const CaptionIdContext = React.createContext<string | undefined>(undefined)
 
-/** The name of the table when it is wider than its container, so that it scrolls. Otherwise null. */
-function useScrollRegionName() {
+/** True while the table is wider than its container, so that it scrolls. */
+function useScrolls() {
   const containerRef = React.useRef<HTMLDivElement>(null)
-  const [name, setName] = React.useState<string | null>(null)
+  const [scrolls, setScrolls] = React.useState(false)
 
   React.useEffect(() => {
     const container = containerRef.current
@@ -17,9 +14,7 @@ function useScrollRegionName() {
     if (!container || !table) {
       return
     }
-    function update() {
-      setName(container!.scrollWidth > container!.clientWidth ? tableName(table!) : null)
-    }
+    const update = () => setScrolls(container.scrollWidth > container.clientWidth)
     const observer = new ResizeObserver(update)
     observer.observe(container)
     observer.observe(table)
@@ -27,27 +22,31 @@ function useScrollRegionName() {
     return () => observer.disconnect()
   }, [])
 
-  return { containerRef, name }
+  return { containerRef, scrolls }
 }
 
+/** The table in a container that scrolls sideways. While it scrolls, the container is a keyboard stop named by the table's caption. */
 function Table({ className, ...props }: React.ComponentProps<"table">) {
-  const { containerRef, name } = useScrollRegionName()
+  const { containerRef, scrolls } = useScrolls()
+  const captionId = React.useId()
 
   return (
-    <div
-      ref={containerRef}
-      data-slot="table-container"
-      role={name ? "region" : undefined}
-      aria-label={name ?? undefined}
-      tabIndex={name ? 0 : undefined}
-      className="relative w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ring"
-    >
-      <table
-        data-slot="table"
-        className={cn("w-full caption-bottom text-sm", className)}
-        {...props}
-      />
-    </div>
+    <CaptionIdContext value={captionId}>
+      <div
+        ref={containerRef}
+        data-slot="table-container"
+        role={scrolls ? "region" : undefined}
+        aria-labelledby={scrolls ? captionId : undefined}
+        tabIndex={scrolls ? 0 : undefined}
+        className="relative w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ring"
+      >
+        <table
+          data-slot="table"
+          className={cn("w-full caption-bottom text-sm", className)}
+          {...props}
+        />
+      </div>
+    </CaptionIdContext>
   )
 }
 
@@ -127,8 +126,11 @@ function TableCaption({
   className,
   ...props
 }: React.ComponentProps<"caption">) {
+  const id = React.use(CaptionIdContext)
+
   return (
     <caption
+      id={id}
       data-slot="table-caption"
       className={cn("mt-4 text-sm text-muted-foreground", className)}
       {...props}

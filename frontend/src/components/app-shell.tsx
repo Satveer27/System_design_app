@@ -22,7 +22,7 @@ function SiteHeader() {
     <header className="sticky top-0 z-50 border-b border-border/70 bg-background/80 backdrop-blur-xl backdrop-saturate-[1.8]">
       <nav aria-label="Main">
         <PageContainer className="@container flex h-14 items-center justify-between gap-2 sm:gap-6">
-          <Link to="/" className={cn('flex items-center gap-2 rounded-sm', FOCUS_RING)}>
+          <Link to="/" className={cn('flex min-h-11 items-center gap-2 rounded-sm', FOCUS_RING)}>
             <CircleDot aria-hidden className="size-[22px]" />
             <span className="text-[15px] font-semibold tracking-tight whitespace-nowrap @max-[300px]:sr-only">
               FPL Analytics

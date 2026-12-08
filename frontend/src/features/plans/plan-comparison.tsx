@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import {
   Table,
   TableBody,
+  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -105,6 +106,7 @@ function ImportSquadNote({ isImporting, error, onImport }: ImportSquadNoteProps)
 function ComparisonTable({ plans }: { plans: Plan[] }) {
   return (
     <Table className={SEPARATE_BORDERS}>
+      <TableCaption className="sr-only">Comparison of the ticked Plans</TableCaption>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
           <TableHead className={PINNED_FIRST_COLUMN}>
