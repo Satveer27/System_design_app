@@ -1,7 +1,10 @@
+import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 
 import type { GameweekFixtures } from '@/api/fixtures'
+import type { Plan } from '@/api/plans'
 import { PageContainer } from '@/components/app-shell'
+import { Tile } from '@/components/bento'
 import { LastUpdated } from '@/components/last-updated'
 import { EmptyState, ErrorState } from '@/components/states'
 import { Button } from '@/components/ui/button'
@@ -12,20 +15,18 @@ import {
   useUpcomingGameweek,
 } from '@/features/home/use-upcoming-gameweek'
 import { formatDateTime } from '@/lib/format'
+import { cn, FOCUS_RING } from '@/lib/utils'
 
-import { PlanBuilder } from './plan-builder'
-import { type OpenPlanQuery, useOpenPlan, useStartPlan } from './use-open-plan'
+import { PlanComparison } from './plan-comparison'
+import { DeletePlanDialog, RenamePlanDialog } from './plan-dialogs'
+import { type MenuButton, PlanList } from './plan-list'
+import { StartPlan } from './start-plan'
+import { MAX_PLANS_PER_GAMEWEEK, type PlansQuery, usePlans } from './use-plans'
 
-type PlanHeaderProps = {
-  gameweek: GameweekFixtures
-  /** The Plan's name, or "Plans" before there is one. */
-  label: string
-}
-
-function PlanHeader({ gameweek, label }: PlanHeaderProps) {
+function PlansHeader({ gameweek }: { gameweek: GameweekFixtures }) {
   return (
     <header className="flex flex-col gap-2">
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <p className="text-xs font-medium text-muted-foreground">Plans</p>
       <h1 className="text-[34px] leading-tight font-semibold tracking-[-0.04em]">
         Gameweek {gameweek.gameweek}.{' '}
         <span className="text-subtle">Deadline {formatDateTime(gameweek.deadline_time)}.</span>
@@ -34,60 +35,98 @@ function PlanHeader({ gameweek, label }: PlanHeaderProps) {
   )
 }
 
-function PlanSkeleton() {
+function PlansSkeleton() {
   return (
-    <div role="status" aria-label="Loading the Plan" className="flex flex-col gap-6">
+    <div role="status" aria-label="Loading your Plans" className="flex flex-col gap-6">
       <Skeleton className="h-16 max-w-xl rounded-2xl" />
-      <div className="grid gap-6 min-[900px]:grid-cols-2">
-        <Skeleton className="h-[560px] rounded-3xl" />
-        <Skeleton className="h-[560px] rounded-3xl" />
-      </div>
+      <Skeleton className="h-64 rounded-3xl" />
+      <Skeleton className="h-64 rounded-3xl" />
     </div>
   )
 }
 
-/** Says the user has no Plan for the gameweek and starts a blank one. */
-function NoPlan({ gameweek }: { gameweek: number }) {
-  const start = useStartPlan(gameweek)
+/** The Plan a dialog is open for, what the dialog does to it, and the menu button that opened it. */
+type PlanDialog = { action: 'rename' | 'delete'; plan: Plan; menuButton: MenuButton }
 
-  if (start.isError) {
-    return (
-      <ErrorState
-        message={`The Plan could not be started (${start.error.message}).`}
-        onRetry={() => start.mutate()}
-      />
-    )
+type YourPlansProps = { gameweek: number; plans: Plan[] }
+
+/** The list of Plans with the buttons that start one, and the comparison of the ticked Plans. */
+function YourPlans({ gameweek, plans }: YourPlansProps) {
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const [uncomparedIds, setUncomparedIds] = useState<number[]>([])
+  const [dialog, setDialog] = useState<PlanDialog | null>(null)
+  const compared = plans.filter((plan) => !uncomparedIds.includes(plan.id))
+
+  /** Returns keyboard focus to the menu button that opened a dialog, or to the heading when its row is gone. */
+  function returnFocus(event: Event, menuButton: MenuButton) {
+    event.preventDefault()
+    const target = menuButton.current ?? headingRef.current
+    target?.focus()
   }
+
+  function compare(planId: number, isCompared: boolean) {
+    const others = uncomparedIds.filter((id) => id !== planId)
+    setUncomparedIds(isCompared ? others : [...others, planId])
+  }
+
   return (
-    <EmptyState
-      message={`You have no Plan for Gameweek ${gameweek} yet.`}
-      action={
-        <Button variant="secondary" disabled={start.isPending} onClick={() => start.mutate()}>
-          {start.isPending ? 'Starting' : 'Start a Plan'}
-        </Button>
-      }
-    />
+    <>
+      <Tile aria-labelledby="plans-heading" className="flex flex-col gap-4 p-4 sm:p-6">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2
+            id="plans-heading"
+            ref={headingRef}
+            tabIndex={-1}
+            className={cn('rounded-sm text-xl font-semibold tracking-[-0.03em]', FOCUS_RING)}
+          >
+            Your Plans
+          </h2>
+          <p className="font-mono text-xs text-muted-foreground tabular-nums">
+            {plans.length} of {MAX_PLANS_PER_GAMEWEEK}
+          </p>
+        </div>
+        {plans.length === 0 ? (
+          <p className="text-muted-foreground">You have no Plan for Gameweek {gameweek} yet.</p>
+        ) : (
+          <PlanList
+            plans={plans}
+            uncomparedIds={uncomparedIds}
+            onCompare={compare}
+            onRename={(plan, menuButton) => setDialog({ action: 'rename', plan, menuButton })}
+            onDelete={(plan, menuButton) => setDialog({ action: 'delete', plan, menuButton })}
+          />
+        )}
+        <StartPlan gameweek={gameweek} plans={plans} />
+      </Tile>
+      {plans.length > 0 && <PlanComparison plans={compared} gameweek={gameweek} />}
+      {dialog?.action === 'rename' && (
+        <RenamePlanDialog
+          plan={dialog.plan}
+          onClose={() => setDialog(null)}
+          onCloseAutoFocus={(event) => returnFocus(event, dialog.menuButton)}
+        />
+      )}
+      {dialog?.action === 'delete' && (
+        <DeletePlanDialog
+          plan={dialog.plan}
+          onClose={() => setDialog(null)}
+          onCloseAutoFocus={(event) => returnFocus(event, dialog.menuButton)}
+        />
+      )}
+    </>
   )
 }
 
-type PlanOrStateProps = { gameweek: UpcomingGameweekQuery; openPlan: OpenPlanQuery }
+type PlansOrStateProps = { gameweek: UpcomingGameweekQuery; plans: PlansQuery }
 
-/** Exactly one of: the Plan, the offer to start one, the end of the season, the loading skeleton or the error. */
-function PlanOrState({ gameweek, openPlan }: PlanOrStateProps) {
-  if (gameweek.data && openPlan.data) {
+/** Exactly one of: the Plans, the end of the season, the error or the loading skeleton. */
+function PlansOrState({ gameweek, plans }: PlansOrStateProps) {
+  if (gameweek.data && plans.data) {
     return (
       <>
-        <PlanHeader gameweek={gameweek.data} label={openPlan.data.plan.name} />
-        <PlanBuilder key={openPlan.data.plan.id} openPlan={openPlan.data} />
-      </>
-    )
-  }
-  if (gameweek.data && openPlan.data === null) {
-    return (
-      <>
-        <PlanHeader gameweek={gameweek.data} label="Plans" />
-        <LastUpdated at={gameweek.data.data_updated_at} />
-        <NoPlan gameweek={gameweek.data.gameweek} />
+        <PlansHeader gameweek={gameweek.data} />
+        <LastUpdated at={plans.data.data_updated_at} />
+        <YourPlans gameweek={gameweek.data.gameweek} plans={plans.data.items} />
       </>
     )
   }
@@ -103,27 +142,27 @@ function PlanOrState({ gameweek, openPlan }: PlanOrStateProps) {
       />
     )
   }
-  const failed = gameweek.isError ? gameweek : openPlan.isError ? openPlan : null
+  const failed = gameweek.isError ? gameweek : plans.isError ? plans : null
   if (failed) {
     return (
       <ErrorState
-        message={`The Plan could not be loaded (${failed.error.message}).`}
+        message={`Your Plans could not be loaded (${failed.error.message}).`}
         onRetry={() => void failed.refetch()}
       />
     )
   }
-  return <PlanSkeleton />
+  return <PlansSkeleton />
 }
 
-/** The signed-in user's first Plan for the gameweek with the next deadline, to add players to and remove them from. */
+/** The signed-in user's Plans for the gameweek with the next deadline: start, open, rename, delete and compare them. */
 export function PlansPage() {
   const gameweek = useUpcomingGameweek()
-  const openPlan = useOpenPlan(gameweek.data?.gameweek)
+  const plans = usePlans(gameweek.data?.gameweek)
 
   return (
     <PageContainer className="flex flex-col gap-6 py-8">
       <title>Plans · FPL Analytics</title>
-      <PlanOrState gameweek={gameweek} openPlan={openPlan} />
+      <PlansOrState gameweek={gameweek} plans={plans} />
     </PageContainer>
   )
 }

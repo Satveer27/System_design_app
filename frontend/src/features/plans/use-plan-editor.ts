@@ -1,27 +1,26 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useStore } from 'zustand'
 
 import { type PlanUpdate, updatePlan } from '@/api/plans'
 import type { PlayerSummary } from '@/api/players'
-import { reloadSessionIfSignedOut } from '@/features/auth/use-session'
 import { createPlanStore, type Place, toPlanUpdate } from '@/stores/plan-store'
 
 import { type Formation, formationSwaps } from './formation'
 import { freePlace } from './placement'
+import { useAutosave } from './use-autosave'
 import type { OpenPlan } from './use-open-plan'
+import { planScope, usePlanChangeHandlers } from './use-plans'
 
-/** What each state of the save request shows as. */
-const SAVE_STATES = { idle: 'saved', success: 'saved', pending: 'saving', error: 'failed' } as const
-
-export type SaveState = (typeof SAVE_STATES)[keyof typeof SAVE_STATES]
+export type SaveState = 'saving' | 'saved' | 'failed'
 
 /**
- * The Plan being edited. Each edit changes the Plan at once and saves the whole of it; saves run
- * one at a time in the order of the edits. `saved` is the last answer, with the API's verdict.
+ * The Plan being edited. Each edit changes the Plan at once. The whole Plan is saved shortly
+ * after the last edit, and at once when the page is left; saves run one at a time. `saved` is the
+ * last answer, with the API's verdict.
  */
 export function usePlanEditor({ plan, players }: OpenPlan) {
-  const queryClient = useQueryClient()
+  const planChange = usePlanChangeHandlers()
   const [store] = useState(() => createPlanStore(plan, players))
   const squad = useStore(store, (state) => state.squad)
   const captainId = useStore(store, (state) => state.captainId)
@@ -31,13 +30,21 @@ export function usePlanEditor({ plan, players }: OpenPlan) {
 
   const save = useMutation({
     mutationFn: (contents: PlanUpdate) => updatePlan(plan.id, contents),
-    scope: { id: `plan-${plan.id}` },
-    onSuccess: (answer) => setSaved(answer),
-    onError: (error) => reloadSessionIfSignedOut(queryClient, error),
+    scope: planScope(plan.id),
+    onSuccess: (answer) => {
+      setSaved(answer)
+      void planChange.onSuccess()
+    },
+    onError: planChange.onError,
   })
+  const { isWaiting, saveSoon, saveNow } = useAutosave(() =>
+    save.mutate(toPlanUpdate(store.getState())),
+  )
 
-  function saveContents() {
-    save.mutate(toPlanUpdate(store.getState()))
+  /** An edit that is waiting or being saved shows as saving, also after an earlier save failed. */
+  function saveState(): SaveState {
+    if (isWaiting || save.isPending) return 'saving'
+    return save.isError ? 'failed' : 'saved'
   }
 
   /** Adds the player in the place a new player of his position takes. Does nothing without one. */
@@ -48,24 +55,24 @@ export function usePlanEditor({ plan, players }: OpenPlan) {
     }
     store.getState().addPlayer(player, place)
     setArrivedIds([player.id])
-    saveContents()
+    saveSoon()
   }
 
   function remove(playerId: number) {
     store.getState().removePlayer(playerId)
-    saveContents()
+    saveSoon()
   }
 
   function move(playerId: number, place: Place) {
     store.getState().movePlayer(playerId, place)
     setArrivedIds([playerId])
-    saveContents()
+    saveSoon()
   }
 
   function swap(firstId: number, secondId: number) {
     store.getState().swapPlayers(firstId, secondId)
     setArrivedIds([firstId, secondId])
-    saveContents()
+    saveSoon()
   }
 
   /** Swaps starters and bench players until the eleven has the formation. Does nothing when it cannot. */
@@ -76,17 +83,17 @@ export function usePlanEditor({ plan, players }: OpenPlan) {
     }
     store.getState().changeFormation(swaps)
     setArrivedIds(swaps.flat())
-    saveContents()
+    saveSoon()
   }
 
   function setCaptain(playerId: number) {
     store.getState().setCaptain(playerId)
-    saveContents()
+    saveSoon()
   }
 
   function setViceCaptain(playerId: number) {
     store.getState().setViceCaptain(playerId)
-    saveContents()
+    saveSoon()
   }
 
   return {
@@ -102,9 +109,9 @@ export function usePlanEditor({ plan, players }: OpenPlan) {
     changeFormation,
     setCaptain,
     setViceCaptain,
-    saveState: SAVE_STATES[save.status],
+    saveState: saveState(),
     saveError: save.error,
-    retrySave: saveContents,
+    retrySave: saveNow,
   }
 }
 
