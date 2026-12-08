@@ -5,8 +5,9 @@ import { useStore } from 'zustand'
 import { type PlanUpdate, updatePlan } from '@/api/plans'
 import type { PlayerSummary } from '@/api/players'
 import { reloadSessionIfSignedOut } from '@/features/auth/use-session'
-import { createPlanStore, toPlanUpdate } from '@/stores/plan-store'
+import { createPlanStore, type Place, toPlanUpdate } from '@/stores/plan-store'
 
+import { type Formation, formationSwaps } from './formation'
 import { freePlace } from './placement'
 import type { OpenPlan } from './use-open-plan'
 
@@ -16,15 +17,17 @@ const SAVE_STATES = { idle: 'saved', success: 'saved', pending: 'saving', error:
 export type SaveState = (typeof SAVE_STATES)[keyof typeof SAVE_STATES]
 
 /**
- * The Plan being edited. Each edit changes the squad at once and saves the whole Plan; saves run
+ * The Plan being edited. Each edit changes the Plan at once and saves the whole of it; saves run
  * one at a time in the order of the edits. `saved` is the last answer, with the API's verdict.
  */
 export function usePlanEditor({ plan, players }: OpenPlan) {
   const queryClient = useQueryClient()
   const [store] = useState(() => createPlanStore(plan, players))
   const squad = useStore(store, (state) => state.squad)
+  const captainId = useStore(store, (state) => state.captainId)
+  const viceCaptainId = useStore(store, (state) => state.viceCaptainId)
   const [saved, setSaved] = useState(plan)
-  const [lastAddedId, setLastAddedId] = useState<number | null>(null)
+  const [arrivedIds, setArrivedIds] = useState<number[]>([])
 
   const save = useMutation({
     mutationFn: (contents: PlanUpdate) => updatePlan(plan.id, contents),
@@ -44,7 +47,7 @@ export function usePlanEditor({ plan, players }: OpenPlan) {
       return
     }
     store.getState().addPlayer(player, place)
-    setLastAddedId(player.id)
+    setArrivedIds([player.id])
     saveContents()
   }
 
@@ -53,14 +56,56 @@ export function usePlanEditor({ plan, players }: OpenPlan) {
     saveContents()
   }
 
+  function move(playerId: number, place: Place) {
+    store.getState().movePlayer(playerId, place)
+    setArrivedIds([playerId])
+    saveContents()
+  }
+
+  function swap(firstId: number, secondId: number) {
+    store.getState().swapPlayers(firstId, secondId)
+    setArrivedIds([firstId, secondId])
+    saveContents()
+  }
+
+  /** Swaps starters and bench players until the eleven has the formation. Does nothing when it cannot. */
+  function changeFormation(formation: Formation) {
+    const swaps = formationSwaps(store.getState().squad, formation)
+    if (swaps === null) {
+      return
+    }
+    store.getState().changeFormation(swaps)
+    setArrivedIds(swaps.flat())
+    saveContents()
+  }
+
+  function setCaptain(playerId: number) {
+    store.getState().setCaptain(playerId)
+    saveContents()
+  }
+
+  function setViceCaptain(playerId: number) {
+    store.getState().setViceCaptain(playerId)
+    saveContents()
+  }
+
   return {
     squad,
+    captainId,
+    viceCaptainId,
     saved,
-    lastAddedId,
+    arrivedIds,
     add,
     remove,
+    move,
+    swap,
+    changeFormation,
+    setCaptain,
+    setViceCaptain,
     saveState: SAVE_STATES[save.status],
     saveError: save.error,
     retrySave: saveContents,
   }
 }
+
+export type PlanEditor = ReturnType<typeof usePlanEditor>

@@ -31,10 +31,7 @@ export function PlanFigures({ plan, squadSize }: PlanFiguresProps) {
   )
 }
 
-/**
- * FPL's squad rules, each with a tick or the API's problems in words, and what the page cannot do
- * yet.
- */
+/** FPL's squad rules, each with a tick or the API's problems in words. */
 export function PlanRules({ plan }: { plan: Plan }) {
   return (
     <Tile aria-labelledby="rules-heading" className="p-4">
@@ -46,9 +43,6 @@ export function PlanRules({ plan }: { plan: Plan }) {
           <RuleCheck key={result.rule} rule={result.rule} problems={result.problems} />
         ))}
       </ul>
-      <p className="border-t border-divider pt-3 text-xs text-muted-foreground">
-        Picking a captain and moving players between the pitch and the bench are not here yet.
-      </p>
     </Tile>
   )
 }

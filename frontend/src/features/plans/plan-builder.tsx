@@ -1,64 +1,27 @@
-import { X } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 
 import { LastUpdated } from '@/components/last-updated'
-import { Button } from '@/components/ui/button'
-import { PlayerIdentity } from '@/features/players/player-identity'
-import { formatPrice } from '@/lib/format'
 import { cn, FOCUS_RING } from '@/lib/utils'
-import type { SquadMember } from '@/stores/plan-store'
 
+import { FormationPicker } from './formation-picker'
 import { PlanPitch } from './plan-pitch'
 import { PlanFigures, PlanRules, SaveStatus } from './plan-verdict'
 import { PlayerSearchPanel } from './player-search-panel'
+import { SelectedPlayer } from './selected-player'
 import type { OpenPlan } from './use-open-plan'
+import { usePitchMoves } from './use-pitch-moves'
 import { usePlanEditor } from './use-plan-editor'
-
-type SelectedPlayerProps = { member: SquadMember | undefined; onRemove: (playerId: number) => void }
-
-/** The selected player with his price and a button that removes him, or how to select one. */
-function SelectedPlayer({ member, onRemove }: SelectedPlayerProps) {
-  if (!member) {
-    return (
-      <p className="flex min-h-14 items-center text-xs text-muted-foreground">
-        Select a player on the pitch or the bench to remove him.
-      </p>
-    )
-  }
-  const { player } = member
-
-  return (
-    <div className="flex min-h-14 items-center gap-3 rounded-2xl border bg-card px-3 py-2">
-      <div className="min-w-0 flex-1">
-        <PlayerIdentity player={player} withPosition />
-      </div>
-      <span className="font-mono text-[13px] tabular-nums">{formatPrice(player.price)}</span>
-      <Button variant="secondary" size="sm" onClick={() => onRemove(player.id)}>
-        <X aria-hidden />
-        Remove
-      </Button>
-    </div>
-  )
-}
 
 /** The Plan's pitch with its figures and rules, beside the panel that adds and removes players. */
 export function PlanBuilder({ openPlan }: { openPlan: OpenPlan }) {
   const editor = usePlanEditor(openPlan)
-  const [selectedId, setSelectedId] = useState<number | null>(null)
-  const selected = editor.squad.find((member) => member.player.id === selectedId)
+  const moves = usePitchMoves(editor)
+  const selected = editor.squad.find((member) => member.player.id === moves.selectedId)
   const selectionRef = useRef<HTMLDivElement>(null)
-
-  /** Removes the player, and the selection when it is his. */
-  function remove(playerId: number) {
-    editor.remove(playerId)
-    if (playerId === selectedId) {
-      setSelectedId(null)
-    }
-  }
 
   /** Removes the selected player and moves keyboard focus to the box that held him. */
   function removeSelected(playerId: number) {
-    remove(playerId)
+    moves.remove(playerId)
     selectionRef.current?.focus()
   }
 
@@ -75,18 +38,27 @@ export function PlanBuilder({ openPlan }: { openPlan: OpenPlan }) {
             FPL expected is FPL&rsquo;s expected points for the starters, with the captain counted
             twice.
           </p>
+          <FormationPicker squad={editor.squad} onChange={editor.changeFormation} />
           <PlanPitch
             squad={editor.squad}
-            selectedId={selectedId}
-            arrivingId={editor.lastAddedId}
-            onSelect={(playerId) => setSelectedId(playerId === selectedId ? null : playerId)}
+            captainId={editor.captainId}
+            viceCaptainId={editor.viceCaptainId}
+            arrivedIds={editor.arrivedIds}
+            moves={moves}
           />
           <div ref={selectionRef} tabIndex={-1} className={cn('rounded-2xl', FOCUS_RING)}>
-            <SelectedPlayer member={selected} onRemove={removeSelected} />
+            <SelectedPlayer
+              member={selected}
+              captainId={editor.captainId}
+              viceCaptainId={editor.viceCaptainId}
+              onCaptain={editor.setCaptain}
+              onViceCaptain={editor.setViceCaptain}
+              onRemove={removeSelected}
+            />
           </div>
           <PlanRules plan={editor.saved} />
         </div>
-        <PlayerSearchPanel squad={editor.squad} onAdd={editor.add} onRemove={remove} />
+        <PlayerSearchPanel squad={editor.squad} onAdd={editor.add} onRemove={moves.remove} />
       </div>
     </>
   )
