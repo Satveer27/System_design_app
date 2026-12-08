@@ -10,8 +10,9 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 
+import { ColumnKey } from './column-key'
 import { PlayerFilterBar } from './player-filter-bar'
-import { describeSort, FPL_SORT, PLAYER_COLUMNS } from './player-columns'
+import { describeSort, PLAYER_COLUMNS } from './player-columns'
 import { CLEARED_FILTERS, hasActiveFilter, PAGE_SIZE, type PlayerFilters } from './player-filters'
 import { PlayersTable } from './players-table'
 import { TopPlayers } from './top-players'
@@ -19,7 +20,6 @@ import { type UpdatePlayerFilters, usePlayerFilters } from './use-player-filters
 import { type PlayerListQueryResult, usePlayerList } from './use-player-list'
 
 const SKELETON_ROWS = 10
-const ABBREVIATED_COLUMNS = PLAYER_COLUMNS.filter((column) => column.short !== column.full)
 
 function pageCount(total: number): number {
   return Math.ceil(total / PAGE_SIZE)
@@ -138,27 +138,6 @@ function NoPlayers({ total, filters, update, onRetry }: NoPlayersProps) {
   )
 }
 
-/** What each shortened column heading stands for. */
-function ColumnKey() {
-  return (
-    <dl className="flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-muted-foreground">
-      {ABBREVIATED_COLUMNS.map((column) => (
-        <div key={column.sort} className="flex items-baseline gap-2">
-          <dt
-            className={cn(
-              'font-mono text-[10px] tracking-[0.08em] uppercase',
-              column.sort === FPL_SORT ? 'text-fpl' : 'text-foreground',
-            )}
-          >
-            {column.short}
-          </dt>
-          <dd>{column.full}</dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
-
 type PlayerListViewProps = {
   list: PlayerList
   filters: PlayerFilters
@@ -187,7 +166,7 @@ function PlayerListView({ list, filters, stale, onSort, onPage }: PlayerListView
       <p className="text-xs text-muted-foreground">
         Select a column heading to sort by it, and again to reverse the order.
       </p>
-      <ColumnKey />
+      <ColumnKey columns={PLAYER_COLUMNS} />
     </>
   )
 }

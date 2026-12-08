@@ -41,15 +41,14 @@ export function useFavourites() {
   return useQuery({ queryKey: key, queryFn: fetchFavourites, enabled: userId !== undefined })
 }
 
-/** `favourites` with the item added or removed. Each list stays in ID order, the order the API returns. */
+/** `favourites` with the item added to the end of its list, or removed from it. */
 function withFavourite(
   favourites: Favourites,
   { kind, item }: Favourite,
   isFavourite: boolean,
 ): Favourites {
   const others = favourites[kind].filter((other) => other.id !== item.id)
-  const list = isFavourite ? [...others, item].sort((a, b) => a.id - b.id) : others
-  return { ...favourites, [kind]: list }
+  return { ...favourites, [kind]: isFavourite ? [...others, item] : others }
 }
 
 /**

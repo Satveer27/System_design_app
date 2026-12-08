@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils'
 import { FavouriteClubs } from './favourite-clubs'
 import { FavouritePlayers } from './favourite-players'
 import { useFavourites } from './use-favourites'
+import { useListedFavourites } from './use-listed-favourites'
 
 function counted(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? '' : 's'}`
@@ -69,7 +70,7 @@ function ListSection({ id, title, className, emptyNote, isEmpty, children }: Lis
 }
 
 function FavouriteLists({ favourites }: { favourites: Favourites }) {
-  const { players, clubs } = favourites
+  const { players, clubs } = useListedFavourites(favourites)
 
   if (players.length === 0 && clubs.length === 0) {
     return (
@@ -116,7 +117,7 @@ function FavouriteLists({ favourites }: { favourites: Favourites }) {
   )
 }
 
-/** The signed-in user's favourite players and clubs. Unpressing a star removes its row. */
+/** The signed-in user's favourite players and clubs. An unpressed star keeps its row until the page is left. */
 export function FavouritesPage() {
   const { data, error, isPending, refetch } = useFavourites()
 

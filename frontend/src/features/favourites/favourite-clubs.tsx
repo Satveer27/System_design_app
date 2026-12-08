@@ -3,7 +3,7 @@ import { ClubCrest } from '@/components/club-crest'
 
 import { FavouriteStar } from './favourite-star'
 
-/** The user's favourite clubs: each one's star, crest, code and name. */
+/** Clubs with their Favourite star, crest, code and name. */
 export function FavouriteClubs({ clubs }: { clubs: FavouriteClub[] }) {
   return (
     <ul className="divide-y divide-divider">
