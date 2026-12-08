@@ -15,6 +15,9 @@ export const TOKEN_SHAPE =
 export const PLACE_OUTLINE = 'h-[55px] w-10 rounded-[6px] border border-dashed border-foreground/25'
 /** The word under an empty place. */
 export const PLACE_LABEL = 'text-xs leading-5 text-muted-foreground'
+/** A token's rounded corners and its 3px lift under the pointer. */
+export const TOKEN_LIFT =
+  'rounded-lg transition-transform duration-150 hover:-translate-y-[3px] motion-reduce:transition-none motion-reduce:hover:translate-y-0'
 
 const BADGE =
   'absolute -top-1.5 rounded-full px-1 font-mono text-[10px] leading-[14px] font-medium text-on-light'
@@ -55,7 +58,7 @@ function expectedPoints(player: TokenPlayer): string | undefined {
  * The token's name for assistive technology: name, club, position, any armband, any flag and
  * FPL's expected points.
  */
-function tokenLabel(player: TokenPlayer, armband: Armband | undefined): string {
+export function tokenLabel(player: TokenPlayer, armband?: Armband): string {
   const parts = [player.web_name, player.club.short_name, player.position]
   if (armband) {
     parts.push(armband)
@@ -126,7 +129,7 @@ export function PitchToken({
       aria-label={tokenLabel(player, armband)}
       onClick={onSelect}
       className={cn(
-        'rounded-lg transition-transform duration-150 hover:-translate-y-[3px] motion-reduce:transition-none motion-reduce:hover:translate-y-0',
+        TOKEN_LIFT,
         TOKEN_SHAPE,
         FOCUS_RING,
         arriving && 'animate-token-pop motion-reduce:animate-none',
