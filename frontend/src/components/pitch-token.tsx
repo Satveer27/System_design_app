@@ -4,12 +4,12 @@ import { availabilityLabel, PLAYER_STATUSES } from '@/lib/player-status'
 import { cn, FOCUS_RING } from '@/lib/utils'
 
 /**
- * The width of a token and of an empty place: its share of the row, up to 84px in a container at
- * least 440px wide and up to 60px in a narrower one.
+ * The width of a token and of an empty place: its share of the row, up to 84px, or up to 60px in
+ * a window under 900px.
  */
-export const TOKEN_WIDTH = 'w-full max-w-15 @min-[440px]:max-w-21'
+export const TOKEN_WIDTH = 'w-full max-w-21 max-[900px]:max-w-15'
 
-const BADGE = 'absolute -top-1.5 left-7 rounded-full px-1 font-mono text-[9px] leading-[14px] font-medium text-on-light'
+const BADGE = 'absolute -top-1.5 left-7 rounded-full px-1 font-mono text-[10px] leading-[14px] font-medium text-on-light'
 
 /** What a token shows of a player. */
 export type TokenPlayer = Pick<

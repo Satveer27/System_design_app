@@ -263,7 +263,7 @@ export function StyleguidePage() {
           </div>
         </Tile>
         <Tile title="Pitch tokens (sample numbers)" className="md:col-span-6">
-          <div className="@container flex justify-evenly rounded-2xl bg-pitch py-4">
+          <div className="flex justify-evenly rounded-2xl bg-pitch py-4">
             <PitchToken player={TOKEN_PLAYER} selected={false} onSelect={() => toast('Selected')} />
             <PitchToken player={TOKEN_PLAYER} selected onSelect={() => toast('Selected')} />
             <PitchToken player={DOUBTFUL_PLAYER} selected={false} onSelect={() => toast('Selected')} />

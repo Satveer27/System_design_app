@@ -1,10 +1,11 @@
 import { X } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { LastUpdated } from '@/components/last-updated'
 import { Button } from '@/components/ui/button'
 import { PlayerIdentity } from '@/features/players/player-identity'
 import { formatPrice } from '@/lib/format'
+import { cn, FOCUS_RING } from '@/lib/utils'
 import type { SquadMember } from '@/stores/plan-store'
 
 import { PlanPitch } from './plan-pitch'
@@ -45,6 +46,21 @@ export function PlanBuilder({ openPlan }: { openPlan: OpenPlan }) {
   const editor = usePlanEditor(openPlan)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const selected = editor.squad.find((member) => member.player.id === selectedId)
+  const selectionRef = useRef<HTMLDivElement>(null)
+
+  /** Removes the player, and the selection when it is his. */
+  function remove(playerId: number) {
+    editor.remove(playerId)
+    if (playerId === selectedId) {
+      setSelectedId(null)
+    }
+  }
+
+  /** Removes the selected player and moves keyboard focus to the box that held him. */
+  function removeSelected(playerId: number) {
+    remove(playerId)
+    selectionRef.current?.focus()
+  }
 
   return (
     <>
@@ -65,10 +81,12 @@ export function PlanBuilder({ openPlan }: { openPlan: OpenPlan }) {
             arrivingId={editor.lastAddedId}
             onSelect={(playerId) => setSelectedId(playerId === selectedId ? null : playerId)}
           />
-          <SelectedPlayer member={selected} onRemove={editor.remove} />
+          <div ref={selectionRef} tabIndex={-1} className={cn('rounded-2xl', FOCUS_RING)}>
+            <SelectedPlayer member={selected} onRemove={removeSelected} />
+          </div>
           <PlanRules plan={editor.saved} />
         </div>
-        <PlayerSearchPanel squad={editor.squad} onAdd={editor.add} onRemove={editor.remove} />
+        <PlayerSearchPanel squad={editor.squad} onAdd={editor.add} onRemove={remove} />
       </div>
     </>
   )

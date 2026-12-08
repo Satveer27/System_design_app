@@ -23,7 +23,7 @@ type PlanFiguresProps = {
  */
 export function PlanFigures({ plan, squadSize }: PlanFiguresProps) {
   return (
-    <div className="grid grid-cols-3 gap-2 bg-background max-[899px]:sticky max-[899px]:top-14 max-[899px]:z-30 max-[899px]:py-2">
+    <div className="grid grid-cols-3 gap-2 bg-background max-[900px]:sticky max-[900px]:top-14 max-[900px]:z-30 max-[900px]:py-2">
       <StatCell label="Budget left" value={formatMoney(plan.validation.budget_remaining)} />
       <StatCell label="FPL expected" value={plan.fpl_expected_points_total.toFixed(1)} fpl />
       <StatCell label="Players" value={`${squadSize} of ${SQUAD_SIZE}`} />
@@ -31,7 +31,10 @@ export function PlanFigures({ plan, squadSize }: PlanFiguresProps) {
   )
 }
 
-/** FPL's squad rules, each with a tick or the API's problems in words. */
+/**
+ * FPL's squad rules, each with a tick or the API's problems in words, and what the page cannot do
+ * yet.
+ */
 export function PlanRules({ plan }: { plan: Plan }) {
   return (
     <Tile aria-labelledby="rules-heading" className="p-4">
@@ -43,6 +46,9 @@ export function PlanRules({ plan }: { plan: Plan }) {
           <RuleCheck key={result.rule} rule={result.rule} problems={result.problems} />
         ))}
       </ul>
+      <p className="border-t border-divider pt-3 text-xs text-muted-foreground">
+        Picking a captain and moving players between the pitch and the bench are not here yet.
+      </p>
     </Tile>
   )
 }

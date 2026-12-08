@@ -29,7 +29,7 @@ function EmptyPlace({ label }: { label: string }) {
   return (
     <span className={cn('flex flex-col items-center gap-1', TOKEN_WIDTH)}>
       <span className="h-[55px] w-10 rounded-[6px] border border-dashed border-foreground/25" />
-      <span className="text-[11px] leading-5 text-muted-foreground">{label}</span>
+      <span className="text-xs leading-5 text-muted-foreground">{label}</span>
     </span>
   )
 }
@@ -58,7 +58,7 @@ export function PlanPitch({ squad, selectedId, arrivingId, onSelect }: PlanPitch
   }
 
   return (
-    <div className="@container overflow-hidden rounded-3xl border">
+    <div className="overflow-hidden rounded-3xl border">
       <section
         aria-label="Starting eleven"
         className={cn('relative flex flex-col gap-3 bg-pitch px-1 pt-7 pb-5', STRIPES)}
@@ -83,9 +83,9 @@ export function PlanPitch({ squad, selectedId, arrivingId, onSelect }: PlanPitch
         })}
       </section>
       <section aria-labelledby="bench-heading" className="border-t bg-surface-2 px-1 pt-3 pb-4">
-        <h3 id="bench-heading" className="mb-3 text-center text-xs font-medium text-muted-foreground">
+        <h2 id="bench-heading" className="mb-3 text-center text-xs font-medium text-muted-foreground">
           Bench
-        </h3>
+        </h2>
         <ol className={ROW}>
           {BENCH_ORDERS.map((order) => {
             const member = squad.find(({ place }) => place.bench_order === order)
