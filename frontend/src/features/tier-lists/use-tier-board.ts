@@ -71,6 +71,20 @@ export function useTierBoard(editor: TierListEditor) {
     }
   }
 
+  /**
+   * Clears the selection. Keyboard focus goes to the player who was selected when the control
+   * that held it is gone.
+   */
+  function clearSelection() {
+    if (selectedId === null) {
+      return
+    }
+    flushSync(() => setSelectedId(null))
+    if (!boardRef.current?.contains(document.activeElement)) {
+      focusIn(`[data-player-id="${selectedId}"]`)
+    }
+  }
+
   /** Moves the selected player to the end of the tier. */
   function selectTierEnd(tierKey: string) {
     if (selectedId !== null) {
@@ -80,12 +94,8 @@ export function useTierBoard(editor: TierListEditor) {
 
   /** Removes the player, and the selection when it is his. */
   function removePlayer(playerId: number) {
-    const tierKey = spotOf(editor.tiers, playerId)?.tierKey
-    flushSync(() => {
-      editor.removePlayer(playerId)
-      setSelectedId((selected) => (selected === playerId ? null : selected))
-    })
-    focusIn(`[data-tier-key="${tierKey}"]`)
+    editor.removePlayer(playerId)
+    setSelectedId((selected) => (selected === playerId ? null : selected))
   }
 
   /** Adds a tier at the bottom and selects the text of its name, ready to be typed over. */
@@ -137,6 +147,7 @@ export function useTierBoard(editor: TierListEditor) {
     selectedId,
     selectPlayer,
     selectTierEnd,
+    clearSelection,
     placePlayer,
     removePlayer,
     addTier,

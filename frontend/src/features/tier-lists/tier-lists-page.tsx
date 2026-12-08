@@ -1,7 +1,9 @@
 import { PageContainer } from '@/components/app-shell'
+import { LastUpdated } from '@/components/last-updated'
 import { EmptyState, ErrorState } from '@/components/states'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { usePlayerSearch } from '@/features/players/use-player-search'
 
 import { TierListBuilder } from './tier-list-builder'
 import { useOpenTierList, useStartTierList } from './use-open-tier-list'
@@ -42,13 +44,10 @@ function NoTierList() {
   )
 }
 
-/** Exactly one of: the Tier List, the offer to start one, the loading skeleton or the error. */
-function TierListOrState() {
-  const openTierList = useOpenTierList()
+type OpenTierListQuery = ReturnType<typeof useOpenTierList>
 
-  if (openTierList.data) {
-    return <TierListBuilder key={openTierList.data.tierList.id} openTierList={openTierList.data} />
-  }
+/** Exactly one of: the offer to start a Tier List, the load error or the loading skeleton. */
+function NoTierListState({ openTierList }: { openTierList: OpenTierListQuery }) {
   if (openTierList.data === null) {
     return <NoTierList />
   }
@@ -61,6 +60,30 @@ function TierListOrState() {
     )
   }
   return <TierListSkeleton />
+}
+
+/** The Tier List, or the state that stands in for it under when the players were last updated. */
+function TierListOrState() {
+  const openTierList = useOpenTierList()
+  const search = usePlayerSearch()
+
+  if (openTierList.data) {
+    return (
+      <TierListBuilder
+        key={openTierList.data.tierList.id}
+        openTierList={openTierList.data}
+        search={search}
+      />
+    )
+  }
+  return (
+    <>
+      <div className="min-h-4">
+        {search.query.data && <LastUpdated at={search.query.data.data_updated_at} />}
+      </div>
+      <NoTierListState openTierList={openTierList} />
+    </>
+  )
 }
 
 /** The signed-in user's first Tier List, to rank players into tiers they name and order. */

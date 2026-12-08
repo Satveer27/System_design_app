@@ -2,7 +2,7 @@ import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { X } from 'lucide-react'
 
 import type { PlayerSummary } from '@/api/players'
-import { PitchToken, TOKEN_SHAPE } from '@/components/pitch-token'
+import { PitchToken, PLACE_LABEL, PLACE_OUTLINE, TOKEN_SHAPE } from '@/components/pitch-token'
 import { Button } from '@/components/ui/button'
 import { PlayerIdentity } from '@/features/players/player-identity'
 import { DROP_RING } from '@/lib/drag'
@@ -69,8 +69,8 @@ export function TierEnd({ actionLabel, onChoose }: TierEndProps) {
         onClick={onChoose}
         className={cn('rounded-lg', TOKEN_SHAPE, FOCUS_RING)}
       >
-        <span className="h-[55px] w-10 rounded-[6px] border border-dashed border-foreground/60" />
-        <span className="text-xs leading-5 text-muted-foreground">Here</span>
+        <span className={cn(PLACE_OUTLINE, 'border-foreground/60')} />
+        <span className={PLACE_LABEL}>Here</span>
       </button>
     </li>
   )

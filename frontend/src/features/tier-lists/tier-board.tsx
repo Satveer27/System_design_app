@@ -102,6 +102,11 @@ export function TierBoard({ tiers, arrivedId, board, onRenameTier, onDeleteTier 
         role="group"
         aria-label="Tiers"
         className={cn('rounded-[20px]', FOCUS_RING)}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            board.clearSelection()
+          }
+        }}
       >
         {tiers.length === 0 ? (
           <p className="rounded-[20px] border border-dashed p-4 text-sm text-muted-foreground">

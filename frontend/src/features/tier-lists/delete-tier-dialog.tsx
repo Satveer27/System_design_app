@@ -1,3 +1,5 @@
+import { Trash2 } from 'lucide-react'
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -52,7 +54,8 @@ export function DeleteTierDialog({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Keep the tier</AlertDialogCancel>
-          <AlertDialogAction variant="secondary" onClick={() => tier && onConfirm(tier)}>
+          <AlertDialogAction variant="destructive" onClick={() => tier && onConfirm(tier)}>
+            <Trash2 aria-hidden />
             Delete the tier
           </AlertDialogAction>
         </AlertDialogFooter>

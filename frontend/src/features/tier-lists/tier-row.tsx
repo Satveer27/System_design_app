@@ -13,6 +13,9 @@ import { SelectedTierPlayer, TierEnd, TierPlayer } from './tier-player'
 import type { BoardItem, TierBoardMoves } from './use-tier-board'
 import { MAX_LABEL_LENGTH } from './use-tier-list-editor'
 
+/** Under 640px a control takes touches 4px past each edge, which makes it 44px. */
+const TOUCH_AREA = 'relative max-sm:after:absolute max-sm:after:-inset-1'
+
 const DIRECTIONS = {
   up: { Icon: ArrowUp, step: -1 },
   down: { Icon: ArrowDown, step: 1 },
@@ -37,7 +40,7 @@ function ShiftButton({ tier, direction, atEnd, onShift }: ShiftButtonProps) {
       aria-label={`Move tier ${tier.label} ${direction}`}
       aria-disabled={atEnd}
       data-shift={step}
-      className="aria-disabled:opacity-50"
+      className={cn('aria-disabled:opacity-50', TOUCH_AREA)}
       onClick={() => onShift(step)}
     >
       <Icon aria-hidden />
@@ -99,12 +102,12 @@ export function TierRow({
         draggable.isDragging && 'opacity-40',
       )}
     >
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-1.5 max-sm:gap-2">
         <span
           ref={draggable.setNodeRef}
           {...draggable.listeners}
           aria-hidden
-          className="flex h-9 w-7 shrink-0 cursor-grab touch-none items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+          className="relative flex h-9 w-7 shrink-0 cursor-grab touch-none items-center justify-center text-muted-foreground transition-colors hover:text-foreground max-sm:after:absolute max-sm:after:-inset-y-1 max-sm:after:-right-1 max-sm:after:-left-3"
         >
           <GripVertical className="size-[18px]" />
         </span>
@@ -122,6 +125,7 @@ export function TierRow({
           size="icon"
           aria-label={`Delete tier ${tier.label}`}
           data-delete
+          className={TOUCH_AREA}
           onClick={onDelete}
         >
           <Trash2 aria-hidden />

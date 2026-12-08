@@ -4,7 +4,7 @@ import { useId, useState } from 'react'
 import { LastUpdated } from '@/components/last-updated'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { usePlayerSearch } from '@/features/players/use-player-search'
+import type { PlayerSearchQuery } from '@/features/players/use-player-search'
 import type { Tier } from '@/stores/tier-list-store'
 
 import { DeleteTierDialog } from './delete-tier-dialog'
@@ -21,13 +21,14 @@ import {
   useTierListEditor,
 } from './use-tier-list-editor'
 
+type TierListBuilderProps = { openTierList: OpenTierList; search: PlayerSearchQuery }
+
 /** The Tier List's name and tiers, beside the panel that adds and removes players. */
-export function TierListBuilder({ openTierList }: { openTierList: OpenTierList }) {
+export function TierListBuilder({ openTierList, search }: TierListBuilderProps) {
   const editor = useTierListEditor(openTierList)
   const board = useTierBoard(editor)
-  const search = usePlayerSearch()
   const nameId = useId()
-  const [addToKey, setAddToKey] = useState<string | null>(null)
+  const [addToKey, setAddToKey] = useState(() => editor.tiers.at(-1)?.key)
   const [tierToDelete, setTierToDelete] = useState<Tier | null>(null)
   const [isAskingToDelete, setIsAskingToDelete] = useState(false)
   const addTo = editor.tiers.find(({ key }) => key === addToKey) ?? editor.tiers.at(-1)
@@ -46,9 +47,15 @@ export function TierListBuilder({ openTierList }: { openTierList: OpenTierList }
 
   return (
     <>
-      <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        {search.query.data ? <LastUpdated at={search.query.data.data_updated_at} /> : <span />}
-        <SaveStatus state={editor.saveState} error={editor.saveError} onRetry={editor.retrySave} />
+      <div className="flex min-h-8 flex-wrap items-center gap-x-6 gap-y-2">
+        {search.query.data && <LastUpdated at={search.query.data.data_updated_at} />}
+        <div className="ml-auto">
+          <SaveStatus
+            state={editor.saveState}
+            error={editor.saveError}
+            onRetry={editor.retrySave}
+          />
+        </div>
       </div>
       <div className="flex max-w-md flex-col gap-2">
         <Label htmlFor={nameId} className="text-xs text-muted-foreground">

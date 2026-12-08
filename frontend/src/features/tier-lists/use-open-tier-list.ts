@@ -4,6 +4,8 @@ import { fetchPlayers, type PlayerSummary } from '@/api/players'
 import { createTierList, fetchTierLists, type TierList } from '@/api/tier-lists'
 import { reloadSessionIfSignedOut } from '@/features/auth/use-session'
 
+import { savesFinished } from './use-autosave'
+
 const FIRST_TIER_LIST = {
   name: 'Tier List 1',
   tiers: ['S', 'A', 'B', 'C', 'D'].map((label) => ({ label, player_ids: [] })),
@@ -37,12 +39,17 @@ async function openFirstTierList(): Promise<OpenTierList | null> {
 
 /**
  * The user's first Tier List with its players, or null when they have none. It is read once per
- * visit to the page.
+ * visit to the page, after any save still running from an earlier visit has finished.
  */
 export function useOpenTierList() {
+  const queryClient = useQueryClient()
+
   return useQuery({
     queryKey: OPEN_TIER_LIST_KEY,
-    queryFn: openFirstTierList,
+    queryFn: async () => {
+      await savesFinished(queryClient)
+      return openFirstTierList()
+    },
     staleTime: Infinity,
     gcTime: 0,
   })

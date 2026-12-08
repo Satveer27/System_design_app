@@ -1,6 +1,12 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 
-import { type Armband, PitchToken, TOKEN_SHAPE } from '@/components/pitch-token'
+import {
+  type Armband,
+  PitchToken,
+  PLACE_LABEL,
+  PLACE_OUTLINE,
+  TOKEN_SHAPE,
+} from '@/components/pitch-token'
 import { DROP_RING } from '@/lib/drag'
 import { cn, FOCUS_RING } from '@/lib/utils'
 import type { Place, SquadMember } from '@/stores/plan-store'
@@ -8,15 +14,13 @@ import type { Place, SquadMember } from '@/stores/plan-store'
 import type { MoveTarget } from './use-pitch-moves'
 
 const PLACE = 'flex min-w-0 flex-1 justify-center'
-const OUTLINE = 'h-[55px] w-10 rounded-[6px] border border-dashed border-foreground/25'
-const PLACE_LABEL = 'text-xs leading-5 text-muted-foreground'
 
 /** A dashed outline where a position has no starter yet. */
 export function EmptyPlace({ label }: { label: string }) {
   return (
     <li className={PLACE}>
       <span className={TOKEN_SHAPE}>
-        <span className={OUTLINE} />
+        <span className={PLACE_OUTLINE} />
         <span className={PLACE_LABEL}>{label}</span>
       </span>
     </li>
@@ -49,7 +53,7 @@ export function FreePlace({ place, label, actionLabel, onChoose }: FreePlaceProp
         className={cn('rounded-lg', TOKEN_SHAPE, FOCUS_RING)}
       >
         <span
-          className={cn(OUTLINE, actionLabel && 'border-foreground/60', isOver && DROP_RING)}
+          className={cn(PLACE_OUTLINE, actionLabel && 'border-foreground/60', isOver && DROP_RING)}
         />
         <span className={PLACE_LABEL}>{label}</span>
       </button>
