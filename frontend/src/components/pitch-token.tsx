@@ -69,10 +69,16 @@ export function tokenLabel(player: TokenPlayer, armband?: Armband): string {
   return [...parts, `FPL expected points ${expectedPoints(player) ?? 'not available'}`].join(', ')
 }
 
-type TokenFaceProps = { player: TokenPlayer; armband?: Armband; portraitClassName?: string }
+type TokenFaceProps = {
+  player: TokenPlayer
+  armband?: Armband
+  portraitClassName?: string
+  /** Lets a long name wrap onto a second line in place of being cut off. */
+  wrapName?: boolean
+}
 
 /** What a token shows: the portrait with its badges, the name and FPL's expected points. */
-export function TokenFace({ player, armband, portraitClassName }: TokenFaceProps) {
+export function TokenFace({ player, armband, portraitClassName, wrapName }: TokenFaceProps) {
   const badge = availabilityBadge(player)
 
   return (
@@ -92,7 +98,12 @@ export function TokenFace({ player, armband, portraitClassName }: TokenFaceProps
           </span>
         )}
       </span>
-      <span className="max-w-full truncate rounded-full bg-card/85 px-1.5 text-xs leading-5">
+      <span
+        className={cn(
+          'max-w-full rounded-full bg-card/85 px-1.5 text-xs leading-5',
+          wrapName ? 'text-center break-words' : 'truncate',
+        )}
+      >
         {player.web_name}
       </span>
       <span className="font-mono text-[11px] leading-4 text-fpl tabular-nums">

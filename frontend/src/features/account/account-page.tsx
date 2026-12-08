@@ -23,12 +23,15 @@ export function AccountPage() {
       </header>
       <BentoGrid>
         <Tile className="md:col-span-6">
+          <h2 className="sr-only">Username</h2>
           <UsernameForm user={user} />
         </Tile>
         <Tile className="md:col-span-6">
+          <h2 className="sr-only">FPL team ID</h2>
           <TeamIdForm user={user} />
         </Tile>
         <Tile className="flex flex-col items-start gap-4">
+          <h2 className="sr-only">Delete your account</h2>
           <p className="max-w-[60ch]">
             Deletes your account with its Plans, Tier Lists and Favourites. You confirm on the next
             step, where everything that goes is listed.

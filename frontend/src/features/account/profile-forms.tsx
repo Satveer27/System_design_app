@@ -51,7 +51,7 @@ export function UsernameForm({ user }: { user: User }) {
       label="Username"
       help="3 to 20 letters, digits or underscores. It is shown on Tier Lists you share."
       savedValue={user.username ?? ''}
-      inputProps={{ autoComplete: 'username', autoCapitalize: 'none', spellCheck: false }}
+      inputProps={{ autoComplete: 'off', autoCapitalize: 'none', spellCheck: false }}
       findProblem={usernameProblem}
       toChanges={(username) => ({ username })}
       errorMessages={USERNAME_ERRORS}

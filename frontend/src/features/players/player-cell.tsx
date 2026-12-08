@@ -20,7 +20,7 @@ export function PlayerCell({ player, withFavouriteStar = false }: PlayerCellProp
       <span className="max-sm:hidden">
         <PlayerPortrait code={player.code} position={player.position} />
       </span>
-      <div className="min-w-0 max-sm:max-w-32">
+      <div className="min-w-0 max-sm:max-w-24">
         <PlayerIdentity player={player} withPosition />
       </div>
     </div>
