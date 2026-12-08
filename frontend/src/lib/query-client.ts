@@ -1,6 +1,7 @@
-import { QueryClient } from '@tanstack/react-query'
+import { QueryCache, QueryClient } from '@tanstack/react-query'
 
 import { ApiError } from '@/api/client'
+import { reloadSessionIfSignedOut } from '@/features/auth/use-session'
 
 const MAX_RETRIES = 2
 
@@ -10,6 +11,8 @@ function shouldRetry(failureCount: number, error: Error): boolean {
   return !isClientError && failureCount < MAX_RETRIES
 }
 
-export const queryClient = new QueryClient({
+/** The app's query client. A read answered 401 reloads the session. */
+export const queryClient: QueryClient = new QueryClient({
+  queryCache: new QueryCache({ onError: (error) => reloadSessionIfSignedOut(queryClient, error) }),
   defaultOptions: { queries: { retry: shouldRetry } },
 })

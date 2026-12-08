@@ -28,6 +28,11 @@ export function formatSigned(value: number): string {
   return `${sign}${Math.abs(value).toFixed(1)}`
 }
 
+/** Points taken away, for example "−8 pts", or "0 pts" when none are. */
+export function formatPointsLost(points: number): string {
+  return points === 0 ? '0 pts' : `${MINUS}${points} pts`
+}
+
 /** A date and time in the visitor's time zone, for example "Sat 12 Dec, 17:30". */
 export function formatDateTime(iso: string): string {
   return dateTime.format(new Date(iso))

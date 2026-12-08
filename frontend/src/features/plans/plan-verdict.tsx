@@ -4,8 +4,9 @@ import type { Plan } from '@/api/plans'
 import { Tile } from '@/components/bento'
 import { RuleCheck } from '@/components/rule-check'
 import { StatCell } from '@/components/stat-cell'
+import { StatusIndicator } from '@/components/status-indicator'
 import { Button } from '@/components/ui/button'
-import { formatMoney } from '@/lib/format'
+import { formatMoney, plural } from '@/lib/format'
 
 import { SQUAD_SIZE } from './placement'
 import { ruleResults } from './plan-rules'
@@ -47,9 +48,21 @@ export function PlanRules({ plan }: { plan: Plan }) {
   )
 }
 
+/** Whether the Plan passes FPL's squad rules: a tick and "OK", or a cross and the number of problems. */
+export function RulesVerdict({ plan }: { plan: Plan }) {
+  const { valid, problems } = plan.validation
+
+  return (
+    <StatusIndicator
+      status={valid ? 'ok' : 'bad'}
+      label={valid ? 'OK' : plural(problems.length, 'problem')}
+    />
+  )
+}
+
 type SaveStatusProps = { state: SaveState; error: Error | null; onRetry: () => void }
 
-/** Whether the last edit is saved, being saved, or failed to save with a retry. */
+/** Whether every edit is saved, an edit is waiting or being saved, or the last save failed, with a retry. */
 export function SaveStatus({ state, error, onRetry }: SaveStatusProps) {
   if (state === 'failed') {
     return (

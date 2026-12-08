@@ -26,6 +26,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -164,6 +165,18 @@ export function StyleguidePage() {
             Player name
             <Input placeholder="Search players" />
           </label>
+        </Tile>
+        <Tile title="Checkbox" className="md:col-span-6">
+          <div className="flex flex-col gap-3">
+            <label className="flex items-center gap-2">
+              <Checkbox defaultChecked />
+              Ticked
+            </label>
+            <label className="flex items-center gap-2">
+              <Checkbox />
+              Not ticked
+            </label>
+          </div>
         </Tile>
         <Tile title="Select" className="md:col-span-6">
           <Select defaultValue="all">

@@ -19,6 +19,7 @@ import { HomePage } from '@/features/home/home-page'
 import { InsightsPage } from '@/features/insights/insights-page'
 import { PrivacyPage } from '@/features/legal/privacy-page'
 import { NotFoundPage } from '@/features/not-found/not-found-page'
+import { PlanPage } from '@/features/plans/plan-page'
 import { PlansPage } from '@/features/plans/plans-page'
 import { PlayersPage } from '@/features/players/players-page'
 import { RouteErrorPage } from '@/features/route-error/route-error-page'
@@ -64,6 +65,7 @@ export const routes: RouteObject[] = [
               { path: 'account/password', element: <ChangePasswordPage /> },
               { path: 'favourites', element: <FavouritesPage /> },
               { path: 'plans', element: <PlansPage /> },
+              { path: 'plans/:planId', element: <PlanPage /> },
               { path: 'tier-lists', element: <TierListsPage /> },
             ],
           },
