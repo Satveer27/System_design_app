@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 
+import { hasCode } from '@/api/client'
 import { Field, FormMessage, PasswordField, textField, TextLink } from '@/components/form'
 
 import { AuthForm, AuthPage } from './auth-page'
@@ -12,11 +13,10 @@ import {
   failureMessage,
   type FieldErrors,
   hasErrors,
-  hasStatus,
   requiredPasswordError,
 } from './validation'
 
-const UNVERIFIED_STATUS = 403
+const UNVERIFIED_CODE = 'email_not_verified'
 
 export function SignInPage() {
   const [params] = useSearchParams()
@@ -86,7 +86,7 @@ export function SignInPage() {
           maxLength={128}
           error={errors.password}
         />
-        {hasStatus(signIn.error, UNVERIFIED_STATUS) ? (
+        {hasCode(signIn.error, UNVERIFIED_CODE) ? (
           <FormMessage tone="bad">
             Verify your email address to sign in.{' '}
             <TextLink

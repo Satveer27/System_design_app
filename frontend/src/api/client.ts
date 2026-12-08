@@ -9,11 +9,14 @@ export const api = createClient<paths>({
 
 export class ApiError extends Error {
   readonly status: number
+  /** The API's machine-readable reason, such as `email_not_verified`. Undefined when the body has none. */
+  readonly code: string | undefined
 
   constructor(status: number, body: unknown) {
     super(errorMessage(status, body))
     this.name = 'ApiError'
     this.status = status
+    this.code = (body as { code?: unknown } | undefined)?.code as string | undefined
   }
 }
 
@@ -22,8 +25,14 @@ function errorMessage(status: number, body: unknown): string {
   return typeof detail === 'string' ? detail : `Request failed with status ${status}`
 }
 
+/** True when the API refused with the given error code. */
+export function hasCode(error: Error | null, code: string): error is ApiError {
+  return error instanceof ApiError && error.code === code
+}
+
 /** What stopped a request, in words for the page: the server's answer, or no answer at all. */
 export function failureReason(error: Error | null): string {
+  if (error === null) return 'Something went wrong.'
   return error instanceof ApiError
     ? 'The server answered with an error.'
     : 'The server could not be reached.'
