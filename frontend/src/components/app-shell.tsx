@@ -34,7 +34,7 @@ function SiteHeader() {
                 key={link.to}
                 to={link.to}
                 className={cn(
-                  'rounded-sm py-2 text-[13px] text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:text-foreground',
+                  'rounded-sm py-3 text-[13px] text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:text-foreground',
                   FOCUS_RING,
                 )}
               >
@@ -47,7 +47,7 @@ function SiteHeader() {
             <Link
               to="/#start"
               className={cn(
-                'inline-flex h-8 items-center rounded-full bg-primary px-4 text-[13px] font-medium whitespace-nowrap text-primary-foreground transition-opacity hover:opacity-85 @max-[400px]:px-3',
+                'relative inline-flex h-8 items-center after:absolute after:-inset-y-1.5 after:inset-x-0 rounded-full bg-primary px-4 text-[13px] font-medium whitespace-nowrap text-primary-foreground transition-opacity hover:opacity-85 @max-[400px]:px-3',
                 FOCUS_RING,
               )}
             >
@@ -90,8 +90,17 @@ function SiteFooter() {
 export function AppShell() {
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip">
+      <a
+        href="#main"
+        className={cn(
+          'fixed top-2 left-2 z-[100] -translate-y-20 rounded-full bg-primary px-4 py-2 text-[13px] font-medium text-primary-foreground focus:translate-y-0',
+          FOCUS_RING,
+        )}
+      >
+        Skip to content
+      </a>
       <SiteHeader />
-      <main className="flex-1">
+      <main id="main" tabIndex={-1} className="flex-1 outline-none">
         <Outlet />
       </main>
       <SiteFooter />

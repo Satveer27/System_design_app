@@ -34,7 +34,7 @@ export function AccountMenu() {
       <Link
         to={signInPath}
         className={cn(
-          'rounded-sm py-2 text-[13px] whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground',
+          'rounded-sm py-3 text-[13px] whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground',
           FOCUS_RING,
         )}
       >

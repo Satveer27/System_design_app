@@ -72,7 +72,7 @@ function PlayerRow({ player, by }: { player: PlayerSummary; by: TopBy }) {
     <TableRow className="h-12 hover:bg-transparent">
       <TableCell className="w-full max-w-0 py-1 pl-0">
         <div className="flex items-center gap-3">
-          <PlayerPortrait code={player.code} name={player.web_name} position={player.position} />
+          <PlayerPortrait code={player.code} position={player.position} />
           <div className="min-w-0">
             <Link
               to={`/players/${player.id}`}

@@ -20,7 +20,6 @@ const SIZES = {
 
 type PlayerPhotoProps = {
   code: number
-  name: string
   position: Position
   /** Enlarges the photo around the head, for portraits too small to show the whole of it. */
   closeUp?: boolean
@@ -59,7 +58,6 @@ function Silhouette({ position }: { position: Position }) {
  */
 export function PlayerPhoto({
   code,
-  name,
   position,
   closeUp = false,
   loading = 'lazy',
@@ -72,7 +70,7 @@ export function PlayerPhoto({
   return (
     <img
       src={photo.url}
-      alt={name}
+      alt=""
       loading={loading}
       decoding="async"
       draggable={false}

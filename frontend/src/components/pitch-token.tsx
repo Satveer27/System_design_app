@@ -80,7 +80,6 @@ export function TokenFace({ player, armband, portraitClassName }: TokenFaceProps
       <span className="relative">
         <PlayerPortrait
           code={player.code}
-          name={player.web_name}
           position={player.position}
           size="md"
           className={portraitClassName}

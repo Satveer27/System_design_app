@@ -69,7 +69,8 @@ export function PasswordField({ label, ...props }: Omit<FieldProps, 'type' | 'ac
           type="button"
           variant="ghost"
           size="icon-sm"
-          aria-label={`${shown ? 'Hide' : 'Show'} ${label.toLowerCase()}`}
+          aria-label={`Show ${label.toLowerCase()}`}
+          aria-pressed={shown}
           onClick={() => setShown(!shown)}
           className="text-muted-foreground"
         >

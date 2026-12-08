@@ -66,7 +66,7 @@ export function PlayerTable({ label, valueLabel, rows, emptyMessage }: PlayerTab
 function PlayerCell({ player, note }: Pick<PlayerRow, 'player' | 'note'>) {
   return (
     <div className="relative flex min-w-0 items-center gap-3">
-      <PlayerPortrait code={player.code} name={player.web_name} position={player.position} />
+      <PlayerPortrait code={player.code} position={player.position} />
       <div className="min-w-0 leading-4.5">
         <Link
           to={`/players/${player.id}`}
