@@ -1,5 +1,6 @@
 import { CircleAlert, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { failureReason } from '@/api/client'
 
 import {
   AlertDialog,
@@ -12,7 +13,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
-import { failureReason } from '@/api/client'
 import { Button } from '@/components/ui/button'
 
 import { useDeleteAccount } from './use-account'
