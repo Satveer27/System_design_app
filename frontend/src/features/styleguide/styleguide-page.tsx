@@ -1,4 +1,4 @@
-import { Info } from 'lucide-react'
+import { Info, Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 
@@ -52,6 +52,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { FavouriteStar } from '@/features/favourites/favourite-star'
+import { RowActionButton, RowActionNote } from '@/features/players/player-search'
 
 const ARSENAL = { id: 1, code: 3, name: 'Arsenal', short_name: 'ARS' }
 const TOTTENHAM = { code: 6, name: 'Spurs', short_name: 'TOT' }
@@ -299,6 +300,21 @@ export function StyleguidePage() {
             />
             <PitchToken player={DOUBTFUL_PLAYER} selected={false} onSelect={() => toast('Selected')} />
             <PitchToken player={OUT_PLAYER} selected={false} onSelect={() => toast('Selected')} />
+          </div>
+        </Tile>
+        <Tile title="Row actions in a player search" className="md:col-span-6">
+          <div className="flex flex-col gap-4">
+            <Sample label="A row's control. Under 640px it shows its icon only">
+              <RowActionButton
+                icon={Plus}
+                word="Add"
+                label="Add Haaland to the Plan"
+                onClick={() => toast('Added')}
+              />
+            </Sample>
+            <Sample label="A row with no control">
+              <RowActionNote>No room</RowActionNote>
+            </Sample>
           </div>
         </Tile>
         <Tile title="Rule checks" className="md:col-span-6">

@@ -11,6 +11,10 @@ import { cn, FOCUS_RING } from '@/lib/utils'
  */
 export const TOKEN_SHAPE =
   'flex w-full max-w-21 flex-col items-center gap-1 max-[900px]:max-w-15'
+/** The dashed outline of an empty place, the size of a token's shirt. */
+export const PLACE_OUTLINE = 'h-[55px] w-10 rounded-[6px] border border-dashed border-foreground/25'
+/** The word under an empty place. */
+export const PLACE_LABEL = 'text-xs leading-5 text-muted-foreground'
 
 const BADGE =
   'absolute -top-1.5 rounded-full px-1 font-mono text-[10px] leading-[14px] font-medium text-on-light'

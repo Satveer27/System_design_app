@@ -1,22 +1,19 @@
 import {
-  type Announcements,
   DndContext,
   type DragEndEvent,
   DragOverlay,
-  PointerSensor,
   pointerWithin,
   useDroppable,
-  useSensor,
-  useSensors,
 } from '@dnd-kit/core'
 import { type ReactNode, useState } from 'react'
 
 import { type Armband, TOKEN_SHAPE, TokenFace } from '@/components/pitch-token'
+import { DROP_RING, NO_ANNOUNCEMENTS, usePointerDrag } from '@/lib/drag'
 import { POSITIONS } from '@/lib/positions'
 import { cn } from '@/lib/utils'
 import type { Place, SquadMember } from '@/stores/plan-store'
 
-import { DROP_RING, EmptyPlace, FreePlace, PlayerPlace } from './pitch-places'
+import { EmptyPlace, FreePlace, PlayerPlace } from './pitch-places'
 import { BENCH_ORDERS, canStartWithoutSwap, isStarter, PITCH } from './placement'
 import type { MoveTarget, PitchMoves } from './use-pitch-moves'
 
@@ -24,15 +21,6 @@ const STRIPES =
   'bg-[repeating-linear-gradient(180deg,transparent_0_63px,color-mix(in_srgb,var(--text)_2.5%,transparent)_63px_126px)]'
 const LINE = 'absolute left-1/2 -translate-x-1/2 border border-foreground/16'
 const ROW = 'relative flex min-h-[100px] items-start'
-const DRAG_STARTS_AFTER_PX = 8
-
-const SAY_NOTHING = () => undefined
-const NO_ANNOUNCEMENTS: Announcements = {
-  onDragStart: SAY_NOTHING,
-  onDragOver: SAY_NOTHING,
-  onDragEnd: SAY_NOTHING,
-  onDragCancel: SAY_NOTHING,
-}
 
 /**
  * The touchline, the penalty area at the goalkeeper's end and half of the centre circle. The
@@ -145,9 +133,7 @@ type PlanPitchProps = {
  * his token, or by selecting him and then another player or a free place.
  */
 export function PlanPitch({ squad, captainId, viceCaptainId, arrivedIds, moves }: PlanPitchProps) {
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: DRAG_STARTS_AFTER_PX } }),
-  )
+  const sensors = usePointerDrag()
   const [draggedId, setDraggedId] = useState<number | null>(null)
   const dragged = squad.find(({ player }) => player.id === draggedId)
 
