@@ -61,8 +61,9 @@ type TierRowProps = {
 }
 
 /**
- * One tier: its name and controls over its players in order. The handle drags the tier, and a
- * player or another tier can be dropped on it.
+ * One tier: its name and controls over its players in order. Under 640px the controls are on a
+ * row of their own under the name. The handle drags the tier, and a player or another tier can be
+ * dropped on it.
  */
 export function TierRow({
   tier,
@@ -102,7 +103,7 @@ export function TierRow({
         draggable.isDragging && 'opacity-40',
       )}
     >
-      <div className="flex items-center gap-1.5 max-sm:gap-2">
+      <div className="flex items-center gap-1.5 max-sm:flex-wrap max-sm:gap-2">
         <span
           ref={draggable.setNodeRef}
           {...draggable.listeners}
@@ -118,18 +119,20 @@ export function TierRow({
           className="h-9 flex-1 font-semibold"
           onRename={onRename}
         />
-        <ShiftButton tier={tier} direction="up" atEnd={isFirst} onShift={shift} />
-        <ShiftButton tier={tier} direction="down" atEnd={isLast} onShift={shift} />
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={`Delete tier ${tier.label}`}
-          data-delete
-          className={TOUCH_AREA}
-          onClick={onDelete}
-        >
-          <Trash2 aria-hidden />
-        </Button>
+        <div className="flex items-center gap-1.5 max-sm:basis-full max-sm:justify-end max-sm:gap-2">
+          <ShiftButton tier={tier} direction="up" atEnd={isFirst} onShift={shift} />
+          <ShiftButton tier={tier} direction="down" atEnd={isLast} onShift={shift} />
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={`Delete tier ${tier.label}`}
+            data-delete
+            className={TOUCH_AREA}
+            onClick={onDelete}
+          >
+            <Trash2 aria-hidden />
+          </Button>
+        </div>
       </div>
       <ul
         ref={playersRef}

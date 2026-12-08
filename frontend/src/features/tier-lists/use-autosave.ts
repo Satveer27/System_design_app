@@ -35,20 +35,25 @@ export function savesFinished(queryClient: QueryClient): Promise<void> {
 
 /**
  * Saves the whole Tier List a second after the last edit. Saves run one at a time in the order
- * they were asked for. An edit still waiting when the page is left is saved then, and a save that
- * fails after the page is left says so in a toast.
+ * they were asked for. When the page is left, an edit that is still waiting or whose save failed
+ * is saved then, and a save that fails after that says so in a toast.
  */
 export function useAutosave(tierListId: number, store: TierListStore) {
   const queryClient = useQueryClient()
   const timer = useRef<number>(undefined)
   const hasLeft = useRef(false)
+  const lastSaveFailed = useRef(false)
   const [isWaiting, setIsWaiting] = useState(false)
 
   const { mutate, isPending, error } = useMutation({
     mutationKey: SAVE_KEY,
     mutationFn: (contents: TierListWrite) => updateTierList(tierListId, contents),
     scope: { id: `tier-list-${tierListId}` },
+    onMutate: () => {
+      lastSaveFailed.current = false
+    },
     onError: (failure) => {
+      lastSaveFailed.current = true
       reloadSessionIfSignedOut(queryClient, failure)
       if (hasLeft.current) {
         toast.error(
@@ -75,7 +80,7 @@ export function useAutosave(tierListId: number, store: TierListStore) {
     hasLeft.current = false
     return () => {
       hasLeft.current = true
-      if (timer.current !== undefined) {
+      if (timer.current !== undefined || lastSaveFailed.current) {
         window.clearTimeout(timer.current)
         mutate(toTierListWrite(store.getState()))
       }

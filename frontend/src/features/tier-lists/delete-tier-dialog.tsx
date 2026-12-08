@@ -22,7 +22,10 @@ type DeleteTierDialogProps = {
   onClosed: (tier: Tier) => void
 }
 
-/** Asks before deleting a tier that holds players, and says what happens to them. */
+/**
+ * Asks before deleting a tier that holds players, and says what happens to them and how long the
+ * tier can be put back.
+ */
 export function DeleteTierDialog({
   open,
   tier,
@@ -48,8 +51,8 @@ export function DeleteTierDialog({
             {onePlayer ? 'player' : `${tier?.players.length} players`}?
           </AlertDialogTitle>
           <AlertDialogDescription>
-            {onePlayer ? 'He leaves' : 'They leave'} this Tier List. You can add{' '}
-            {onePlayer ? 'him' : 'them'} again from the list.
+            {onePlayer ? 'He leaves' : 'They leave'} this Tier List. Until your next edit,
+            &ldquo;Undo&rdquo; puts the tier and its {onePlayer ? 'player' : 'players'} back.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

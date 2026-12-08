@@ -23,6 +23,9 @@ import {
   useTierListEditor,
 } from './use-tier-list-editor'
 
+/** Matches from the width at which the player search is beside the tiers, not below them. */
+const BESIDE_TIERS = '(min-width: 900px)'
+
 type TierListBuilderProps = { openTierList: OpenTierList; search: PlayerSearchQuery }
 
 /** The Tier List's name and tiers, beside the panel that adds and removes players. */
@@ -31,15 +34,27 @@ export function TierListBuilder({ openTierList, search }: TierListBuilderProps) 
   const board = useTierBoard(editor)
   const nameId = useId()
   const [addToKey, setAddToKey] = useState(() => editor.tiers.at(-1)?.key)
+  const [deletedWasAddTo, setDeletedWasAddTo] = useState(false)
   const [tierToDelete, setTierToDelete] = useState<Tier | null>(null)
   const [isAskingToDelete, setIsAskingToDelete] = useState(false)
   const addTo = editor.tiers.find(({ key }) => key === addToKey)
   const isFull = editor.tiers.length >= MAX_TIERS
 
-  /** Adds the player to the end of the tier and names the tier in a toast. */
+  /**
+   * Adds the player to the end of the tier. While the search is below the tiers, a toast names
+   * the tier.
+   */
   function addPlayer(player: PlayerSummary, tier: Tier) {
     editor.addPlayer(player, tier.key)
-    toast.success(`${player.web_name} added to tier ${tier.label}.`)
+    if (!window.matchMedia(BESIDE_TIERS).matches) {
+      toast.success(`${player.web_name} added to tier ${tier.label}.`)
+    }
+  }
+
+  /** Sends new players to the tier. A later "Undo" leaves this choice as it is. */
+  function chooseTier(tierKey: string) {
+    setAddToKey(tierKey)
+    setDeletedWasAddTo(false)
   }
 
   /** Adds a tier. New players go to it when there was no tier for them. */
@@ -55,9 +70,11 @@ export function TierListBuilder({ openTierList, search }: TierListBuilderProps) 
 
   /** Deletes the tier. When new players went to it, they now go to the last tier left. */
   function deleteTier(tier: Tier) {
-    if (tier.key === addToKey) {
+    const wasAddTo = tier.key === addToKey
+    if (wasAddTo) {
       setAddToKey(editor.tiers.findLast(({ key }) => key !== tier.key)?.key)
     }
+    setDeletedWasAddTo(wasAddTo)
     board.deleteTier(tier.key)
   }
 
@@ -72,9 +89,9 @@ export function TierListBuilder({ openTierList, search }: TierListBuilderProps) 
     }
   }
 
-  /** Puts the deleted tier back. New players go to it when there was no tier for them. */
+  /** Puts the deleted tier back. New players go to it again when its deletion moved them. */
   function restoreTier() {
-    if (!addTo) {
+    if (deletedWasAddTo) {
       setAddToKey(editor.deletedTier?.tier.key)
     }
     board.restoreTier()
@@ -146,7 +163,7 @@ export function TierListBuilder({ openTierList, search }: TierListBuilderProps) 
           search={search}
           tiers={editor.tiers}
           addTo={addTo}
-          onChooseTier={setAddToKey}
+          onChooseTier={chooseTier}
           onAdd={addPlayer}
           onRemove={board.removePlayer}
         />
