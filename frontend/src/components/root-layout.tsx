@@ -1,6 +1,7 @@
 import { Outlet, ScrollRestoration } from 'react-router'
 
 import { Toaster } from '@/components/ui/sonner'
+import { SignInPromptProvider } from '@/features/favourites/sign-in-prompt'
 
 const PAGE_LOAD_KEY = `load-${performance.timeOrigin}`
 
@@ -14,7 +15,9 @@ export function RootLayout() {
   return (
     <>
       <ScrollRestoration getKey={scrollKey} />
-      <Outlet />
+      <SignInPromptProvider>
+        <Outlet />
+      </SignInPromptProvider>
       <Toaster />
     </>
   )

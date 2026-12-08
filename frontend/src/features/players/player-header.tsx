@@ -3,6 +3,7 @@ import { ClubCrest } from '@/components/club-crest'
 import { LastUpdated } from '@/components/last-updated'
 import { PlayerPortrait } from '@/components/player-portrait'
 import { StatusIndicator } from '@/components/status-indicator'
+import { FavouriteStar } from '@/features/favourites/favourite-star'
 import { formatPrice } from '@/lib/format'
 import { availabilityLabel, PLAYER_STATUSES } from '@/lib/player-status'
 
@@ -19,9 +20,12 @@ export function PlayerHeader({ player }: { player: PlayerDetail }) {
         loading="eager"
       />
       <div className="flex min-w-0 flex-col gap-3">
-        <p className="font-mono text-xs text-muted-foreground">
-          <ClubCrest club={player.club} /> · {player.position}
-        </p>
+        <div className="flex items-center gap-2">
+          <p className="font-mono text-xs text-muted-foreground">
+            <ClubCrest club={player.club} /> · {player.position}
+          </p>
+          <FavouriteStar favourite={{ kind: 'players', item: player }} name={player.web_name} />
+        </div>
         <h1 className="text-[34px] leading-[1.1] font-semibold tracking-[-0.04em] text-balance">
           {player.first_name} {player.second_name}.{' '}
           <span className="text-subtle">
