@@ -83,7 +83,8 @@ export function FieldForm({
         <Button
           type="submit"
           variant="secondary"
-          className="h-11 px-5 aria-disabled:pointer-events-none aria-disabled:opacity-50"
+          size="touch"
+          className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
           aria-disabled={cannotSave}
         >
           {isPending ? 'Saving' : 'Save'}
