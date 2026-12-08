@@ -6,7 +6,6 @@ import type { PlayerSummary } from '@/api/players'
 import { LastUpdated } from '@/components/last-updated'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { useSession } from '@/features/auth/use-session'
 import type { PlayerSearchQuery } from '@/features/players/use-player-search'
 import type { Tier } from '@/stores/tier-list-store'
 
@@ -35,7 +34,6 @@ export function TierListBuilder({ openTierList, search }: TierListBuilderProps) 
   const editor = useTierListEditor(openTierList)
   const board = useTierBoard(editor)
   const nameId = useId()
-  const ownerUsername = useSession().data?.user?.username ?? null
   const [addToKey, setAddToKey] = useState(() => editor.tiers.at(-1)?.key)
   const [deletedWasAddTo, setDeletedWasAddTo] = useState(false)
   const [tierToDelete, setTierToDelete] = useState<Tier | null>(null)
@@ -125,10 +123,7 @@ export function TierListBuilder({ openTierList, search }: TierListBuilderProps) 
           />
           <p className="text-xs text-muted-foreground">Up to {MAX_NAME_LENGTH} characters.</p>
         </div>
-        <ShareControl
-          tierList={openTierList.tierList}
-          image={{ name: editor.name, owner_username: ownerUsername, tiers: editor.tiers }}
-        />
+        <ShareControl tierList={openTierList.tierList} />
       </div>
       <div className="grid items-start gap-x-6 gap-y-8 min-[900px]:grid-cols-2">
         <section aria-labelledby="tiers-heading" className="flex min-w-0 flex-col gap-4">

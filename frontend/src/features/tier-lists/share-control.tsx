@@ -1,25 +1,19 @@
 import { Copy, Globe, Link2, Link2Off, Lock } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 
-import type { SharedTierList, TierList } from '@/api/tier-lists'
+import type { TierList } from '@/api/tier-lists'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
-import { CONTROL_BUTTON, DownloadImageButton } from './download-image-button'
 import { StopSharingDialog } from './stop-sharing-dialog'
 import { useShareLink } from './use-share-link'
 
-type ShareControlProps = {
-  tierList: TierList
-  /** The Tier List as it is on the page, for the image. */
-  image: SharedTierList
-}
-
 /**
  * Whether the Tier List is shared, in words, with the button that turns sharing on or off. While
- * it is shared the link is shown with a button that copies it. The image download is beside it.
+ * it is shared the link is shown with a button that copies it. Under 640px the button that turns
+ * sharing on or off is 44px high.
  */
-export function ShareControl({ tierList, image }: ShareControlProps) {
+export function ShareControl({ tierList }: { tierList: TierList }) {
   const share = useShareLink(tierList)
   const headingId = useId()
   const toggleRef = useRef<HTMLButtonElement>(null)
@@ -69,20 +63,17 @@ export function ShareControl({ tierList, image }: ShareControlProps) {
           ? 'Shared. Anyone with the link can see this Tier List and your username. They cannot change it.'
           : 'Not shared. Only you can see this Tier List.'}
       </p>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          ref={toggleRef}
-          variant="secondary"
-          size="sm"
-          aria-disabled={share.isChanging}
-          className={CONTROL_BUTTON}
-          onClick={toggleSharing}
-        >
-          <ToggleIcon aria-hidden />
-          {shareUrl ? 'Stop sharing' : 'Share and copy the link'}
-        </Button>
-        <DownloadImageButton tierList={image} />
-      </div>
+      <Button
+        ref={toggleRef}
+        variant="secondary"
+        size="sm"
+        aria-disabled={share.isChanging}
+        className="self-start aria-disabled:opacity-50 max-sm:h-11"
+        onClick={toggleSharing}
+      >
+        <ToggleIcon aria-hidden />
+        {shareUrl ? 'Stop sharing' : 'Share and copy the link'}
+      </Button>
       <StopSharingDialog
         open={isAskingToStop}
         onConfirm={share.stopSharing}

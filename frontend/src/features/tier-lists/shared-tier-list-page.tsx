@@ -9,7 +9,6 @@ import { EmptyState, ErrorState } from '@/components/states'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 
-import { DownloadImageButton } from './download-image-button'
 import { SharedTier } from './shared-tier'
 import { useSharedTierList } from './use-shared-tier-list'
 
@@ -43,22 +42,19 @@ function NotShared() {
   )
 }
 
-/** The Tier List's name and owner's username over its tiers, with the image download. */
+/** The Tier List's name and owner's username over its tiers. */
 function SharedTierListView({ tierList }: { tierList: SharedTierList }) {
   return (
     <>
       <title>{`${tierList.name} · Tier List · FPL Analytics`}</title>
-      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-        <div className="flex min-w-0 flex-col gap-2">
-          <p className="text-xs font-medium text-muted-foreground">Tier List</p>
-          <h1 className="text-[34px] leading-tight font-semibold tracking-[-0.04em] wrap-anywhere">
-            {tierList.name}
-          </h1>
-          {tierList.owner_username !== null && (
-            <p className="text-muted-foreground">by {tierList.owner_username}</p>
-          )}
-        </div>
-        <DownloadImageButton tierList={tierList} />
+      <header className="flex flex-col gap-2">
+        <p className="text-xs font-medium text-muted-foreground">Tier List</p>
+        <h1 className="text-[34px] leading-tight font-semibold tracking-[-0.04em] wrap-anywhere">
+          {tierList.name}
+        </h1>
+        {tierList.owner_username !== null && (
+          <p className="text-muted-foreground">by {tierList.owner_username}</p>
+        )}
       </header>
       {tierList.tiers.length === 0 ? (
         <p className="rounded-[20px] border border-dashed p-4 text-muted-foreground">
