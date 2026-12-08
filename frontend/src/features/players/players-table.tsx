@@ -2,7 +2,6 @@ import { ArrowDown, ArrowUp } from 'lucide-react'
 
 import type { PlayerSort, PlayerSummary, SortOrder } from '@/api/players'
 import { PINNED_FIRST_COLUMN, SEPARATE_BORDERS } from '@/components/pinned-column'
-import { PlayerPortrait } from '@/components/player-portrait'
 import {
   Table,
   TableBody,
@@ -14,8 +13,8 @@ import {
 } from '@/components/ui/table'
 import { cn, FOCUS_RING } from '@/lib/utils'
 
+import { PlayerCell } from './player-cell'
 import { describeSort, FPL_SORT, PLAYER_COLUMNS, type PlayerColumn } from './player-columns'
-import { PlayerIdentity } from './player-identity'
 
 const NUMBER = 'text-right font-mono text-[13px] tabular-nums'
 
@@ -62,14 +61,7 @@ function PlayerRow({ player, sort }: PlayerRowProps) {
   return (
     <TableRow className="h-12 hover:bg-transparent">
       <TableCell className={cn(PINNED_FIRST_COLUMN, 'py-1')}>
-        <div className="flex items-center gap-3">
-          <span className="max-sm:hidden">
-            <PlayerPortrait code={player.code} name={player.web_name} position={player.position} />
-          </span>
-          <div className="min-w-0 max-sm:max-w-32">
-            <PlayerIdentity player={player} withPosition />
-          </div>
-        </div>
+        <PlayerCell player={player} />
       </TableCell>
       {PLAYER_COLUMNS.map((column) => (
         <TableCell

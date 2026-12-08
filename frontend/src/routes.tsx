@@ -14,6 +14,7 @@ import { SignInPage } from '@/features/auth/sign-in-page'
 import { SignUpPage } from '@/features/auth/sign-up-page'
 import { ClubsPage } from '@/features/clubs/clubs-page'
 import { FixturesPage } from '@/features/clubs/fixtures-page'
+import { FavouritesPage } from '@/features/favourites/favourites-page'
 import { HomePage } from '@/features/home/home-page'
 import { InsightsPage } from '@/features/insights/insights-page'
 import { PrivacyPage } from '@/features/legal/privacy-page'
@@ -59,6 +60,7 @@ export const routes: RouteObject[] = [
               { path: 'email-verified', element: <EmailVerifiedPage /> },
               { path: 'account', element: <AccountPage /> },
               { path: 'account/password', element: <ChangePasswordPage /> },
+              { path: 'favourites', element: <FavouritesPage /> },
             ],
           },
           ...developmentRoutes,

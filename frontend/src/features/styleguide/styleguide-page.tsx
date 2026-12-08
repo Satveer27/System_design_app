@@ -48,8 +48,9 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { FavouriteStar } from '@/features/favourites/favourite-star'
 
-const ARSENAL = { code: 3, name: 'Arsenal', short_name: 'ARS' }
+const ARSENAL = { id: 1, code: 3, name: 'Arsenal', short_name: 'ARS' }
 const TOTTENHAM = { code: 6, name: 'Spurs', short_name: 'TOT' }
 const CHELSEA = { code: 8, short_name: 'CHE' }
 /** A code the image server has no image for. */
@@ -205,6 +206,11 @@ export function StyleguidePage() {
               <ClubCrest club={{ ...ARSENAL, code: UNKNOWN_CODE }} />
             </Sample>
           </div>
+        </Tile>
+        <Tile title="Favourite star" className="md:col-span-6">
+          <Sample label="Saves to the signed-in account. Signed out, it asks you to sign in">
+            <FavouriteStar favourite={{ kind: 'clubs', item: ARSENAL }} name={ARSENAL.name} />
+          </Sample>
         </Tile>
         <Tile title="Fixture chips" className="md:col-span-6">
           <div className="flex flex-wrap gap-2">

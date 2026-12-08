@@ -10,6 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { FavouriteStar } from '@/features/favourites/favourite-star'
 import { cn } from '@/lib/utils'
 
 import { FormGuide } from './form-guide'
@@ -83,9 +84,16 @@ function LeagueTableBodyRow({ row }: { row: LeagueTableRow }) {
   return (
     <TableRow className="h-12 hover:bg-transparent">
       <TableCell className={cn(NUMBER, STICKY_POSITION)}>{row.position}</TableCell>
-      <TableCell className={STICKY_CLUB}>
-        <ClubCrest club={row.club} className="gap-2.5 font-medium" crestClassName="size-5" />
-        <span className="ml-2 hidden text-muted-foreground sm:inline">{row.club.name}</span>
+      <TableCell className={cn(STICKY_CLUB, 'py-1')}>
+        <div className="flex items-center gap-2 max-sm:gap-1">
+          <FavouriteStar
+            favourite={{ kind: 'clubs', item: row.club }}
+            name={row.club.name}
+            className="-ml-1.5"
+          />
+          <ClubCrest club={row.club} className="gap-2.5 font-medium" crestClassName="size-5" />
+          <span className="hidden text-muted-foreground sm:inline">{row.club.name}</span>
+        </div>
       </TableCell>
       <TableCell>
         <MovementIndicator movement={row.movement} previousPosition={row.previous_position} />
