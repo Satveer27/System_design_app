@@ -1,13 +1,11 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 
 import { type Armband, PitchToken, TOKEN_SHAPE } from '@/components/pitch-token'
+import { DROP_RING } from '@/lib/drag'
 import { cn, FOCUS_RING } from '@/lib/utils'
 import type { Place, SquadMember } from '@/stores/plan-store'
 
 import type { MoveTarget } from './use-pitch-moves'
-
-/** The ring of the place a dragged player would be dropped on. */
-export const DROP_RING = 'ring-2 ring-foreground/60'
 
 const PLACE = 'flex min-w-0 flex-1 justify-center'
 const OUTLINE = 'h-[55px] w-10 rounded-[6px] border border-dashed border-foreground/25'

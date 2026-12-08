@@ -22,6 +22,7 @@ import { NotFoundPage } from '@/features/not-found/not-found-page'
 import { PlansPage } from '@/features/plans/plans-page'
 import { PlayersPage } from '@/features/players/players-page'
 import { RouteErrorPage } from '@/features/route-error/route-error-page'
+import { TierListsPage } from '@/features/tier-lists/tier-lists-page'
 
 const developmentRoutes: RouteObject[] = import.meta.env.DEV
   ? [
@@ -63,6 +64,7 @@ export const routes: RouteObject[] = [
               { path: 'account/password', element: <ChangePasswordPage /> },
               { path: 'favourites', element: <FavouritesPage /> },
               { path: 'plans', element: <PlansPage /> },
+              { path: 'tier-lists', element: <TierListsPage /> },
             ],
           },
           ...developmentRoutes,

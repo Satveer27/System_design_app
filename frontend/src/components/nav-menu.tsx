@@ -16,6 +16,7 @@ export const NAV_LINKS = [
   { to: '/fixtures', label: 'Fixtures' },
   { to: '/insights', label: 'Insights' },
   { to: '/plans', label: 'Plans' },
+  { to: '/tier-lists', label: 'Tier Lists' },
 ]
 
 /** The page links in a menu behind one button, for a top bar too narrow to show them in a row. */
