@@ -7,9 +7,9 @@ const PROP_NAMES: Record<string, string> = {
   for: 'htmlFor',
   autocomplete: 'autoComplete',
   inputmode: 'inputMode',
-  onclick: 'onClick',
-  onpointerdown: 'onPointerDown',
-  onsubmit: 'onSubmit',
+  'data-on-click': 'onClick',
+  'data-on-pointer-down': 'onPointerDown',
+  'data-on-submit': 'onSubmit',
 }
 
 const WHOLE_BINDING = /^\{\{\s*([\w.]+)\s*\}\}$/
@@ -33,8 +33,9 @@ function camelCase(name: string) {
 }
 
 function propName(attribute: string) {
+  if (attribute in PROP_NAMES) return PROP_NAMES[attribute]
   if (attribute.startsWith('aria-') || attribute.startsWith('data-')) return attribute
-  return PROP_NAMES[attribute] ?? camelCase(attribute)
+  return camelCase(attribute)
 }
 
 function styleObject(css: string) {
