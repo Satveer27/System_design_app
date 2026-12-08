@@ -7,7 +7,6 @@ import {
   PINNED_LAST_COLUMN,
   SEPARATE_BORDERS,
 } from '@/components/pinned-column'
-import { PlayerPortrait } from '@/components/player-portrait'
 import {
   Table,
   TableBody,
@@ -19,8 +18,8 @@ import {
 } from '@/components/ui/table'
 import { cn, FOCUS_RING } from '@/lib/utils'
 
+import { PlayerCell } from './player-cell'
 import { describeSort, FPL_SORT, PLAYER_COLUMNS, type PlayerColumn } from './player-columns'
-import { PlayerIdentity } from './player-identity'
 
 const NUMBER = 'text-right font-mono text-[13px] tabular-nums'
 
@@ -69,20 +68,14 @@ type PlayerRowProps = {
   sort: PlayerSort
   columns: PlayerColumn[]
   rowAction?: RowAction
+  withFavouriteStar: boolean
 }
 
-function PlayerRow({ player, sort, columns, rowAction }: PlayerRowProps) {
+function PlayerRow({ player, sort, columns, rowAction, withFavouriteStar }: PlayerRowProps) {
   return (
     <TableRow className="h-12 hover:bg-transparent">
       <TableCell className={cn(PINNED_FIRST_COLUMN, 'py-1')}>
-        <div className="flex items-center gap-3">
-          <span className="max-sm:hidden">
-            <PlayerPortrait code={player.code} name={player.web_name} position={player.position} />
-          </span>
-          <div className="min-w-0 max-sm:max-w-32">
-            <PlayerIdentity player={player} withPosition />
-          </div>
-        </div>
+        <PlayerCell player={player} withFavouriteStar={withFavouriteStar} />
       </TableCell>
       {columns.map((column) => (
         <TableCell
@@ -113,6 +106,8 @@ type PlayersTableProps = {
   /** The stat columns, left to right. Every stat the API can sort by unless given. */
   columns?: PlayerColumn[]
   rowAction?: RowAction
+  /** Each row starts with the player's Favourite star. */
+  withFavouriteStar?: boolean
 }
 
 /** One page of players with a sortable column per stat. The player column stays in view. */
@@ -123,6 +118,7 @@ export function PlayersTable({
   onSort,
   columns = PLAYER_COLUMNS,
   rowAction,
+  withFavouriteStar = false,
 }: PlayersTableProps) {
   return (
     <Table className={SEPARATE_BORDERS}>
@@ -153,6 +149,7 @@ export function PlayersTable({
             sort={sort}
             columns={columns}
             rowAction={rowAction}
+            withFavouriteStar={withFavouriteStar}
           />
         ))}
       </TableBody>

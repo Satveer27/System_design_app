@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 
-import { describeSort, FPL_SORT, PLAYER_COLUMNS, type PlayerColumn } from './player-columns'
+import { ColumnKey } from './column-key'
+import { describeSort, PLAYER_COLUMNS, type PlayerColumn } from './player-columns'
 import { CLEARED_FILTERS, hasActiveFilter, PAGE_SIZE, type PlayerFilters } from './player-filters'
 import { PlayersTable, type RowAction } from './players-table'
 import type { UpdatePlayerFilters } from './use-player-filters'
@@ -131,29 +132,6 @@ function NoPlayers({ total, pageSize, filters, update, onRetry }: NoPlayersProps
   )
 }
 
-/** What each shortened column heading stands for. */
-function ColumnKey({ columns }: { columns: PlayerColumn[] }) {
-  return (
-    <dl className="flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-muted-foreground">
-      {columns
-        .filter((column) => column.short !== column.full)
-        .map((column) => (
-          <div key={column.sort} className="flex items-baseline gap-2">
-            <dt
-              className={cn(
-                'font-mono text-[10px] tracking-[0.08em] uppercase',
-                column.sort === FPL_SORT ? 'text-fpl' : 'text-foreground',
-              )}
-            >
-              {column.short}
-            </dt>
-            <dd>{column.full}</dd>
-          </div>
-        ))}
-    </dl>
-  )
-}
-
 type PlayerListViewProps = {
   list: PlayerListPage
   filters: PlayerFilters
@@ -161,6 +139,7 @@ type PlayerListViewProps = {
   pageSize: number
   columns: PlayerColumn[]
   rowAction?: RowAction
+  withFavouriteStar: boolean
   onSort: (sort: PlayerSort) => void
   onPage: (page: number) => void
 }
@@ -172,6 +151,7 @@ function PlayerListView({
   pageSize,
   columns,
   rowAction,
+  withFavouriteStar,
   onSort,
   onPage,
 }: PlayerListViewProps) {
@@ -184,6 +164,7 @@ function PlayerListView({
           order={filters.order}
           columns={columns}
           rowAction={rowAction}
+          withFavouriteStar={withFavouriteStar}
           onSort={onSort}
         />
       </Tile>
@@ -212,6 +193,8 @@ type PlayerListProps = {
   /** The stat columns, left to right. Every column unless given. */
   columns?: PlayerColumn[]
   rowAction?: RowAction
+  /** Each row starts with the player's Favourite star. */
+  withFavouriteStar?: boolean
 }
 
 /** Exactly one of: the table with its page controls, an empty state, the loading skeleton or the error. */
@@ -223,6 +206,7 @@ export function PlayerList({
   pageSize = PAGE_SIZE,
   columns = PLAYER_COLUMNS,
   rowAction,
+  withFavouriteStar = false,
 }: PlayerListProps) {
   function sortBy(sort: PlayerSort) {
     const isReversal = sort === filters.sort && filters.order === 'desc'
@@ -238,6 +222,7 @@ export function PlayerList({
         pageSize={pageSize}
         columns={columns}
         rowAction={rowAction}
+        withFavouriteStar={withFavouriteStar}
         onSort={sortBy}
         onPage={onPage}
       />

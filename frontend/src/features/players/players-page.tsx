@@ -46,7 +46,13 @@ export function PlayersPage() {
           All players
         </h2>
         <PlayerFilterBar filters={filters} update={update} />
-        <PlayerList query={query} filters={filters} update={update} onPage={goToPage} />
+        <PlayerList
+          query={query}
+          filters={filters}
+          update={update}
+          onPage={goToPage}
+          withFavouriteStar
+        />
       </section>
     </PageContainer>
   )
