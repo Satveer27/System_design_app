@@ -1,9 +1,7 @@
 import { ApiError } from '@/api/client'
 import { failureMessage } from '@/features/auth/validation'
 
-import { MAX_PLANS_PER_GAMEWEEK } from './use-plans'
-
-const PLAN_LIMIT_STATUS = 409
+import { MAX_PLANS_PER_GAMEWEEK, PLAN_LIMIT_STATUS } from './use-plans'
 
 /** What to say for each error status the API answers a squad import with. */
 const SQUAD_IMPORT_ERRORS: Record<number, string> = {

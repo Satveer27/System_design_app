@@ -13,9 +13,13 @@ import {
 } from '@/api/plans'
 import { useSignedInUser } from '@/features/auth/require-sign-in'
 import { reloadSessionIfSignedOut } from '@/features/auth/use-session'
+import { hasStatus } from '@/features/auth/validation'
 
 /** The most Plans the API keeps for one user and gameweek. */
 export const MAX_PLANS_PER_GAMEWEEK = 5
+
+/** The status the API refuses a new Plan with at that limit. */
+export const PLAN_LIMIT_STATUS = 409
 
 const PLAN_LISTS_KEY = ['plans', 'list']
 
@@ -53,9 +57,10 @@ export function usePlanChangeHandlers() {
   }
 }
 
-/** Saves a new Plan for the gameweek and opens it. */
+/** Saves a new Plan for the gameweek and opens it. A refusal at the limit reads the Plans again. */
 export function useCreatePlan(gameweek: number) {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const planChange = usePlanChangeHandlers()
 
   return useMutation({
@@ -64,7 +69,12 @@ export function useCreatePlan(gameweek: number) {
       void planChange.onSuccess()
       void navigate(planPath(plan.id))
     },
-    onError: planChange.onError,
+    onError: (error) => {
+      planChange.onError(error)
+      if (hasStatus(error, PLAN_LIMIT_STATUS)) {
+        void queryClient.invalidateQueries({ queryKey: PLAN_LISTS_KEY })
+      }
+    },
   })
 }
 

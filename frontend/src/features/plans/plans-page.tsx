@@ -97,7 +97,13 @@ function YourPlans({ gameweek, plans }: YourPlansProps) {
             onDelete={(plan, menuButton) => setDialog({ action: 'delete', plan, menuButton })}
           />
         )}
-        <StartPlan gameweek={gameweek} plans={plans} importSquad={importSquad} />
+        {/* The key clears a failed start when the number of Plans changes. */}
+        <StartPlan
+          key={plans.length}
+          gameweek={gameweek}
+          plans={plans}
+          importSquad={importSquad}
+        />
       </Tile>
       {plans.length > 0 && <PlanComparison plans={compared} importSquad={importSquad} />}
       {dialog?.action === 'rename' && (
