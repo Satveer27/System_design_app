@@ -1,7 +1,7 @@
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 
-import { fetchFplSquad } from '@/api/fpl-squad'
+import { fetchFplSquad, type FplSquad } from '@/api/fpl-squad'
 import {
   createPlan,
   deletePlan,
@@ -68,13 +68,22 @@ export function useCreatePlan(gameweek: number) {
   })
 }
 
+/** The button that asked for a squad import: the one that starts a Plan, or the comparison's. */
+type ImportButton = 'start' | 'comparison'
+
 /**
- * Has the API import the user's FPL squad for the gameweek, unless it is stored already. Succeeds
- * once the Plans have been read again, measured against the squad.
+ * Has the API import the user's FPL squad for the gameweek, unless it is stored already. Its
+ * variable is the button that asked. Succeeds once the Plans have been read again, measured
+ * against the squad.
  */
 export function useImportSquad(gameweek: number) {
-  return useMutation({ mutationFn: () => fetchFplSquad(gameweek), ...usePlanChangeHandlers() })
+  return useMutation<FplSquad, Error, ImportButton>({
+    mutationFn: () => fetchFplSquad(gameweek),
+    ...usePlanChangeHandlers(),
+  })
 }
+
+export type SquadImport = ReturnType<typeof useImportSquad>
 
 /**
  * Renames the Plan: reads it, then saves what it read under the new name. Succeeds once the Plans

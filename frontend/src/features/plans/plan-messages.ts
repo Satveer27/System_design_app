@@ -1,6 +1,8 @@
 import { ApiError } from '@/api/client'
 import { failureMessage } from '@/features/auth/validation'
 
+import { MAX_PLANS_PER_GAMEWEEK } from './use-plans'
+
 const PLAN_LIMIT_STATUS = 409
 
 /** What to say for each error status the API answers a squad import with. */
@@ -11,7 +13,7 @@ const SQUAD_IMPORT_ERRORS: Record<number, string> = {
 }
 
 export function planLimitMessage(gameweek: number): string {
-  return `You have five Plans for Gameweek ${gameweek}. That is the limit: delete one to start another.`
+  return `You have ${MAX_PLANS_PER_GAMEWEEK} Plans for Gameweek ${gameweek}. That is the limit: delete one to start another.`
 }
 
 export function squadImportFailure(error: Error): string {

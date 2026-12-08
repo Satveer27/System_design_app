@@ -21,7 +21,7 @@ import { PlanComparison } from './plan-comparison'
 import { DeletePlanDialog, RenamePlanDialog } from './plan-dialogs'
 import { type MenuButton, PlanList } from './plan-list'
 import { StartPlan } from './start-plan'
-import { MAX_PLANS_PER_GAMEWEEK, type PlansQuery, usePlans } from './use-plans'
+import { MAX_PLANS_PER_GAMEWEEK, type PlansQuery, useImportSquad, usePlans } from './use-plans'
 
 function PlansHeader({ gameweek }: { gameweek: GameweekFixtures }) {
   return (
@@ -55,6 +55,7 @@ function YourPlans({ gameweek, plans }: YourPlansProps) {
   const headingRef = useRef<HTMLHeadingElement>(null)
   const [uncomparedIds, setUncomparedIds] = useState<number[]>([])
   const [dialog, setDialog] = useState<PlanDialog | null>(null)
+  const importSquad = useImportSquad(gameweek)
   const compared = plans.filter((plan) => !uncomparedIds.includes(plan.id))
 
   /** Returns keyboard focus to the menu button that opened a dialog, or to the heading when its row is gone. */
@@ -96,9 +97,9 @@ function YourPlans({ gameweek, plans }: YourPlansProps) {
             onDelete={(plan, menuButton) => setDialog({ action: 'delete', plan, menuButton })}
           />
         )}
-        <StartPlan gameweek={gameweek} plans={plans} />
+        <StartPlan gameweek={gameweek} plans={plans} importSquad={importSquad} />
       </Tile>
-      {plans.length > 0 && <PlanComparison plans={compared} gameweek={gameweek} />}
+      {plans.length > 0 && <PlanComparison plans={compared} importSquad={importSquad} />}
       {dialog?.action === 'rename' && (
         <RenamePlanDialog
           plan={dialog.plan}

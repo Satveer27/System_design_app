@@ -14,12 +14,14 @@ import { type OpenPlan, type OpenPlanQuery, useOpenPlan } from './use-open-plan'
 
 const PLANS_PATH = '/plans'
 const PLAN_ID_PATTERN = /^[1-9]\d*$/
+const MAX_PLAN_ID = 2_147_483_647
 const NOT_FOUND_STATUS = 404
 
-/** The Plan ID in the page's address, or null when the address has no valid one. */
+/** The Plan ID in the page's address, or null when the address has none the API accepts. */
 function usePlanId(): number | null {
   const { planId = '' } = useParams()
-  return PLAN_ID_PATTERN.test(planId) ? Number(planId) : null
+  const id = Number(planId)
+  return PLAN_ID_PATTERN.test(planId) && id <= MAX_PLAN_ID ? id : null
 }
 
 function PlanHeader({ plan, deadline }: Pick<OpenPlan, 'plan' | 'deadline'>) {

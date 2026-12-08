@@ -71,7 +71,13 @@ export function RenamePlanDialog({ plan, onClose, onCloseAutoFocus }: PlanDialog
             onChange={(event) => setName(event.target.value)}
           />
           <DialogFooter>
-            <Button type="button" variant="secondary" size="lg" onClick={onClose}>
+            <Button
+              type="button"
+              variant="secondary"
+              size="lg"
+              disabled={rename.isPending}
+              onClick={onClose}
+            >
               Cancel
             </Button>
             <Button type="submit" size="lg" disabled={rename.isPending}>

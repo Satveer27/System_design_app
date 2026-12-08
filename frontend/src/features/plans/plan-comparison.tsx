@@ -15,20 +15,31 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { useSignedInUser } from '@/features/auth/require-sign-in'
-import { formatMoney, formatPointsLost, plural } from '@/lib/format'
+import { formatMoney, formatPointsLost } from '@/lib/format'
 import { cn, FOCUS_RING } from '@/lib/utils'
 
 import { squadImportFailure } from './plan-messages'
 import { RulesVerdict } from './plan-verdict'
-import { useImportSquad } from './use-plans'
+import type { SquadImport } from './use-plans'
 
 const MIN_COMPARED = 2
 
 /** Shown in place of a figure that needs the user's imported FPL squad. */
-const NO_SQUAD = <span className="font-sans text-muted-foreground">No imported squad</span>
+const NO_SQUAD = (
+  <span className="inline-block max-w-20 font-sans whitespace-normal text-muted-foreground">
+    No imported squad
+  </span>
+)
 
+/** The number of transfers, with the free ones on a second line. */
 function transfersMade({ transfers }: Plan): ReactNode {
-  return transfers ? `${plural(transfers.count, 'transfer')}, ${transfers.free} free` : NO_SQUAD
+  if (!transfers) return NO_SQUAD
+  return (
+    <>
+      {transfers.count}
+      <span className="block font-sans text-xs text-muted-foreground">{transfers.free} free</span>
+    </>
+  )
 }
 
 function transferCost({ transfers }: Plan): ReactNode {
@@ -100,9 +111,13 @@ function ComparisonTable({ plans }: { plans: Plan[] }) {
             <span className="sr-only">Figure</span>
           </TableHead>
           {plans.map((plan) => (
-            <TableHead key={plan.id} scope="col" className="max-w-40 truncate text-right">
+            <th
+              key={plan.id}
+              scope="col"
+              className="max-w-40 min-w-20 p-2 text-right align-bottom text-[13px] font-medium wrap-anywhere"
+            >
               {plan.name}
-            </TableHead>
+            </th>
           ))}
         </TableRow>
       </TableHeader>
@@ -137,20 +152,21 @@ function ComparisonTable({ plans }: { plans: Plan[] }) {
 type PlanComparisonProps = {
   /** The Plans ticked in the list. */
   plans: Plan[]
-  gameweek: number
+  /** The page's one squad import. */
+  importSquad: SquadImport
 }
 
 /**
  * The ticked Plans side by side, one column each. With fewer than two it says to tick more. After
- * a squad import keyboard focus goes to the heading.
+ * a squad import asked for here, keyboard focus goes to the heading; a failed one shows here.
  */
-export function PlanComparison({ plans, gameweek }: PlanComparisonProps) {
+export function PlanComparison({ plans, importSquad }: PlanComparisonProps) {
   const headingRef = useRef<HTMLHeadingElement>(null)
-  const importSquad = useImportSquad(gameweek)
   const hasImportedSquad = plans.every((plan) => plan.transfers !== null)
+  const askedForImport = importSquad.variables === 'comparison'
 
   function importThenFocusHeading() {
-    importSquad.mutate(undefined, { onSuccess: () => headingRef.current?.focus() })
+    importSquad.mutate('comparison', { onSuccess: () => headingRef.current?.focus() })
   }
 
   return (
@@ -175,7 +191,7 @@ export function PlanComparison({ plans, gameweek }: PlanComparisonProps) {
           {!hasImportedSquad && (
             <ImportSquadNote
               isImporting={importSquad.isPending}
-              error={importSquad.error}
+              error={askedForImport ? importSquad.error : null}
               onImport={importThenFocusHeading}
             />
           )}

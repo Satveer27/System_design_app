@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { useSignedInUser } from '@/features/auth/require-sign-in'
 
 import { planLimitMessage, planStartFailure, squadImportFailure } from './plan-messages'
-import { MAX_PLANS_PER_GAMEWEEK, useCreatePlan, useImportSquad } from './use-plans'
+import { MAX_PLANS_PER_GAMEWEEK, type SquadImport, useCreatePlan } from './use-plans'
 
 /** "Plan N" with the lowest N that no Plan in the list is named. */
 function nextPlanName(plans: Plan[]): string {
@@ -19,27 +19,34 @@ function nextPlanName(plans: Plan[]): string {
   return `Plan ${number}`
 }
 
-type StartPlanProps = { gameweek: number; plans: Plan[] }
+type StartPlanProps = {
+  gameweek: number
+  plans: Plan[]
+  /** The page's one squad import. */
+  importSquad: SquadImport
+}
 
 /**
  * Starts a Plan for the gameweek, blank or from the user's FPL squad, and opens it. At the limit
  * both buttons are disabled and the limit is explained. Without a linked FPL team ID the second
- * button is replaced by how to link one.
+ * button is replaced by how to link one. A failed import shows here when the second button asked
+ * for it.
  */
-export function StartPlan({ gameweek, plans }: StartPlanProps) {
+export function StartPlan({ gameweek, plans, importSquad }: StartPlanProps) {
   const limitId = useId()
   const hasLinkedTeam = useSignedInUser().fpl_team_id !== null
   const create = useCreatePlan(gameweek)
-  const importSquad = useImportSquad(gameweek)
+  const askedForImport = importSquad.variables === 'start'
   const atLimit = plans.length >= MAX_PLANS_PER_GAMEWEEK
   const cannotStart = atLimit || create.isPending || importSquad.isPending
   const name = nextPlanName(plans)
   const isImporting =
-    importSquad.isPending ||
+    (askedForImport && importSquad.isPending) ||
     (create.isPending && create.variables.start_from === 'imported_squad')
-  const failure = importSquad.error
-    ? squadImportFailure(importSquad.error)
-    : create.error && planStartFailure(create.error, gameweek)
+  const failure =
+    askedForImport && importSquad.error
+      ? squadImportFailure(importSquad.error)
+      : create.error && planStartFailure(create.error, gameweek)
 
   function startBlank() {
     importSquad.reset()
@@ -48,7 +55,7 @@ export function StartPlan({ gameweek, plans }: StartPlanProps) {
 
   function startFromSquad() {
     create.reset()
-    importSquad.mutate(undefined, {
+    importSquad.mutate('start', {
       onSuccess: () => create.mutate({ name, start_from: 'imported_squad' }),
     })
   }
