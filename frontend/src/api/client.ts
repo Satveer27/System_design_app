@@ -22,7 +22,14 @@ function errorMessage(status: number, body: unknown): string {
   return typeof detail === 'string' ? detail : `Request failed with status ${status}`
 }
 
-type ApiResult<T> = { data?: T; error?: unknown; response: Response }
+/** What stopped a request, in words for the page: the server's answer, or no answer at all. */
+export function failureReason(error: Error | null): string {
+  return error instanceof ApiError
+    ? 'The server answered with an error.'
+    : 'The server could not be reached.'
+}
+
+type ApiResult<T> ={ data?: T; error?: unknown; response: Response }
 
 /** Resolves to the response data, or throws an ApiError for a non-2xx response. */
 export async function unwrap<T>(request: Promise<ApiResult<T>>): Promise<T> {

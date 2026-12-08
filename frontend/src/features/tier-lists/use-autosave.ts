@@ -2,7 +2,7 @@ import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-q
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
-import { ApiError } from '@/api/client'
+import { failureReason } from '@/api/client'
 import { type TierListWrite, updateTierList } from '@/api/tier-lists'
 import { reloadSessionIfSignedOut } from '@/features/auth/use-session'
 import { type TierListStore, toTierListWrite } from '@/stores/tier-list-store'
@@ -11,13 +11,6 @@ const SAVE_DELAY_MS = 1000
 const SAVE_KEY = ['tier-lists', 'save']
 
 export type SaveState = 'saved' | 'saving' | 'failed'
-
-/** What stopped a save: the server's answer, or no answer at all. */
-export function saveFailureReason(error: Error | null): string {
-  return error instanceof ApiError
-    ? 'The server answered with an error.'
-    : 'The server could not be reached.'
-}
 
 /** Resolves once no save of a Tier List is running or waiting its turn. */
 export function savesFinished(queryClient: QueryClient): Promise<void> {
@@ -57,7 +50,7 @@ export function useAutosave(tierListId: number, store: TierListStore) {
       reloadSessionIfSignedOut(queryClient, failure)
       if (hasLeft.current) {
         toast.error(
-          `Your last edit to the Tier List was not saved. ${saveFailureReason(failure)} Make it again.`,
+          `Your last edit to the Tier List was not saved. ${failureReason(failure)} Make it again.`,
         )
       }
     },

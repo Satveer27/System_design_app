@@ -12,7 +12,7 @@ import { cn, FOCUS_RING } from '@/lib/utils'
 import type { BoardItem } from './use-tier-board'
 
 /** A token's place in a tier: 84px wide, or 60px in a window under 900px. */
-const PLACE = 'flex w-21 justify-center max-[900px]:w-15'
+export const PLACE = 'flex w-21 justify-center max-[900px]:w-15'
 
 type TierPlayerProps = {
   player: PlayerSummary

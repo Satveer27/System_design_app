@@ -1,8 +1,9 @@
 import { Check, CircleAlert, RefreshCw } from 'lucide-react'
 
+import { failureReason } from '@/api/client'
 import { Button } from '@/components/ui/button'
 
-import { type SaveState, saveFailureReason } from './use-autosave'
+import type { SaveState } from './use-autosave'
 
 type SaveStatusProps = { state: SaveState; error: Error | null; onRetry: () => void }
 
@@ -13,7 +14,7 @@ export function SaveStatus({ state, error, onRetry }: SaveStatusProps) {
       <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
         <p className="flex items-center gap-1.5">
           <CircleAlert aria-hidden className="size-3.5 shrink-0 text-bad" />
-          Not saved. {saveFailureReason(error)} Your edits are still on this page.
+          Not saved. {failureReason(error)} Your edits are still on this page.
         </p>
         <Button variant="secondary" size="sm" onClick={onRetry}>
           Try again

@@ -1,5 +1,6 @@
 import type { components } from '@/api/schema'
 import { playerPhotoUrl } from '@/lib/images'
+import { SILHOUETTE } from '@/lib/silhouette'
 import { useImage } from '@/lib/use-image'
 import { cn } from '@/lib/utils'
 
@@ -32,22 +33,19 @@ function Silhouette({ position }: { position: Position }) {
   return (
     <svg
       aria-hidden
-      viewBox="0 0 220 300"
+      viewBox={`0 0 ${SILHOUETTE.width} ${SILHOUETTE.height}`}
       preserveAspectRatio="xMidYMin slice"
       className="block size-full"
     >
-      <ellipse cx="110" cy="96" rx="34" ry="40" className="fill-faint" />
-      <path d="M95 128 L125 128 L128 162 L92 162 Z" className="fill-faint" />
+      <ellipse {...SILHOUETTE.head} className="fill-faint" />
+      <path d={SILHOUETTE.neck} className="fill-faint" />
+      <path d={SILHOUETTE.shirt} className={SHIRT_FILL[position]} />
       <path
-        d="M16 302 C16 214 56 168 110 168 C164 168 204 214 204 302 Z"
-        className={SHIRT_FILL[position]}
-      />
-      <path
-        d="M86 170 L110 196 L134 170"
+        d={SILHOUETTE.collar}
         fill="none"
         className="stroke-background"
-        strokeOpacity={0.45}
-        strokeWidth={4}
+        strokeOpacity={SILHOUETTE.collarOpacity}
+        strokeWidth={SILHOUETTE.collarWidth}
       />
     </svg>
   )

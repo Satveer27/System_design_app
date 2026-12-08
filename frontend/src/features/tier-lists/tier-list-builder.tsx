@@ -6,12 +6,14 @@ import type { PlayerSummary } from '@/api/players'
 import { LastUpdated } from '@/components/last-updated'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { useSession } from '@/features/auth/use-session'
 import type { PlayerSearchQuery } from '@/features/players/use-player-search'
 import type { Tier } from '@/stores/tier-list-store'
 
 import { DeleteTierDialog } from './delete-tier-dialog'
 import { NameField } from './name-field'
 import { SaveStatus } from './save-status'
+import { ShareControl } from './share-control'
 import { TierBoard } from './tier-board'
 import { TierPlayerSearch } from './tier-player-search'
 import type { OpenTierList } from './use-open-tier-list'
@@ -33,6 +35,7 @@ export function TierListBuilder({ openTierList, search }: TierListBuilderProps) 
   const editor = useTierListEditor(openTierList)
   const board = useTierBoard(editor)
   const nameId = useId()
+  const ownerUsername = useSession().data?.user?.username ?? null
   const [addToKey, setAddToKey] = useState(() => editor.tiers.at(-1)?.key)
   const [deletedWasAddTo, setDeletedWasAddTo] = useState(false)
   const [tierToDelete, setTierToDelete] = useState<Tier | null>(null)
@@ -109,17 +112,23 @@ export function TierListBuilder({ openTierList, search }: TierListBuilderProps) 
           />
         </div>
       </div>
-      <div className="flex max-w-md flex-col gap-2">
-        <Label htmlFor={nameId} className="text-xs text-muted-foreground">
-          Tier List name
-        </Label>
-        <NameField
-          id={nameId}
-          name={editor.name}
-          maxLength={MAX_NAME_LENGTH}
-          onRename={editor.renameTierList}
+      <div className="grid items-start gap-6 min-[900px]:grid-cols-2">
+        <div className="flex max-w-md flex-col gap-2">
+          <Label htmlFor={nameId} className="text-xs text-muted-foreground">
+            Tier List name
+          </Label>
+          <NameField
+            id={nameId}
+            name={editor.name}
+            maxLength={MAX_NAME_LENGTH}
+            onRename={editor.renameTierList}
+          />
+          <p className="text-xs text-muted-foreground">Up to {MAX_NAME_LENGTH} characters.</p>
+        </div>
+        <ShareControl
+          tierList={openTierList.tierList}
+          image={{ name: editor.name, owner_username: ownerUsername, tiers: editor.tiers }}
         />
-        <p className="text-xs text-muted-foreground">Up to {MAX_NAME_LENGTH} characters.</p>
       </div>
       <div className="grid items-start gap-x-6 gap-y-8 min-[900px]:grid-cols-2">
         <section aria-labelledby="tiers-heading" className="flex min-w-0 flex-col gap-4">

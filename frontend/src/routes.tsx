@@ -23,6 +23,7 @@ import { PlanPage } from '@/features/plans/plan-page'
 import { PlansPage } from '@/features/plans/plans-page'
 import { PlayersPage } from '@/features/players/players-page'
 import { RouteErrorPage } from '@/features/route-error/route-error-page'
+import { SharedTierListPage } from '@/features/tier-lists/shared-tier-list-page'
 import { TierListsPage } from '@/features/tier-lists/tier-lists-page'
 
 const developmentRoutes: RouteObject[] = import.meta.env.DEV
@@ -57,6 +58,7 @@ export const routes: RouteObject[] = [
           { path: 'resend-verification', element: <ResendVerificationPage /> },
           { path: 'forgot-password', element: <ForgotPasswordPage /> },
           { path: 'reset-password', element: <ResetPasswordPage /> },
+          { path: 'shared/tier-lists/:token', element: <SharedTierListPage /> },
           {
             element: <RequireSignIn />,
             children: [
