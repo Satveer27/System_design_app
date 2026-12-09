@@ -1,12 +1,13 @@
 import { Link, useParams } from 'react-router'
 
-import type { PlayerDetail } from '@/api/players'
 import { ApiError } from '@/api/client'
+import type { PlayerDetail } from '@/api/players'
 import { PageContainer } from '@/components/app-shell'
 import { BentoGrid } from '@/components/bento'
 import { EmptyState, ErrorState } from '@/components/states'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { parseId } from '@/lib/ids'
 
 import { BestWorstPanel } from './best-worst-panel'
 import { gameweekRows } from './gameweek-rows'
@@ -17,17 +18,29 @@ import { RightNowPanel, SeasonPanel } from './season-panels'
 import { UpcomingPanel } from './upcoming-panel'
 import { usePlayer } from './use-player'
 
+/** The player ID in the page's address, or null when the address has none the API accepts. */
+function usePlayerId(): number | null {
+  const { playerId = '' } = useParams()
+  return parseId(playerId)
+}
+
 export function PlayerPage() {
-  const playerId = Number(useParams().playerId)
+  const playerId = usePlayerId()
 
   return (
     <PageContainer className="py-8">
-      {Number.isInteger(playerId) && playerId > 0 ? (
-        <PlayerView playerId={playerId} />
-      ) : (
-        <PlayerNotFound />
-      )}
+      {playerId === null ? <PlayerNotFound /> : <PlayerView playerId={playerId} />}
     </PageContainer>
+  )
+}
+
+/** The title and heading of a page that has no player to show. */
+function NoPlayerHeading() {
+  return (
+    <>
+      <title>Player · FPL Analytics</title>
+      <h1 className="sr-only">Player</h1>
+    </>
   )
 }
 
@@ -35,13 +48,23 @@ function PlayerView({ playerId }: { playerId: number }) {
   const query = usePlayer(playerId)
 
   if (query.isPending) {
-    return <PlayerSkeleton />
+    return (
+      <>
+        <NoPlayerHeading />
+        <PlayerSkeleton />
+      </>
+    )
   }
   if (query.isError) {
     if (query.error instanceof ApiError && query.error.status === 404) {
       return <PlayerNotFound />
     }
-    return <ErrorState message="This player failed to load." onRetry={() => query.refetch()} />
+    return (
+      <>
+        <NoPlayerHeading />
+        <ErrorState message="This player failed to load." onRetry={() => query.refetch()} />
+      </>
+    )
   }
   return <PlayerContent player={query.data} />
 }
@@ -67,14 +90,17 @@ function PlayerContent({ player }: { player: PlayerDetail }) {
 
 function PlayerNotFound() {
   return (
-    <EmptyState
-      message="There is no player at this address."
-      action={
-        <Button asChild>
-          <Link to="/">Go to the home page</Link>
-        </Button>
-      }
-    />
+    <>
+      <NoPlayerHeading />
+      <EmptyState
+        message="There is no player at this address."
+        action={
+          <Button asChild>
+            <Link to="/">Go to the home page</Link>
+          </Button>
+        }
+      />
+    </>
   )
 }
 

@@ -2,7 +2,7 @@ import { CircleAlert } from 'lucide-react'
 import { type ComponentProps, type FormEvent, useId, useState } from 'react'
 
 import type { AccountChanges } from '@/api/account'
-import { ApiError, failureReason } from '@/api/client'
+import { ApiError, failureMessage } from '@/api/client'
 import { StatusIndicator } from '@/components/status-indicator'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -26,7 +26,7 @@ type FieldFormProps = {
 
 function saveErrorMessage(error: Error, messages: Record<number, string>): string {
   const known = error instanceof ApiError ? messages[error.status] : undefined
-  return known ?? `This could not be saved. ${failureReason(error)} Try again.`
+  return known ?? `This could not be saved. ${failureMessage(error)}`
 }
 
 /** One account field with its own Save button. Its errors appear under the input. */
@@ -83,7 +83,8 @@ export function FieldForm({
         <Button
           type="submit"
           variant="secondary"
-          className="h-11 px-5 aria-disabled:pointer-events-none aria-disabled:opacity-50"
+          size="touch"
+          className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
           aria-disabled={cannotSave}
         >
           {isPending ? 'Saving' : 'Save'}

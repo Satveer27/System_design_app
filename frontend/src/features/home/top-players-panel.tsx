@@ -24,7 +24,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { formatPrice } from '@/lib/format'
 import { availabilityLabel, PLAYER_STATUSES } from '@/lib/player-status'
 import { POSITIONS } from '@/lib/positions'
-import { cn } from '@/lib/utils'
+import { cn, FOCUS_RING } from '@/lib/utils'
 
 import { type TopPlayersQuery, useTopPlayers } from './use-top-players'
 
@@ -73,11 +73,14 @@ function PlayerRow({ player, by }: { player: PlayerSummary; by: TopBy }) {
     <TableRow className="h-12 hover:bg-transparent">
       <TableCell className="w-full max-w-0 py-1 pl-0">
         <div className="flex items-center gap-3">
-          <PlayerPortrait code={player.code} name={player.web_name} position={player.position} />
+          <PlayerPortrait code={player.code} position={player.position} />
           <div className="min-w-0">
             <Link
               to={`/players/${player.id}`}
-              className="block truncate font-medium underline-offset-4 hover:underline"
+              className={cn(
+                'block truncate rounded-sm font-medium underline-offset-4 hover:underline',
+                FOCUS_RING,
+              )}
             >
               {player.web_name}
             </Link>

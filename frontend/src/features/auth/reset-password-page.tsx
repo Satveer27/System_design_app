@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 
+import { failureMessage, hasCode } from '@/api/client'
 import { FormMessage, PasswordField, textField } from '@/components/form'
 import { Button } from '@/components/ui/button'
 
@@ -9,14 +10,12 @@ import { PASSWORD_CHANGED_PATH } from './return-to'
 import { useConfirmPasswordReset } from './use-auth-mutations'
 import {
   confirmPasswordError,
-  failureMessage,
   type FieldErrors,
   hasErrors,
-  hasStatus,
   newPasswordError,
 } from './validation'
 
-const INVALID_LINK_STATUS = 400
+const INVALID_LINK_CODE = 'invalid_reset_link'
 
 function InvalidLinkPage({ openedWithoutToken = false }: { openedWithoutToken?: boolean }) {
   return (
@@ -58,7 +57,7 @@ function NewPasswordPage({ token }: { token: string }) {
     )
   }
 
-  if (hasStatus(confirm.error, INVALID_LINK_STATUS)) return <InvalidLinkPage />
+  if (hasCode(confirm.error, INVALID_LINK_CODE)) return <InvalidLinkPage />
 
   return (
     <AuthPage

@@ -15,7 +15,7 @@ export function Tile({ title, className, children, ...props }: TileProps) {
       className={cn('col-span-12 min-w-0 rounded-3xl border bg-card p-6', className)}
       {...props}
     >
-      {title && <h3 className="mb-4 text-sm font-medium text-muted-foreground">{title}</h3>}
+      {title && <h2 className="mb-4 text-sm font-medium text-muted-foreground">{title}</h2>}
       {children}
     </section>
   )

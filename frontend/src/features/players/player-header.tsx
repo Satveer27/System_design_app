@@ -15,7 +15,6 @@ export function PlayerHeader({ player }: { player: PlayerDetail }) {
       <PlayerPortrait
         size="lg"
         code={player.code}
-        name={`${player.first_name} ${player.second_name}`}
         position={player.position}
         loading="eager"
       />

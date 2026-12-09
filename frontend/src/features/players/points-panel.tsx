@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { Tile } from '@/components/bento'
+import { cn, FOCUS_RING } from '@/lib/utils'
 
 import type { GameweekRow } from './gameweek-rows'
 import { MATCH_TABLE_ID } from './match-table'
@@ -17,7 +18,10 @@ export function PointsPanel({ rows }: { rows: GameweekRow[] }) {
           <PointsChart rows={rows} />
           <figcaption className="text-xs text-muted-foreground">
             Points on the left axis, bonus points score (BPS) on the right.{' '}
-            <a href={`#${MATCH_TABLE_ID}`} className="text-link underline-offset-4 hover:underline">
+            <a
+              href={`#${MATCH_TABLE_ID}`}
+              className={cn('rounded-sm text-link underline-offset-4 hover:underline', FOCUS_RING)}
+            >
               Every number is in the table below.
             </a>
           </figcaption>

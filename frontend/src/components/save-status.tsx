@@ -3,18 +3,24 @@ import { Check, CircleAlert, RefreshCw } from 'lucide-react'
 import { failureReason } from '@/api/client'
 import { Button } from '@/components/ui/button'
 
-import type { SaveState } from './use-autosave'
+export type SaveState = 'saving' | 'saved' | 'failed'
 
-type SaveStatusProps = { state: SaveState; error: Error | null; onRetry: () => void }
+type SaveStatusProps = {
+  state: SaveState
+  error: Error | null
+  /** What the page says after "Not saved" and the reason. */
+  failedNote: string
+  onRetry: () => void
+}
 
-/** Whether the Tier List is saved, being saved, or failed to save with a retry. */
-export function SaveStatus({ state, error, onRetry }: SaveStatusProps) {
+/** Whether every edit is saved, an edit is waiting or being saved, or the last save failed, with a retry. */
+export function SaveStatus({ state, error, failedNote, onRetry }: SaveStatusProps) {
   if (state === 'failed') {
     return (
       <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
         <p className="flex items-center gap-1.5">
           <CircleAlert aria-hidden className="size-3.5 shrink-0 text-bad" />
-          Not saved. {failureReason(error)} Your edits are still on this page.
+          Not saved. {failureReason(error)} {failedNote}
         </p>
         <Button variant="secondary" size="sm" onClick={onRetry}>
           Try again

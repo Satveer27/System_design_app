@@ -10,16 +10,13 @@ import { LastUpdated } from '@/components/last-updated'
 import { EmptyState, ErrorState } from '@/components/states'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { plural } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { FavouriteClubs } from './favourite-clubs'
 import { FavouritePlayers } from './favourite-players'
 import { useFavourites } from './use-favourites'
 import { useListedFavourites } from './use-listed-favourites'
-
-function counted(count: number, noun: string): string {
-  return `${count} ${noun}${count === 1 ? '' : 's'}`
-}
 
 function PageHeader({ favourites }: { favourites?: Favourites }) {
   return (
@@ -28,8 +25,8 @@ function PageHeader({ favourites }: { favourites?: Favourites }) {
         Favourites.{' '}
         {favourites && (
           <span className="text-subtle">
-            {counted(favourites.players.length, 'player')},{' '}
-            {counted(favourites.clubs.length, 'club')}.
+            {plural(favourites.players.length, 'player')},{' '}
+            {plural(favourites.clubs.length, 'club')}.
           </span>
         )}
       </h1>
@@ -131,6 +128,7 @@ export function FavouritesPage() {
         <ErrorState
           message={`Your Favourites could not be loaded. ${failureReason(error)}`}
           onRetry={() => void refetch()}
+          error={error}
         />
       )}
       {data && <FavouriteLists favourites={data} />}

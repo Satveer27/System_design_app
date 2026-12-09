@@ -2,6 +2,7 @@ import { LogIn } from 'lucide-react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 
+import { failureMessage } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -17,7 +18,6 @@ import { cn, FOCUS_RING } from '@/lib/utils'
 import { useSignInPath } from './return-to'
 import { useSignOut } from './use-auth-mutations'
 import { useSession } from './use-session'
-import { failureMessage } from './validation'
 
 /** The top bar's account entry: a sign-in link, or the signed-in user's initial with a menu. */
 export function AccountMenu() {
@@ -34,7 +34,7 @@ export function AccountMenu() {
       <Link
         to={signInPath}
         className={cn(
-          'rounded-sm py-2 text-[13px] whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground',
+          'relative inline-flex min-h-11 min-w-8 items-center justify-center rounded-sm after:absolute after:-inset-x-1 after:inset-y-0 text-[13px] whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground',
           FOCUS_RING,
         )}
       >
@@ -53,7 +53,7 @@ export function AccountMenu() {
           variant="ghost"
           size="icon-sm"
           aria-label={`Account menu, signed in as ${name}`}
-          className="@max-[430px]:w-6"
+          className="relative after:absolute after:-inset-x-1 after:-inset-y-1.5 @max-[430px]:w-8"
         >
           <span
             aria-hidden

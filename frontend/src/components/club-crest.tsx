@@ -26,7 +26,7 @@ export function ClubCrest({ club, surface = 'dark', className, crestClassName }:
         {crest.url && (
           <img
             src={crest.url}
-            alt={club.name ?? ''}
+            alt=""
             loading="lazy"
             referrerPolicy="no-referrer"
             decoding="async"

@@ -1,4 +1,4 @@
-import { type ComponentProps, useState } from 'react'
+import { type ComponentProps, useRef, useState } from 'react'
 
 import { Input } from '@/components/ui/input'
 
@@ -10,12 +10,19 @@ type NameFieldProps = Omit<ComponentProps<typeof Input>, 'value' | 'onChange' | 
 
 /**
  * A name edited in place. It is kept on Enter or on leaving the field, without the spaces around
- * it. A field left empty goes back to the kept name. Other props go to the input.
+ * it. A field left empty, or left with Escape, goes back to the kept name. Other props go to the
+ * input.
  */
 export function NameField({ name, onRename, ...inputProps }: NameFieldProps) {
   const [draft, setDraft] = useState(name)
+  const isCancelled = useRef(false)
 
   function keep() {
+    if (isCancelled.current) {
+      isCancelled.current = false
+      setDraft(name)
+      return
+    }
     const typed = draft.trim()
     setDraft(typed || name)
     if (typed && typed !== name) {
@@ -32,6 +39,10 @@ export function NameField({ name, onRename, ...inputProps }: NameFieldProps) {
       onBlur={keep}
       onKeyDown={(event) => {
         if (event.key === 'Enter') {
+          event.currentTarget.blur()
+        } else if (event.key === 'Escape') {
+          event.stopPropagation()
+          isCancelled.current = true
           event.currentTarget.blur()
         }
       }}

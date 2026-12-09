@@ -70,6 +70,7 @@ export function ClubsPage() {
 
   return (
     <PageContainer className="flex flex-col gap-6 py-8">
+      <title>League table · FPL Analytics</title>
       <PageHeader table={data} />
       {isPending && <TableSkeleton />}
       {error && !data && (

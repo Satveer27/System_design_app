@@ -1,7 +1,10 @@
 import { useMutation } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { useStore } from 'zustand'
 
+import type { SaveState } from '@/components/save-status'
+import { failureReason, isUnauthorised } from '@/api/client'
 import { type PlanUpdate, updatePlan } from '@/api/plans'
 import type { PlayerSummary } from '@/api/players'
 import { createPlanStore, type Place, toPlanUpdate } from '@/stores/plan-store'
@@ -11,8 +14,6 @@ import { freePlace } from './placement'
 import { useAutosave } from './use-autosave'
 import type { OpenPlan } from './use-open-plan'
 import { planScope, usePlanChangeHandlers } from './use-plans'
-
-export type SaveState = 'saving' | 'saved' | 'failed'
 
 /**
  * The Plan being edited. Each edit changes the Plan at once. The whole Plan is saved shortly
@@ -27,18 +28,37 @@ export function usePlanEditor({ plan, players }: OpenPlan) {
   const viceCaptainId = useStore(store, (state) => state.viceCaptainId)
   const [saved, setSaved] = useState(plan)
   const [arrivedIds, setArrivedIds] = useState<number[]>([])
+  const hasLeft = useRef(false)
+  const lastSaveFailed = useRef(false)
+
+  useEffect(() => {
+    hasLeft.current = false
+    return () => {
+      hasLeft.current = true
+    }
+  }, [])
 
   const save = useMutation({
     mutationFn: (contents: PlanUpdate) => updatePlan(plan.id, contents),
     scope: planScope(plan.id),
     onSuccess: (answer) => {
+      lastSaveFailed.current = false
       setSaved(answer)
       void planChange.onSuccess()
     },
-    onError: planChange.onError,
+    onError: (error) => {
+      lastSaveFailed.current = !isUnauthorised(error)
+      planChange.onError(error)
+      if (hasLeft.current) {
+        toast.error(
+          `Your last edit to the Plan was not saved. ${failureReason(error)} Make it again.`,
+        )
+      }
+    },
   })
-  const { isWaiting, saveSoon, saveNow } = useAutosave(() =>
-    save.mutate(toPlanUpdate(store.getState())),
+  const { isWaiting, saveSoon, saveNow } = useAutosave(
+    () => save.mutate(toPlanUpdate(store.getState())),
+    () => lastSaveFailed.current,
   )
 
   /** An edit that is waiting or being saved shows as saving, also after an earlier save failed. */

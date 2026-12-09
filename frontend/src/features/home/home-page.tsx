@@ -28,22 +28,25 @@ export function HomePage() {
   useSmoothScroll()
 
   return (
-    <CanvasPage
-      gameweek={gameweek.data}
-      deadlineNote={deadlineNote(gameweek)}
-      story={story.squad}
-      storyFallback={<StoryFallback story={story} />}
-      gameweekSection={<GameweekSection query={gameweek} />}
-      accountEntry={
-        <span data-live className="flex items-center text-sm leading-normal text-foreground">
-          <AccountMenu />
-        </span>
-      }
-      navMenu={
-        <span data-live className="flex items-center text-sm leading-normal text-foreground">
-          <NavMenu className="@min-[980px]:hidden" />
-        </span>
-      }
-    />
+    <>
+      <title>FPL Analytics</title>
+      <CanvasPage
+        gameweek={gameweek.data}
+        deadlineNote={deadlineNote(gameweek)}
+        story={story.squad}
+        storyFallback={<StoryFallback story={story} />}
+        gameweekSection={<GameweekSection query={gameweek} />}
+        accountEntry={
+          <span data-live className="flex items-center text-sm leading-normal text-foreground">
+            <AccountMenu />
+          </span>
+        }
+        navMenu={
+          <span data-live className="flex items-center text-sm leading-normal text-foreground">
+            <NavMenu className="@min-[980px]:hidden" />
+          </span>
+        }
+      />
+    </>
   )
 }

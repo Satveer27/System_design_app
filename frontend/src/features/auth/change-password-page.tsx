@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 
+import { failureMessage, hasCode } from '@/api/client'
 import { FormMessage, PasswordField, textField } from '@/components/form'
 
 import { AuthForm, AuthPage } from './auth-page'
@@ -9,24 +10,22 @@ import { useChangePassword } from './use-auth-mutations'
 import { useSession } from './use-session'
 import {
   confirmPasswordError,
-  failureMessage,
   type FieldErrors,
   hasErrors,
-  hasStatus,
   newPasswordError,
   requiredPasswordError,
 } from './validation'
 
 type ChangeField = 'current' | 'new' | 'confirm'
 
-const WRONG_PASSWORD_STATUS = 400
+const WRONG_PASSWORD_CODE = 'wrong_current_password'
 
 export function ChangePasswordPage() {
   const navigate = useNavigate()
   const change = useChangePassword()
   const email = useSession().data?.user?.email ?? ''
   const [errors, setErrors] = useState<FieldErrors<ChangeField>>({})
-  const wrongCurrentPassword = hasStatus(change.error, WRONG_PASSWORD_STATUS)
+  const wrongCurrentPassword = hasCode(change.error, WRONG_PASSWORD_CODE)
     ? failureMessage(change.error)
     : undefined
 

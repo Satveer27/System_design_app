@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 
-import { hasCode } from '@/api/client'
+import { failureMessage, hasCode } from '@/api/client'
 import { Field, FormMessage, PasswordField, textField, TextLink } from '@/components/form'
 
 import { AuthForm, AuthPage } from './auth-page'
@@ -10,7 +10,6 @@ import { useSignIn } from './use-auth-mutations'
 import { useIsSignedIn } from './use-session'
 import {
   emailError,
-  failureMessage,
   type FieldErrors,
   hasErrors,
   requiredPasswordError,
@@ -38,13 +37,13 @@ export function SignInPage() {
     signIn.mutate({ email, password }, { onSuccess: () => navigate(returnTo, { replace: true }) })
   }
 
-  if (signedIn && signIn.isIdle) return <Navigate to="/" replace />
+  if (signedIn && signIn.isIdle) return <Navigate to={returnTo} replace />
 
   return (
     <AuthPage
       title="Sign in"
       statement="Sign in."
-      followUp="Back to your Plans."
+      followUp="Your Plans are waiting."
       footer={
         <>
           <p>

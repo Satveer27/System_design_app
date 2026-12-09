@@ -32,7 +32,7 @@ export function SharedTier({ tier }: { tier: Tier }) {
                 aria-label={tokenLabel(player)}
                 className={cn(TOKEN_LIFT, TOKEN_SHAPE, FOCUS_RING)}
               >
-                <TokenFace player={player} />
+                <TokenFace player={player} wrapName />
               </Link>
             </li>
           ))}

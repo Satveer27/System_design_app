@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { failureReason } from '@/api/client'
@@ -23,6 +23,7 @@ async function copyLink(shareUrl: string) {
 export function useShareLink(tierList: TierList) {
   const queryClient = useQueryClient()
   const [shareUrl, setShareUrl] = useState(tierList.share_url)
+  const isRequesting = useRef(false)
 
   function sayFailed(what: string, error: Error) {
     reloadSessionIfSignedOut(queryClient, error)
@@ -46,12 +47,21 @@ export function useShareLink(tierList: TierList) {
     onError: (error) => sayFailed('Sharing was not turned off.', error),
   })
 
+  /** Sends one request at a time: a call made while another is running does nothing. */
+  function sendOnce(mutation: typeof start | typeof stop) {
+    if (isRequesting.current) {
+      return
+    }
+    isRequesting.current = true
+    mutation.mutate(undefined, { onSettled: () => (isRequesting.current = false) })
+  }
+
   return {
     shareUrl,
     /** A request to turn sharing on or off is running. */
     isChanging: start.isPending || stop.isPending,
-    startSharing: () => start.mutate(),
-    stopSharing: () => stop.mutate(),
+    startSharing: () => sendOnce(start),
+    stopSharing: () => sendOnce(stop),
     copyLink,
   }
 }

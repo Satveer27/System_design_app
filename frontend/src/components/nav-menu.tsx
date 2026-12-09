@@ -8,6 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { cn } from '@/lib/utils'
 
 /** The top-level pages, in the order the top bar lists them. */
 export const NAV_LINKS = [
@@ -24,7 +25,12 @@ export function NavMenu({ className }: { className?: string }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label="Pages" className={className}>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Pages"
+          className={cn('relative after:absolute after:-inset-x-1 after:-inset-y-1.5', className)}
+        >
           <Menu aria-hidden className="size-[18px]" />
         </Button>
       </DropdownMenuTrigger>

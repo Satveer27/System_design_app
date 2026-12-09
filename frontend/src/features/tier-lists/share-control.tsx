@@ -49,7 +49,7 @@ export function ShareControl({ tierList }: { tierList: TierList }) {
           />
           <Button
             variant="secondary"
-            className="h-11 px-4 text-sm"
+            size="touch"
             onClick={() => void share.copyLink(shareUrl)}
           >
             <Copy aria-hidden />
