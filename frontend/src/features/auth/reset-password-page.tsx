@@ -18,7 +18,7 @@ import {
 
 const INVALID_LINK_STATUS = 400
 
-function InvalidLinkPage({ reloaded = false }: { reloaded?: boolean }) {
+function InvalidLinkPage({ openedWithoutToken = false }: { openedWithoutToken?: boolean }) {
   return (
     <AuthPage
       title="Reset your password"
@@ -27,7 +27,7 @@ function InvalidLinkPage({ reloaded = false }: { reloaded?: boolean }) {
     >
       <FormMessage tone="bad">
         This reset link is invalid or has expired.
-        {reloaded && ' If you reloaded this page, open the link in your email again.'}
+        {openedWithoutToken && ' If you reloaded this page, open the link in your email again.'}
       </FormMessage>
       <Button asChild>
         <Link to="/forgot-password">Request a new link</Link>
@@ -102,5 +102,5 @@ export function ResetPasswordPage() {
     if (hasQuery) void navigate('/reset-password', { replace: true })
   }, [hasQuery, navigate])
 
-  return token ? <NewPasswordPage token={token} /> : <InvalidLinkPage reloaded />
+  return token ? <NewPasswordPage token={token} /> : <InvalidLinkPage openedWithoutToken />
 }
