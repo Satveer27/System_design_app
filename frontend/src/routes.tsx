@@ -2,7 +2,7 @@ import type { RouteObject } from 'react-router'
 
 import { AppShell } from '@/components/app-shell'
 import { RootLayout } from '@/components/root-layout'
-import { LoadingTiles } from '@/components/states'
+import { LoadingTiles, PageTitle } from '@/components/states'
 import { AccountPage } from '@/features/account/account-page'
 import { ChangePasswordPage } from '@/features/auth/change-password-page'
 import { EmailVerifiedPage } from '@/features/auth/email-verified-page'
@@ -46,7 +46,12 @@ export const routes: RouteObject[] = [
       {
         element: <AppShell />,
         errorElement: <RouteErrorPage />,
-        hydrateFallbackElement: <LoadingTiles />,
+        hydrateFallbackElement: (
+          <>
+            <PageTitle title="Loading" />
+            <LoadingTiles />
+          </>
+        ),
         children: [
           { path: 'players', element: <PlayersPage /> },
           { path: 'clubs', element: <ClubsPage /> },

@@ -7,6 +7,16 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 
+/** The browser tab title and the page's hidden `h1`, for a state that stands in for a page. */
+export function PageTitle({ title }: { title: string }) {
+  return (
+    <>
+      <title>{`${title} · FPL Analytics`}</title>
+      <h1 className="sr-only">{title}</h1>
+    </>
+  )
+}
+
 export function LoadingTiles() {
   return (
     <BentoGrid role="status" aria-label="Loading">

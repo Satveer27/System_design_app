@@ -23,7 +23,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { formatPrice } from '@/lib/format'
 import { availabilityLabel, PLAYER_STATUSES } from '@/lib/player-status'
 import { POSITIONS } from '@/lib/positions'
-import { cn } from '@/lib/utils'
+import { cn, FOCUS_RING } from '@/lib/utils'
 
 import { type TopPlayersQuery, useTopPlayers } from './use-top-players'
 
@@ -76,7 +76,10 @@ function PlayerRow({ player, by }: { player: PlayerSummary; by: TopBy }) {
           <div className="min-w-0">
             <Link
               to={`/players/${player.id}`}
-              className="block truncate font-medium underline-offset-4 hover:underline"
+              className={cn(
+                'block truncate rounded-sm font-medium underline-offset-4 hover:underline',
+                FOCUS_RING,
+              )}
             >
               {player.web_name}
             </Link>

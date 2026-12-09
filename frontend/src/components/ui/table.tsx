@@ -14,7 +14,7 @@ function useScrolls() {
     if (!container || !table) {
       return
     }
-    const update = () => setScrolls(container.scrollWidth > container.clientWidth)
+    const update = () => setScrolls(container.scrollWidth - container.clientWidth > 1)
     const observer = new ResizeObserver(update)
     observer.observe(container)
     observer.observe(table)
