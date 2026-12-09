@@ -1,19 +1,20 @@
 import type { User } from '@/api/auth'
+import { USERNAME_TAKEN_MESSAGE } from '@/api/client'
+
+import { parseId } from '@/lib/ids'
 
 import { FieldForm } from './field-form'
 
 const USERNAME_CHARACTERS = /^[A-Za-z0-9_]*$/
 const MIN_USERNAME_LENGTH = 3
 const MAX_USERNAME_LENGTH = 20
-const TEAM_ID_PATTERN = /^[1-9]\d*$/
-const MAX_TEAM_ID = 2_147_483_647
 
 const TEAM_ID_HELP =
   'The number in the address of your Points page on the FPL site. Changing it removes the ' +
   'squads imported with the old one. Leave it empty to unlink your team.'
 
 const USERNAME_ERRORS = {
-  409: 'That username is taken. Try another.',
+  409: USERNAME_TAKEN_MESSAGE,
 }
 
 const TEAM_ID_ERRORS = {
@@ -37,8 +38,8 @@ function usernameProblem(username: string): string | null {
 
 /** An empty team ID is allowed: it unlinks the team. */
 function teamIdProblem(teamId: string): string | null {
-  const isTeamId = TEAM_ID_PATTERN.test(teamId) && Number(teamId) <= MAX_TEAM_ID
-  return teamId === '' || isTeamId ? null : 'Enter the ID as a whole number, such as 4120337.'
+  const isValid = teamId === '' || parseId(teamId) !== null
+  return isValid ? null : 'Enter the ID as a whole number, such as 4120337.'
 }
 
 function teamSaveMessage(teamId: string): string {
@@ -51,7 +52,7 @@ export function UsernameForm({ user }: { user: User }) {
       label="Username"
       help="3 to 20 letters, digits or underscores. It is shown on Tier Lists you share."
       savedValue={user.username ?? ''}
-      inputProps={{ autoComplete: 'username', autoCapitalize: 'none', spellCheck: false }}
+      inputProps={{ autoComplete: 'off', autoCapitalize: 'none', spellCheck: false }}
       findProblem={usernameProblem}
       toChanges={(username) => ({ username })}
       errorMessages={USERNAME_ERRORS}

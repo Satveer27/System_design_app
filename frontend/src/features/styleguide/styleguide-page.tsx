@@ -48,7 +48,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { FavouriteStar } from '@/features/favourites/favourite-star'
@@ -98,6 +106,7 @@ function Sample({ label, children }: { label: string; children: ReactNode }) {
 export function StyleguidePage() {
   return (
     <PageContainer className="flex flex-col gap-8 py-8">
+      <title>Styleguide · FPL Analytics</title>
       <h1 className="text-[28px] font-semibold">Styleguide</h1>
 
       <BentoGrid>
@@ -213,19 +222,19 @@ export function StyleguidePage() {
         <Tile title="Player portrait" className="md:col-span-6">
           <div className="flex flex-col gap-4">
             <Sample label="Photo">
-              <PlayerPortrait code={223094} name="Haaland" position="FWD" />
-              <PlayerPortrait code={60307} name="Groß" position="MID" />
-              <PlayerPortrait code={223094} name="Haaland" position="FWD" size="lg" />
+              <PlayerPortrait code={223094} position="FWD" />
+              <PlayerPortrait code={60307} position="MID" />
+              <PlayerPortrait code={223094} position="FWD" size="lg" />
             </Sample>
             <Sample label="No photo (code 0)">
-              <PlayerPortrait code={0} name="Goalkeeper" position="GK" />
-              <PlayerPortrait code={0} name="Defender" position="DEF" />
-              <PlayerPortrait code={0} name="Midfielder" position="MID" />
-              <PlayerPortrait code={0} name="Forward" position="FWD" />
-              <PlayerPortrait code={0} name="Forward" position="FWD" size="lg" />
+              <PlayerPortrait code={0} position="GK" />
+              <PlayerPortrait code={0} position="DEF" />
+              <PlayerPortrait code={0} position="MID" />
+              <PlayerPortrait code={0} position="FWD" />
+              <PlayerPortrait code={0} position="FWD" size="lg" />
             </Sample>
             <Sample label="Photo fails to load">
-              <PlayerPortrait code={UNKNOWN_CODE} name="Midfielder" position="MID" />
+              <PlayerPortrait code={UNKNOWN_CODE} position="MID" />
             </Sample>
           </div>
         </Tile>
@@ -328,6 +337,7 @@ export function StyleguidePage() {
         </Tile>
         <Tile title="Data table">
           <Table>
+            <TableCaption className="sr-only">Sample players</TableCaption>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead>Player</TableHead>

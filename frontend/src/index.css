@@ -83,3 +83,9 @@
     @apply bg-background font-sans text-sm text-foreground antialiased;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-sonner-toast] {
+    transition: none !important;
+  }
+}

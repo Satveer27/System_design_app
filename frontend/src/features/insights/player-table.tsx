@@ -7,6 +7,7 @@ import { PlayerPortrait } from '@/components/player-portrait'
 import {
   Table,
   TableBody,
+  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -36,7 +37,8 @@ export function PlayerTable({ label, valueLabel, rows, emptyMessage }: PlayerTab
 
   return (
     <div className="-mx-2">
-      <Table aria-label={label} className="table-fixed">
+      <Table className="table-fixed">
+        <TableCaption className="sr-only">{label}</TableCaption>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             <TableHead scope="col">Player</TableHead>
@@ -66,7 +68,7 @@ export function PlayerTable({ label, valueLabel, rows, emptyMessage }: PlayerTab
 function PlayerCell({ player, note }: Pick<PlayerRow, 'player' | 'note'>) {
   return (
     <div className="relative flex min-w-0 items-center gap-3">
-      <PlayerPortrait code={player.code} name={player.web_name} position={player.position} />
+      <PlayerPortrait code={player.code} position={player.position} />
       <div className="min-w-0 leading-4.5">
         <Link
           to={`/players/${player.id}`}
@@ -77,9 +79,11 @@ function PlayerCell({ player, note }: Pick<PlayerRow, 'player' | 'note'>) {
         >
           {player.web_name}
         </Link>
-        <p className="truncate text-xs text-muted-foreground">
-          <ClubCrest club={player.club} className="gap-1" crestClassName="size-3" /> · {player.position} ·{' '}
-          <span className="font-mono">{formatPrice(player.price)}</span>
+        <p className="text-xs text-muted-foreground">
+          <ClubCrest club={player.club} className="gap-1" crestClassName="size-3" /> · {player.position}{' '}
+          <span className="whitespace-nowrap">
+            · <span className="font-mono">{formatPrice(player.price)}</span>
+          </span>
         </p>
         {note && <p className="relative text-xs text-muted-foreground">{note}</p>}
       </div>

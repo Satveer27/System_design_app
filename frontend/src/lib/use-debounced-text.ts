@@ -10,6 +10,11 @@ const TYPING_PAUSE_MS = 300
 export function useDebouncedText(value: string, onCommit: (text: string) => void) {
   const [text, setText] = useState(value)
   const committed = useRef(value)
+  const latestOnCommit = useRef(onCommit)
+
+  useEffect(() => {
+    latestOnCommit.current = onCommit
+  })
 
   useEffect(() => {
     if (value !== committed.current) {
@@ -24,10 +29,10 @@ export function useDebouncedText(value: string, onCommit: (text: string) => void
     }
     const timer = setTimeout(() => {
       committed.current = text
-      onCommit(text)
+      latestOnCommit.current(text)
     }, TYPING_PAUSE_MS)
     return () => clearTimeout(timer)
-  }, [text, onCommit])
+  }, [text])
 
   return [text, setText] as const
 }

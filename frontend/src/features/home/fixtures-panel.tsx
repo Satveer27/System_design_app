@@ -1,6 +1,7 @@
 import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 
+import { failureReason } from '@/api/client'
 import type { GameweekFixture, GameweekFixtures } from '@/api/fixtures'
 import { Tile } from '@/components/bento'
 import { ClubCrest } from '@/components/club-crest'
@@ -123,7 +124,7 @@ function FixturesOrState({ query }: { query: UpcomingGameweekQuery }) {
   }
   return (
     <ErrorState
-      message={`Fixtures could not be loaded (${query.error.message}).`}
+      message={`Fixtures could not be loaded. ${failureReason(query.error)}`}
       onRetry={() => void query.refetch()}
     />
   )

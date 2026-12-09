@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router'
 
+import { failureMessage, hasStatus } from '@/api/client'
 import { Field, FormMessage, PasswordField, textField, TextLink } from '@/components/form'
 
 import { AuthForm, AuthPage } from './auth-page'
@@ -10,10 +11,8 @@ import { useIsSignedIn } from './use-session'
 import {
   confirmPasswordError,
   emailError,
-  failureMessage,
   type FieldErrors,
   hasErrors,
-  hasStatus,
   LINK_LIFETIME,
   newPasswordError,
   usernameError,
@@ -26,7 +25,7 @@ const CONFLICT_STATUS = 409
 /** The API's 409 as an error on the field it is about: the username or the email. */
 function conflictErrors(error: Error | null): FieldErrors<SignUpField> {
   if (!hasStatus(error, CONFLICT_STATUS)) return {}
-  const field = /username/i.test(error.message) ? 'username' : 'email'
+  const field = error.code === 'username_taken' ? 'username' : 'email'
   return { [field]: failureMessage(error) }
 }
 
@@ -61,7 +60,7 @@ export function SignUpPage() {
     })
   }
 
-  if (signedIn) return <Navigate to="/" replace />
+  if (signedIn) return <Navigate to={returnTo} replace />
 
   if (signUp.isSuccess) {
     return (

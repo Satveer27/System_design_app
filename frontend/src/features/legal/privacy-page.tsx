@@ -28,6 +28,7 @@ function CookieName({ children }: { children: string }) {
 export function PrivacyPage() {
   return (
     <PageContainer className="flex flex-col gap-6 py-8">
+      <title>Privacy · FPL Analytics</title>
       <header className="flex flex-col gap-2">
         <h1 className="text-[34px] leading-tight font-semibold tracking-[-0.04em]">
           Privacy. <span className="text-subtle">What the site stores, and how to delete it.</span>

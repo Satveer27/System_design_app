@@ -1,11 +1,12 @@
 import { useRef } from 'react'
 
 import { LastUpdated } from '@/components/last-updated'
+import { SaveStatus } from '@/components/save-status'
 import { cn, FOCUS_RING } from '@/lib/utils'
 
 import { FormationPicker } from './formation-picker'
 import { PlanPitch } from './plan-pitch'
-import { PlanFigures, PlanRules, SaveStatus } from './plan-verdict'
+import { PlanFigures, PlanRules } from './plan-verdict'
 import { PlayerSearchPanel } from './player-search-panel'
 import { SelectedPlayer } from './selected-player'
 import type { OpenPlan } from './use-open-plan'
@@ -29,7 +30,12 @@ export function PlanBuilder({ openPlan }: { openPlan: OpenPlan }) {
     <>
       <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <LastUpdated at={editor.saved.data_updated_at} />
-        <SaveStatus state={editor.saveState} error={editor.saveError} onRetry={editor.retrySave} />
+        <SaveStatus
+          state={editor.saveState}
+          error={editor.saveError}
+          failedNote="The figures and rules are for the last saved Plan."
+          onRetry={editor.retrySave}
+        />
       </div>
       <PlanFigures plan={editor.saved} squadSize={editor.squad.length} />
       <div className="grid items-start gap-x-6 gap-y-8 min-[900px]:grid-cols-2">

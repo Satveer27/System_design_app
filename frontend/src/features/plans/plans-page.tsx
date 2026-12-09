@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 
+import { failureReason } from '@/api/client'
 import type { GameweekFixtures } from '@/api/fixtures'
 import type { Plan } from '@/api/plans'
 import { PageContainer } from '@/components/app-shell'
@@ -153,8 +154,9 @@ function PlansOrState({ gameweek, plans }: PlansOrStateProps) {
   if (failed) {
     return (
       <ErrorState
-        message={`Your Plans could not be loaded (${failed.error.message}).`}
+        message={`Your Plans could not be loaded. ${failureReason(failed.error)}`}
         onRetry={() => void failed.refetch()}
+        error={failed.error}
       />
     )
   }
@@ -169,6 +171,7 @@ export function PlansPage() {
   return (
     <PageContainer className="flex flex-col gap-6 py-8">
       <title>Plans · FPL Analytics</title>
+      {!(gameweek.data && plans.data) && <h1 className="sr-only">Plans</h1>}
       <PlansOrState gameweek={gameweek} plans={plans} />
     </PageContainer>
   )

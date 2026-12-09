@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 
+import { failureReason } from '@/api/client'
 import type { LeagueTable as LeagueTableData } from '@/api/clubs'
 import { PageContainer } from '@/components/app-shell'
 import { Tile } from '@/components/bento'
@@ -69,11 +70,12 @@ export function ClubsPage() {
 
   return (
     <PageContainer className="flex flex-col gap-6 py-8">
+      <title>League table · FPL Analytics</title>
       <PageHeader table={data} />
       {isPending && <TableSkeleton />}
       {error && !data && (
         <ErrorState
-          message={`The league table could not be loaded (${error.message}).`}
+          message={`The league table could not be loaded. ${failureReason(error)}`}
           onRetry={() => void refetch()}
         />
       )}

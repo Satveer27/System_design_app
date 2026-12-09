@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 
+import { failureMessage, hasCode } from '@/api/client'
 import { Field, FormMessage, PasswordField, textField, TextLink } from '@/components/form'
 
 import { AuthForm, AuthPage } from './auth-page'
@@ -9,14 +10,12 @@ import { useSignIn } from './use-auth-mutations'
 import { useIsSignedIn } from './use-session'
 import {
   emailError,
-  failureMessage,
   type FieldErrors,
   hasErrors,
-  hasStatus,
   requiredPasswordError,
 } from './validation'
 
-const UNVERIFIED_STATUS = 403
+const UNVERIFIED_CODE = 'email_not_verified'
 
 export function SignInPage() {
   const [params] = useSearchParams()
@@ -38,13 +37,13 @@ export function SignInPage() {
     signIn.mutate({ email, password }, { onSuccess: () => navigate(returnTo, { replace: true }) })
   }
 
-  if (signedIn && signIn.isIdle) return <Navigate to="/" replace />
+  if (signedIn && signIn.isIdle) return <Navigate to={returnTo} replace />
 
   return (
     <AuthPage
       title="Sign in"
       statement="Sign in."
-      followUp="Back to your Plans."
+      followUp="Your Plans are waiting."
       footer={
         <>
           <p>
@@ -86,9 +85,9 @@ export function SignInPage() {
           maxLength={128}
           error={errors.password}
         />
-        {hasStatus(signIn.error, UNVERIFIED_STATUS) ? (
+        {hasCode(signIn.error, UNVERIFIED_CODE) ? (
           <FormMessage tone="bad">
-            {signIn.error.message}.{' '}
+            {failureMessage(signIn.error)}{' '}
             <TextLink
               to={withReturnTo('/resend-verification', returnTo)}
               state={{ email: signIn.variables?.email }}

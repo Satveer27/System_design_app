@@ -4,6 +4,7 @@ import { ClubCrest } from '@/components/club-crest'
 import {
   Table,
   TableBody,
+  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -24,6 +25,7 @@ export function MatchTable({ rows }: { rows: GameweekRow[] }) {
   return (
     <Tile title="Every gameweek" id={MATCH_TABLE_ID} className="scroll-mt-20">
       <Table>
+        <TableCaption className="sr-only">Every gameweek of the season, newest first</TableCaption>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             <TableHead>GW</TableHead>

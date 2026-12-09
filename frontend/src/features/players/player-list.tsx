@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import { failureReason } from '@/api/client'
 import type { PlayerList as PlayerListPage, PlayerSort } from '@/api/players'
 import { Tile } from '@/components/bento'
 import { EmptyState, ErrorState } from '@/components/states'
@@ -244,7 +245,7 @@ export function PlayerList({
   }
   return (
     <ErrorState
-      message={`Players could not be loaded (${query.error.message}).`}
+      message={`Players could not be loaded. ${failureReason(query.error)}`}
       onRetry={() => void query.refetch()}
     />
   )

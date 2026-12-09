@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 
+import { failureMessage, hasCode } from '@/api/client'
 import { FormMessage, PasswordField, textField } from '@/components/form'
 import { Button } from '@/components/ui/button'
 
@@ -9,23 +10,24 @@ import { PASSWORD_CHANGED_PATH } from './return-to'
 import { useConfirmPasswordReset } from './use-auth-mutations'
 import {
   confirmPasswordError,
-  failureMessage,
   type FieldErrors,
   hasErrors,
-  hasStatus,
   newPasswordError,
 } from './validation'
 
-const INVALID_LINK_STATUS = 400
+const INVALID_LINK_CODE = 'invalid_reset_link'
 
-function InvalidLinkPage() {
+function InvalidLinkPage({ openedWithoutToken = false }: { openedWithoutToken?: boolean }) {
   return (
     <AuthPage
       title="Reset your password"
       statement="This link does not work."
       followUp="Request a new one."
     >
-      <FormMessage tone="bad">This reset link is invalid or has expired.</FormMessage>
+      <FormMessage tone="bad">
+        This reset link is invalid or has expired.
+        {openedWithoutToken && ' If you reloaded this page, open the link in your email again.'}
+      </FormMessage>
       <Button asChild>
         <Link to="/forgot-password">Request a new link</Link>
       </Button>
@@ -55,7 +57,7 @@ function NewPasswordPage({ token }: { token: string }) {
     )
   }
 
-  if (hasStatus(confirm.error, INVALID_LINK_STATUS)) return <InvalidLinkPage />
+  if (hasCode(confirm.error, INVALID_LINK_CODE)) return <InvalidLinkPage />
 
   return (
     <AuthPage
@@ -88,9 +90,16 @@ function NewPasswordPage({ token }: { token: string }) {
   )
 }
 
-/** The page a reset email links to: `?token=` carries the link's token. */
+/** The page a reset email links to: `?token=` carries the link's token, which is removed from the address once read. */
 export function ResetPasswordPage() {
   const [params] = useSearchParams()
-  const token = params.get('token')
-  return token ? <NewPasswordPage token={token} /> : <InvalidLinkPage />
+  const navigate = useNavigate()
+  const [token] = useState(() => params.get('token'))
+  const hasQuery = params.toString() !== ''
+
+  useEffect(() => {
+    if (hasQuery) void navigate('/reset-password', { replace: true })
+  }, [hasQuery, navigate])
+
+  return token ? <NewPasswordPage token={token} /> : <InvalidLinkPage openedWithoutToken />
 }

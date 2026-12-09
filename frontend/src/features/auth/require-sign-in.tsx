@@ -2,7 +2,7 @@ import { Navigate, Outlet, useLocation, useOutletContext } from 'react-router'
 
 import type { User } from '@/api/auth'
 import { PageContainer } from '@/components/app-shell'
-import { ErrorState, LoadingTiles } from '@/components/states'
+import { ErrorState, LoadingTiles, PageTitle } from '@/components/states'
 
 import { withReturnTo } from './return-to'
 import { useSession } from './use-session'
@@ -15,6 +15,7 @@ export function RequireSignIn() {
   if (session.isPending) {
     return (
       <PageContainer className="py-8">
+        <PageTitle title="Loading" />
         <LoadingTiles />
       </PageContainer>
     )
@@ -22,6 +23,7 @@ export function RequireSignIn() {
   if (session.isError) {
     return (
       <PageContainer className="py-12">
+        <PageTitle title="Sign-in could not be checked" />
         <ErrorState
           message="We could not check whether you are signed in."
           onRetry={() => session.refetch()}
