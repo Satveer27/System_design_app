@@ -1,6 +1,6 @@
 import type { FavouritePlayer } from '@/api/favourites'
 import type { PlayerSort } from '@/api/players'
-import { PINNED_FIRST_COLUMN, SEPARATE_BORDERS } from '@/components/pinned-column'
+import { SEPARATE_BORDERS } from '@/components/pinned-column'
 import {
   Table,
   TableBody,
@@ -19,25 +19,35 @@ const SHOWN_STATS: PlayerSort[] = ['price', 'total_points', 'form', FPL_SORT]
 const STAT_COLUMNS = PLAYER_COLUMNS.filter((column) => SHOWN_STATS.includes(column.sort))
 /** The stat hidden below the `sm` breakpoint. */
 const WIDE_SCREEN_STAT: PlayerSort = 'form'
+/** The stat with the widest column, for a price of six characters such as £15.8m. */
+const WIDEST_STAT: PlayerSort = 'price'
 
 function columnClass(sort: PlayerSort): string {
   return cn(sort === FPL_SORT && 'text-fpl', sort === WIDE_SCREEN_STAT && 'max-sm:hidden')
 }
 
+function columnWidth(sort: PlayerSort): string {
+  return sort === WIDEST_STAT ? 'w-16' : 'w-11'
+}
+
 /**
  * Players with their Favourite star, price, points, form and FPL's expected points, over a key
- * to the shortened headings. Form is left out on phones.
+ * to the shortened headings. Form is left out on phones. The stat columns have fixed widths and
+ * the player column takes the rest, so a name that does not fit is cut off.
  */
 export function FavouritePlayers({ players }: { players: FavouritePlayer[] }) {
   return (
     <>
-      <Table className={SEPARATE_BORDERS}>
+      <Table className={cn(SEPARATE_BORDERS, 'table-fixed')}>
         <TableCaption className="sr-only">Your favourite players</TableCaption>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            <TableHead className={cn(PINNED_FIRST_COLUMN, 'w-full')}>Player</TableHead>
+            <TableHead>Player</TableHead>
             {STAT_COLUMNS.map((column) => (
-              <TableHead key={column.sort} className={cn('min-w-11 text-right', columnClass(column.sort))}>
+              <TableHead
+                key={column.sort}
+                className={cn('text-right', columnWidth(column.sort), columnClass(column.sort))}
+              >
                 <abbr title={column.full} className="no-underline">
                   {column.short}
                 </abbr>
@@ -48,7 +58,7 @@ export function FavouritePlayers({ players }: { players: FavouritePlayer[] }) {
         <TableBody>
           {players.map((player) => (
             <TableRow key={player.id} className="h-12 hover:bg-transparent">
-              <TableCell className={cn(PINNED_FIRST_COLUMN, 'py-1')}>
+              <TableCell className="py-1">
                 <PlayerCell player={player} withFavouriteStar />
               </TableCell>
               {STAT_COLUMNS.map((column) => (
