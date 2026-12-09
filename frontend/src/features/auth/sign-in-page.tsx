@@ -87,7 +87,7 @@ export function SignInPage() {
         />
         {hasCode(signIn.error, UNVERIFIED_CODE) ? (
           <FormMessage tone="bad">
-            Verify your email address to sign in.{' '}
+            {failureMessage(signIn.error)}{' '}
             <TextLink
               to={withReturnTo('/resend-verification', returnTo)}
               state={{ email: signIn.variables?.email }}
