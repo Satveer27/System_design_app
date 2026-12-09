@@ -80,8 +80,10 @@ function PlayerCell({ player, note }: Pick<PlayerRow, 'player' | 'note'>) {
           {player.web_name}
         </Link>
         <p className="text-xs text-muted-foreground">
-          <ClubCrest club={player.club} className="gap-1" crestClassName="size-3" /> · {player.position} ·{' '}
-          <span className="font-mono whitespace-nowrap">{formatPrice(player.price)}</span>
+          <ClubCrest club={player.club} className="gap-1" crestClassName="size-3" /> · {player.position}{' '}
+          <span className="whitespace-nowrap">
+            · <span className="font-mono">{formatPrice(player.price)}</span>
+          </span>
         </p>
         {note && <p className="relative text-xs text-muted-foreground">{note}</p>}
       </div>

@@ -1,4 +1,5 @@
 import type { User } from '@/api/auth'
+import { USERNAME_TAKEN_MESSAGE } from '@/api/client'
 
 import { parseId } from '@/lib/ids'
 
@@ -13,7 +14,7 @@ const TEAM_ID_HELP =
   'squads imported with the old one. Leave it empty to unlink your team.'
 
 const USERNAME_ERRORS = {
-  409: 'That username is taken. Try another.',
+  409: USERNAME_TAKEN_MESSAGE,
 }
 
 const TEAM_ID_ERRORS = {

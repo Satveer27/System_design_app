@@ -68,10 +68,13 @@ export function hasCode(error: Error | null, code: string): error is ApiError {
   return error instanceof ApiError && error.code === code
 }
 
+/** What to say when the username asked for belongs to another account. */
+export const USERNAME_TAKEN_MESSAGE = 'That username is taken. Choose another.'
+
 const CODE_MESSAGES: Record<string, string> = {
   invalid_credentials: 'The email or password is not right.',
   wrong_current_password: 'Your current password is not right.',
-  username_taken: 'That username is taken. Choose another.',
+  username_taken: USERNAME_TAKEN_MESSAGE,
   account_exists: 'An account with this email already exists. Sign in instead.',
   email_not_verified: 'Verify your email before you sign in.',
 }
@@ -94,7 +97,7 @@ export function failureMessage(error: Error): string {
   if (!(error instanceof ApiError)) {
     return 'The request did not reach the server. Check your connection and try again.'
   }
-  if (error.code && CODE_MESSAGES[error.code]) return CODE_MESSAGES[error.code]
+  if (error.code && Object.hasOwn(CODE_MESSAGES, error.code)) return CODE_MESSAGES[error.code]
   if (error.status >= 500) return 'The server had a problem. Try again in a moment.'
   return STATUS_MESSAGES[error.status] ?? 'The request failed. Try again.'
 }

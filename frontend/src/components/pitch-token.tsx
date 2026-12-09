@@ -101,7 +101,7 @@ export function TokenFace({ player, armband, portraitClassName, wrapName }: Toke
       <span
         className={cn(
           'max-w-full rounded-full bg-card/85 px-1.5 text-xs leading-5',
-          wrapName ? 'text-center break-normal' : 'truncate',
+          wrapName ? 'text-center break-words' : 'truncate',
         )}
       >
         {player.web_name}
