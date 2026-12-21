@@ -1,0 +1,5 @@
+code,draw,form,id,loss,name,played,points,position,short_name,strength,team_division,unavailable,win,link_url,strength_overall_home,strength_overall_away,strength_attack_home,strength_attack_away,strength_defence_home,strength_defence_away,pulse_id
+3,0,,1,0,Arsenal,0,0,1,ARS,,,False,0,,4,5,0,0,0,0,1
+9,0,,7,0,Coventry City,0,0,17,COV,,,False,0,,2,2,0,0,0,0,5
+31,0,,8,0,Crystal Palace,0,0,20,CRY,,,False,0,,2,2,0,0,0,0,6
+43,0,,15,0,Man City,0,0,3,MCI,,,False,0,,4,5,0,0,0,0,11

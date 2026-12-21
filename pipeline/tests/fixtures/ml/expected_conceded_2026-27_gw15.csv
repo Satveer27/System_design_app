@@ -1,0 +1,21 @@
+fixture,club,was_home,expected_conceded
+141,Bournemouth,False,1.805651176096
+141,Arsenal,True,0.938730275117
+142,Everton,False,1.861743490734
+142,Brighton,True,1.150503348564
+143,Aston Villa,False,1.187517492266
+143,Coventry City,True,1.487980956451
+144,Man Utd,False,1.422780406321
+144,Crystal Palace,True,1.696410220101
+145,Brentford,False,1.454506069815
+145,Fulham,True,1.416772052599
+146,Spurs,False,1.164590456680
+146,Hull City,True,1.255566887445
+147,Newcastle,False,1.227927379793
+147,Ipswich,True,1.797145672646
+148,Leeds,False,1.610003449500
+148,Liverpool,True,1.132204518367
+149,Chelsea,False,2.007980757093
+149,Man City,True,1.156937412295
+150,Nott'm Forest,False,1.423670644048
+150,Sunderland,True,1.417664976051
