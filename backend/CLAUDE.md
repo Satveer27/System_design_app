@@ -96,9 +96,10 @@ pipeline/
 - Test only walk-forward: train on earlier gameweeks, test on later ones. Never shuffle.
 - Never use the historical `xP` column: it was recorded after matches.
 - Features use only data available before that gameweek's deadline.
-- A retrained model replaces the current version only if it scores better on the walk-forward
-  test.
-- Predictions are made in the hourly sync's snapshot step, then locked. Never change a locked prediction.
+- A weekly training run replaces the last one if its predictions pass the checks. A new model version
+  replaces the current one only if it wins the walk-forward comparison in CI (see ADR 0004).
+- Predictions are made once every fixture of the gameweek is finished, and locked at the deadline. A
+  player FPL rules out is marked, never overwritten. Never change a locked prediction.
 
 ## Testing
 - Write the test first. Each acceptance criterion in the issue gets a test.
