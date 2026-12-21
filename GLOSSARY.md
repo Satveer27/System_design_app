@@ -63,8 +63,20 @@ A user's saved squad for one gameweek, with starting 11 and captain, used to com
 _Avoid_: Draft, lineup, team
 
 **Best Squad**:
-The squad with the highest total prediction that FPL's rules allow in a gameweek.
+The squad FPL's rules allow whose starting 11, with the captain counted twice, has the highest total prediction in a gameweek.
 _Avoid_: Optimal team, dream team, model team
+
+**Team of the Week**:
+The 11 players with the highest total prediction in a valid formation, ignoring price and club limits.
+_Avoid_: Best eleven, dream team
+
+**Model Version**:
+A set of features, settings and model type that makes predictions, numbered v1, v2 and so on. Training it again on newer fixtures does not change its number.
+_Avoid_: Model, release, iteration
+
+**Training Run**:
+One training of a model version on every fixture played so far.
+_Avoid_: Retrain, new version
 
 **Tier List**:
 A user's ranking of players into named tiers, which can be shared.
