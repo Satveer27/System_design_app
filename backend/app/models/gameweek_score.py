@@ -33,8 +33,8 @@ class GameweekScore(Base):
         ForeignKey("model_versions.id")
     )
     players_scored: Mapped[int]
-    rmse: Mapped[Decimal] = mapped_column(Numeric(6, 3))
-    mae: Mapped[Decimal] = mapped_column(Numeric(6, 3))
+    rmse: Mapped[Decimal] = mapped_column(Numeric(9, 6))
+    mae: Mapped[Decimal] = mapped_column(Numeric(9, 6))
     team_of_the_week_points: Mapped[int]
     best_squad_points: Mapped[int]
     captain_points: Mapped[int]

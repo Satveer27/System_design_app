@@ -2,7 +2,7 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -112,6 +112,8 @@ async def test_same_player_code_can_be_predicted_in_another_season(
     run = await add_training_run(db_session)
     db_session.add_all([make_prediction(run.id), make_prediction(run.id, "2027-28")])
     await db_session.flush()
+    seasons = set(await db_session.scalars(select(Prediction.season)))
+    assert seasons == {"2026-27", "2027-28"}
 
 
 async def test_predicted_team_keeps_a_player_in_both_teams(
@@ -129,8 +131,8 @@ async def test_predicted_team_keeps_a_player_in_both_teams(
         for team in TeamKind
     )
     await db_session.flush()
-    teams = set(await db_session.scalars(select(PredictedTeam.team)))
-    assert teams == {TeamKind.TEAM_OF_THE_WEEK, TeamKind.BEST_SQUAD}
+    stored = await db_session.scalars(text("SELECT team FROM predicted_teams"))
+    assert set(stored) == {"team_of_the_week", "best_squad"}
 
 
 async def test_gameweek_score_is_unique_per_source_and_backtest_flag(
@@ -160,7 +162,13 @@ async def test_gameweek_score_is_unique_per_source_and_backtest_flag(
 
 def test_new_tables_have_no_foreign_key_to_fpl_tables() -> None:
     fpl_tables = {"players", "clubs", "gameweeks"}
-    for name in ("predictions", "predicted_teams", "gameweek_scores"):
+    for name in (
+        "model_versions",
+        "training_runs",
+        "predictions",
+        "predicted_teams",
+        "gameweek_scores",
+    ):
         referenced = {
             key.column.table.name for key in Base.metadata.tables[name].foreign_keys
         }
