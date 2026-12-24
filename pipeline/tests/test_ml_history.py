@@ -16,7 +16,7 @@ def no_download(url: str, saved: Path) -> None:
 def history() -> pd.DataFrame:
     return load_history(
         Datasets(DATASETS, fetch=no_download),
-        past_seasons=["2024-25", "2025-26"],
+        past_seasons=["2023-24", "2024-25", "2025-26"],
         current_season="2026-27",
         current_gameweeks=2,
         gameweeks_played={"2026-27": 2},
@@ -36,6 +36,10 @@ def test_every_row_has_a_code_and_no_player_appears_twice_in_a_fixture(
 ) -> None:
     assert history["code"].notna().all()
     assert not history.duplicated(["season", "code", "fixture"]).any()
+
+
+def test_a_season_of_each_kind_is_loaded(history: pd.DataFrame) -> None:
+    assert set(history["season"]) == {"2023-24", "2024-25", "2025-26", "2026-27"}
 
 
 def test_assistant_managers_are_dropped(history: pd.DataFrame) -> None:
@@ -127,3 +131,4 @@ def test_a_missing_file_is_fetched_once_and_then_read_from_disk(
         "data/2025-26/players_raw.csv"
     ]
     assert first.equals(second)
+    assert list(tmp_path.glob("*.part")) == []

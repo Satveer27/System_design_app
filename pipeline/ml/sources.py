@@ -61,5 +61,7 @@ class Datasets:
     def _saved(self, saved: Path, url: str) -> Path:
         if not saved.exists():
             saved.parent.mkdir(parents=True, exist_ok=True)
-            self.fetch(url, saved)
+            unfinished = saved.with_name(saved.name + ".part")
+            self.fetch(url, unfinished)
+            unfinished.replace(saved)
         return saved

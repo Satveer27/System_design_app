@@ -28,6 +28,6 @@ def recent_average(
 def first_of_gameweek(
     average: pd.Series, in_order: pd.DataFrame, who: str
 ) -> pd.Series:
-    """Gives every fixture of a double gameweek the first fixture's value."""
+    """Gives a double gameweek's fixtures the first one's value, even if missing."""
     same_gameweek = [in_order[who], in_order["season"], in_order["gameweek"]]
-    return average.groupby(same_gameweek).transform("first")
+    return average.groupby(same_gameweek).transform(lambda values: values.iloc[0])

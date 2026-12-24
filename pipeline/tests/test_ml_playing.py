@@ -35,3 +35,10 @@ def test_both_fixtures_of_a_double_gameweek_use_the_fixture_before_it() -> None:
     history["gameweek"] = [1, 2, 2, 3]
 
     assert expected_to_play(history).tolist() == [False, True, True, True]
+
+
+def test_a_double_first_gameweek_has_nothing_known_for_either_fixture() -> None:
+    history = fixtures([90, 90], [False, False])
+    history["gameweek"] = [1, 1]
+
+    assert expected_to_play(history).tolist() == [False, False]

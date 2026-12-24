@@ -733,3 +733,8 @@ Clubs are ordered by points, goal difference, goals for, then club id. The table
 - **The loader reads and fetches files through `Datasets` (trade-off).** Options: `urlretrieve` calls inside each loader, as in the notebook, or one class holding the folder and a `fetch` function. Tests pass a `fetch` that fails, so they prove nothing is downloaded. Given up: one more class.
 - **The committed history extract keeps every row with expected goals above 0, plus one row per club per fixture (trade-off).** Options: the full 96,705 rows, or this. A club's expected goals is the sum over its players, so dropping rows of 0 leaves every club's total and result unchanged. Given up: the extract is not a complete player history, so the playing rule is tested on built rows.
 - **pandas, scikit-learn and scipy are typed as `Any` by mypy (no trade-off).** pandas ships no stubs here and scikit-learn has no `py.typed`; `pandas-stubs` was not added.
+
+### #134 review round 1
+
+- **A double gameweek's first fixture keeps a missing average (no trade-off, a bug in the notebook's line).** The notebook's `transform("first")` skips missing values, so a player with no earlier fixture got his second fixture's average, which includes the first fixture's result. `first_of_gameweek` now takes the first row whether or not it is missing. On the full public history only Marco Asensio, 2024-25 gameweek 25, changes (found in review). The notebook's results contain those two rows; gameweek 15 forecasts are unchanged.
+- **A fetched file is written under a `.part` name and then renamed (no trade-off).** An interrupted download no longer looks saved.

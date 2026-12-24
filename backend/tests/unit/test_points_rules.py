@@ -14,7 +14,33 @@ def stats(**changes: int) -> FixtureStats:
     return FixtureStats(**{"minutes": 90, **changes})
 
 
-def test_every_player_of_a_stored_gameweek_gets_fpls_points() -> None:
+EXPLAIN_PART = {
+    "minutes": "playing",
+    "goals_scored": "goals",
+    "assists": "assists",
+    "clean_sheets": "clean_sheet",
+    "saves": "saves",
+    "goals_conceded": "goals_conceded",
+    "bonus": "bonus",
+    "defensive_contribution": "defensive_contribution",
+    "yellow_cards": "cards",
+    "red_cards": "cards",
+    "own_goals": "own_goals",
+    "penalties_saved": "penalties",
+    "penalties_missed": "penalties",
+}
+
+
+def explained_parts(player: dict[str, Any]) -> dict[str, int]:
+    """FPL's points for each part, from the player's `explain` of the gameweek."""
+    parts = dict.fromkeys(set(EXPLAIN_PART.values()), 0)
+    for fixture in player["explain"]:
+        for item in fixture["stats"]:
+            parts[EXPLAIN_PART[item["identifier"]]] += item["points"]
+    return parts
+
+
+def test_every_player_of_a_stored_gameweek_gets_fpls_points_for_each_part() -> None:
     positions = {
         player["id"]: Position(player["element_type"])
         for player in json.loads((SAVED / "bootstrap_static.json").read_bytes())[
@@ -26,10 +52,12 @@ def test_every_player_of_a_stored_gameweek_gets_fpls_points() -> None:
     wrong = [
         player["id"]
         for player in live
-        if points_by_part(
-            positions[player["id"]], FixtureStats(**_known(player["stats"]))
-        ).total
-        != player["stats"]["total_points"]
+        if vars(
+            points_by_part(
+                positions[player["id"]], FixtureStats(**_known(player["stats"]))
+            )
+        )
+        != explained_parts(player)
     ]
 
     assert len(live) > 500

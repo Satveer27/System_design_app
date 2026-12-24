@@ -144,7 +144,9 @@ def test_a_win_in_the_first_gameweek_raises_the_winners_strength(
     assert next_fixture.iloc[0]["strength"] > START
 
 
-def test_a_forecast_is_a_positive_number_of_goals(clubs: pd.DataFrame) -> None:
+def test_a_gameweeks_forecasts_are_between_a_third_and_three_and_a_half_goals(
+    clubs: pd.DataFrame,
+) -> None:
     forecast = forecasts_of(clubs, THIS_SEASON, LAST_GAMEWEEK)
 
     assert forecast.between(0.3, 3.5).all()
