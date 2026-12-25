@@ -357,7 +357,15 @@ def test_codes_are_added_not_null_to_existing_rows_and_removed(
     ]
     assert asyncio.run(query_sql("SELECT code FROM clubs")) == [(0,)]
     assert asyncio.run(query_sql("SELECT code FROM players")) == [(0,)]
-    command.check(config)
 
     command.downgrade(config, "f2c6a8d91b47")
     assert asyncio.run(query_sql(CODE_COLUMNS)) == []
+
+
+def test_models_match_the_migrated_schema(
+    existing_temporary_database: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DB_NAME", existing_temporary_database)
+    config = Config("alembic.ini")
+    command.upgrade(config, "head")
+    command.check(config)
