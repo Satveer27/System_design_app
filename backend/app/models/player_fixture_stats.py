@@ -30,3 +30,9 @@ class PlayerFixtureStats(Base):
     expected_goals_conceded: Mapped[Decimal] = mapped_column(Numeric(5, 2))
     defensive_contribution: Mapped[int]
     total_points: Mapped[int]
+    starts: Mapped[int | None]
+    threat: Mapped[Decimal | None] = mapped_column(Numeric(5, 1))
+    creativity: Mapped[Decimal | None] = mapped_column(Numeric(5, 1))
+    influence: Mapped[Decimal | None] = mapped_column(Numeric(5, 1))
+    yellow_cards: Mapped[int | None]
+    red_cards: Mapped[int | None]
