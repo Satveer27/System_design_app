@@ -47,6 +47,23 @@ STAT_FIELDS = [
     "defensive_contribution",
     "total_points",
 ]
+MODEL_STATS = [
+    "starts",
+    "threat",
+    "creativity",
+    "influence",
+    "yellow_cards",
+    "red_cards",
+]
+STAT_FIELDS += MODEL_STATS
+DECIMAL_FIELDS = {
+    "expected_goals",
+    "expected_assists",
+    "expected_goals_conceded",
+    "threat",
+    "creativity",
+    "influence",
+}
 
 
 def saved_fixtures() -> list[Row]:
@@ -154,7 +171,7 @@ async def row_count(session: AsyncSession) -> int:
 
 def expected_stats(stats: Row, gameweek_id: int) -> Row:
     return {
-        field: Decimal(stats[field]) if "expected" in field else stats[field]
+        field: Decimal(stats[field]) if field in DECIMAL_FIELDS else stats[field]
         for field in STAT_FIELDS
     } | {"gameweek_id": gameweek_id}
 
@@ -365,6 +382,62 @@ async def test_a_correction_after_the_fixture_finished_is_stored(
     assert fpl.live_requests == [1, 1]
 
 
+def correct_model_stats(stats: Row) -> None:
+    stats["starts"] = 1 - stats["starts"]
+    stats["threat"] = "12.0"
+    stats["creativity"] = "34.5"
+    stats["influence"] = "56.8"
+    stats["yellow_cards"] = 1
+    stats["red_cards"] = 1
+
+
+async def test_corrected_model_stats_replace_the_stored_ones(
+    db_session: AsyncSession, store: RawStore, fpl: Fpl
+) -> None:
+    stop_after_gameweek_1(fpl)
+    await set_data_checked(db_session, False)
+    await run_after_hourly_sync(db_session, store)
+    element = next(e for e in fpl.live["elements"] if e["id"] == 1)
+    correct_model_stats(element["stats"])
+
+    await run_after_hourly_sync(db_session, store)
+
+    fixture_id = element["explain"][0]["fixture"]
+    assert await stats_of(db_session, 1) == {
+        fixture_id: expected_stats(element["stats"], 1)
+    }
+
+
+async def test_corrected_double_gameweek_stats_replace_the_stored_ones(
+    db_session: AsyncSession,
+    store: RawStore,
+    fpl: Fpl,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    stop_after_gameweek_1(fpl)
+    play_moved_fixture_in_gameweek_1(fpl)
+    await set_data_checked(db_session, False)
+    await run_after_hourly_sync(db_session, store)
+    summary = saved_element_summary(57)
+    history = {row["fixture"]: row for row in summary["history"]}
+    correct_model_stats(history[MOVED_FIXTURE])
+    monkeypatch.setattr(
+        post_gameweek,
+        "fetch_element_summary",
+        lambda player_id: (
+            json.dumps(summary).encode()
+            if player_id == 57
+            else (SAVED / "element_summary" / f"{player_id}.json").read_bytes()
+        ),
+    )
+
+    await run_after_hourly_sync(db_session, store)
+
+    assert (await stats_of(db_session, 57))[MOVED_FIXTURE] == expected_stats(
+        history[MOVED_FIXTURE], 1
+    )
+
+
 async def test_the_final_run_after_the_gameweek_is_checked_completes_the_fixtures(
     db_session: AsyncSession, store: RawStore, fpl: Fpl
 ) -> None:
@@ -460,6 +533,20 @@ async def test_fixtures_are_read_from_the_stored_ones_without_a_request(
     assert fpl.fixtures_requests == 1
     assert fpl.live_requests == [1]
     assert (await stored_fixtures(db_session))[CLUB_3_FIXTURE].stats_complete is True
+
+
+async def test_a_complete_row_stored_without_the_model_stats_stays_empty(
+    db_session: AsyncSession, store: RawStore, fpl: Fpl
+) -> None:
+    stop_after_gameweek_1(fpl)
+    await run_after_hourly_sync(db_session, store)
+    empty = dict.fromkeys(MODEL_STATS)
+    await db_session.execute(update(PlayerFixtureStats).values(empty))
+
+    await run_after_hourly_sync(db_session, store)
+
+    (stored,) = (await stats_of(db_session, 1)).values()
+    assert {field: stored[field] for field in MODEL_STATS} == empty
 
 
 async def test_refreshing_fixtures_keeps_the_complete_flag(

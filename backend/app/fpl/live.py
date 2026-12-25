@@ -22,6 +22,12 @@ class MatchStats(BaseModel):
     expected_goals_conceded: Decimal
     defensive_contribution: int
     total_points: int
+    starts: int
+    threat: Decimal
+    creativity: Decimal
+    influence: Decimal
+    yellow_cards: int
+    red_cards: int
 
 
 class Explained(BaseModel):
