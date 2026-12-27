@@ -1,12 +1,14 @@
 """The club model: how many goals each club is expected to concede in a fixture."""
 
+from dataclasses import dataclass
+
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import PoissonRegressor
 from sklearn.pipeline import Pipeline, make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from ml.averages import recent_average
+from ml.averages import average_before, recent_average
 from ml.history import FIXTURE
 
 START, STEP, HOME_ADVANTAGE = 1500, 25, 60
@@ -66,7 +68,7 @@ def strength_before(clubs: pd.DataFrame) -> pd.DataFrame:
 
 
 def club_features(history: pd.DataFrame) -> pd.DataFrame:
-    """One row per club per fixture with what is known before its gameweek."""
+    """One row per club per fixture with its opponent and what is known before."""
     clubs = club_results(history)
     clubs = clubs.merge(strength_before(clubs), on=FIXTURE)
     at_home = clubs["was_home"]
@@ -79,14 +81,12 @@ def club_features(history: pd.DataFrame) -> pd.DataFrame:
         clubs[f"{column}_recent"] = recent_average(
             clubs, column, RECENT_HALF_LIFE, who="club"
         )
-    other_side = clubs[
-        [*FIXTURE, "was_home", "club", "xg_recent", "goals_recent"]
-    ].rename(
-        columns={
-            "club": "opponent",
-            "xg_recent": "opponent_xg_recent",
-            "goals_recent": "opponent_goals_recent",
-        }
+    clubs["form_5"] = average_before(clubs, "league_points", 5, who="club")
+    clubs["goals_last_5"] = average_before(clubs, "goals", 5, who="club")
+    faced = ["xg_recent", "goals_recent", "form_5", "goals_last_5"]
+    other_side = clubs[[*FIXTURE, "was_home", "club", *faced]].rename(
+        columns={"club": "opponent"}
+        | {column: f"opponent_{column}" for column in faced}
     )
     other_side["was_home"] = ~other_side["was_home"]
     clubs = clubs.merge(other_side, on=[*FIXTURE, "was_home"])
@@ -105,6 +105,31 @@ def linear_model() -> Pipeline:
     )
 
 
+@dataclass
+class ConcededModel:
+    """A fitted model of the goals a club concedes in a fixture."""
+
+    regression: Pipeline
+    typical: pd.Series
+    """The average of each column in training, which fills gaps."""
+
+    def predict(self, clubs: pd.DataFrame) -> np.ndarray:
+        rows = clubs[self.typical.index].astype(float).fillna(self.typical)
+        return np.asarray(self.regression.predict(rows))
+
+
+def fit_conceded(
+    clubs: pd.DataFrame, groups: dict[str, list[str]] = CONCEDED_GROUPS
+) -> ConcededModel:
+    columns = columns_of(groups)
+    typical = clubs[columns].astype(float).mean().fillna(0)
+    regression = linear_model()
+    regression.fit(
+        clubs[columns].astype(float).fillna(typical), clubs["goals_conceded"]
+    )
+    return ConcededModel(regression, typical)
+
+
 def predict_conceded(
     clubs: pd.DataFrame,
     rows: pd.DataFrame,
@@ -115,15 +140,9 @@ def predict_conceded(
     Each gameweek is predicted by a model trained on the fixtures of `clubs` that kicked
     off before it. A gameweek with no earlier fixtures has no forecast.
     """
-    columns = columns_of(groups)
     forecast = pd.Series(np.nan, index=rows.index)
     for _, week in rows.groupby(["season", "gameweek"]):
         known = clubs[clubs["kickoff_time"] < week["kickoff_time"].min()]
-        if known.empty:
-            continue
-        typical = known[columns].astype(float).mean().fillna(0)
-        model = linear_model()
-        model.fit(known[columns].astype(float).fillna(typical), known["goals_conceded"])
-        expected = model.predict(week[columns].astype(float).fillna(typical))
-        forecast[week.index] = expected
+        if not known.empty:
+            forecast[week.index] = fit_conceded(known, groups).predict(week)
     return forecast

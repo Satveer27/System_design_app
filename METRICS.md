@@ -14,6 +14,12 @@ session; nothing is estimated.
 
 ## Entries
 
+### 2026-12-27: time to give a double gameweek's fixtures one average (#135)
+- **Before:** 9.299 s for one call
+- **After:** 0.036 s for one call, with identical output
+- **Method:** `time.perf_counter()` around `transform(lambda values: values.iloc[0])` and `transform("first", skipna=False)` on the same grouped series: the previous minutes of the 96,705 rows of `pipeline/tests/fixtures/ml/history.csv.gz`, grouped by player, season and gameweek; one run each on the dev machine
+- **Change:** `first_of_gameweek` uses pandas' built-in instead of a Python function per player and gameweek
+
 ### 2026-12-06: Airflow scheduler memory (#18)
 - **Before:** 382 MiB idle and 729 MiB after four DAG runs, with Airflow's default `[core] parallelism` of 32
 - **After:** 251 MiB idle and 434 MiB after the same four DAG runs, with parallelism 4
