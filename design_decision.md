@@ -743,3 +743,23 @@ Clubs are ordered by points, goal difference, goals for, then club id. The table
 - **The new tables have no foreign key to `players`, `clubs` or `gameweeks`; `predictions` and `predicted_teams` key on season, gameweek and player `code` (trade-off).** Options: foreign keys to those tables, or text `season` plus FPL's ids stored as plain columns. FPL reuses player, club and gameweek ids every season, so a foreign key would point at a different row next season and old predictions could not be kept. Given up: the database does not check that a stored `player_id` or `club_id` exists. `code` identifies a player across seasons. The only foreign keys are `training_runs` and `gameweek_scores` to `model_versions`, and `predictions` to `training_runs`.
 - **Enum columns are stored as text, not native enums (no trade-off).** The existing tables do the same (`native_enum=False`). The two new enums (`team`, `source`) store member values (`team_of_the_week`, `last_5`); existing enum columns, and `predictions.position`, store member names.
 - **`rmse` and `mae` keep six decimals (trade-off).** Options: three decimals, or six. Totals rebuilt from rows rounded to three decimals can differ in the last digit from the figures in `model_history.md` (#150). Given up: a little more storage.
+
+## #142: Predictions API
+
+**Where the player's details come from (trade-off).** A prediction is joined to the stored player by
+his permanent code. `PlayerSummary`, the filters and the order of positions use what FPL says about
+him now; points, parts and the Best Squad's price use what was stored with the prediction.
+- Current details: the same figures as every other page, but a price can have changed since the Best
+  Squad was picked, so the 15 summaries need not add up to `best_squad.price`.
+- Details as predicted: always consistent with the solver, but the stored row has no name, status or
+  season totals to build a `PlayerSummary` from.
+- The price of the Best Squad is summed from the predictions, so it stays within the budget it was
+  picked under. A predicted player who is no longer stored is left out.
+
+**Full list in one response (trade-off).** `limit` is optional and there is no paging, as the
+contract sets. The page gets every player in one request; the response is 537 KB for 675 players and
+took a median 116 to 124 ms on the dev machine (100 requests, three runs, local uvicorn and
+PostgreSQL).
+
+**Ruled-out players (no trade-off).** Zeros are applied when the row is read, sorting and team totals
+included, because a stored prediction is never overwritten.

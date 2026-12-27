@@ -18,6 +18,7 @@ from app.api import (
     password_auth,
     plans,
     players,
+    predictions,
     tier_lists,
 )
 from app.api.errors import (
@@ -69,6 +70,7 @@ def create_app(cors: CorsSettings) -> FastAPI:
     app.include_router(tier_lists.router, prefix="/api")
     app.include_router(favourites.router, prefix="/api")
     app.include_router(insights.router, prefix="/api")
+    app.include_router(predictions.router, prefix="/api")
     return app
 
 

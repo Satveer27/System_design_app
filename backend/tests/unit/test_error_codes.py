@@ -34,6 +34,7 @@ SERVICE_CODES: dict[type[services.ServiceError], str] = {
     services.TierListNotFoundError: "tier_list_not_found",
     services.PlayerNotFoundError: "player_not_found",
     services.ClubNotFoundError: "club_not_found",
+    services.NoPredictionsError: "no_predictions",
     services.PlanLimitError: "plan_limit_reached",
     services.NoFplTeamLinkedError: "no_fpl_team_linked",
     services.FplTeamNotFoundError: "linked_fpl_team_not_found",

@@ -29,6 +29,7 @@ from app.services.errors import (
     ImportedSquadNotFoundError,
     ImportLimitError,
     NoFplTeamLinkedError,
+    NoPredictionsError,
     PlanLimitError,
     PlanNotFoundError,
     PlayerDataOutOfDateError,
@@ -64,6 +65,7 @@ SERVICE_STATUS_CODES: dict[type[ServiceError], int] = {
     TierListNotFoundError: status.HTTP_404_NOT_FOUND,
     PlayerNotFoundError: status.HTTP_404_NOT_FOUND,
     ClubNotFoundError: status.HTTP_404_NOT_FOUND,
+    NoPredictionsError: status.HTTP_404_NOT_FOUND,
     PlanLimitError: status.HTTP_409_CONFLICT,
     NoFplTeamLinkedError: status.HTTP_409_CONFLICT,
     FplTeamNotFoundError: status.HTTP_409_CONFLICT,
@@ -86,6 +88,8 @@ NO_SUCH_PLAN = "The user has no Plan with this ID."
 NO_SUCH_TIER_LIST = "The user has no tier list with this ID."
 NO_SUCH_PLAYER = "No player has this ID."
 NO_SUCH_CLUB = "No club has this ID."
+NO_PREDICTIONS = "No predictions are stored."
+NO_TEAMS = "No predicted teams are stored for the latest predicted gameweek."
 NO_IMPORTED_SQUAD = "The user has not imported a squad for this gameweek."
 NO_FPL_TEAM = (
     "The user has not linked a manager's FPL team ID, or FPL has no manager with it."
