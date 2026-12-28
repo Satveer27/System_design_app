@@ -174,6 +174,22 @@ async def test_locked_once_the_deadline_has_passed(
         assert (await fixtures_client.get(path)).json()["locked"] is True
 
 
+async def test_locked_when_the_predicted_gameweek_is_not_the_next_one(
+    fixtures_client: AsyncClient,
+    db_session: AsyncSession,
+    stored_players: list[Player],
+    training_run: TrainingRun,
+) -> None:
+    await set_deadline(db_session, datetime.now(UTC) + timedelta(days=1))
+    gameweek = await db_session.get_one(Gameweek, GAMEWEEK)
+    gameweek.is_next = False
+    await store(db_session, prediction_for(stored_players[0], training_run))
+
+    body = (await fixtures_client.get("/api/predictions")).json()
+
+    assert body["locked"] is True
+
+
 async def test_a_ruled_out_player_has_0_points_counts_and_parts(
     fixtures_client: AsyncClient,
     db_session: AsyncSession,

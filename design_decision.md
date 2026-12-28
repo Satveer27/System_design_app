@@ -763,3 +763,10 @@ PostgreSQL).
 
 **Ruled-out players (no trade-off).** Zeros are applied when the row is read, sorting and team totals
 included, because a stored prediction is never overwritten.
+
+**When predictions are locked (trade-off).** `locked` is false only while the predicted gameweek is
+the next gameweek stored by the hourly sync and its deadline is ahead. The `gameweeks` table has no
+season, so after FPL publishes a new season a deadline alone would unlock the old gameweek 38.
+- Next gameweek and deadline: no schema change. `deadline_time` still shows the new season's date for
+  that gameweek number until the first new prediction.
+- Storing the deadline or season with each gameweek: exact, but needs a migration.

@@ -50,12 +50,14 @@ class LatestGameweek:
     season: str
     gameweek: int
     deadline_time: datetime
+    is_next: bool
     model_version: str
     predicted_at: datetime
 
     @property
     def locked(self) -> bool:
-        return self.deadline_time <= datetime.now(UTC)
+        """True unless this is the next gameweek and its deadline is ahead."""
+        return not self.is_next or self.deadline_time <= datetime.now(UTC)
 
 
 async def list_predictions(
@@ -150,6 +152,7 @@ async def latest_gameweek(session: AsyncSession) -> LatestGameweek:
             Prediction.season,
             Prediction.gameweek,
             Gameweek.deadline_time,
+            Gameweek.is_next,
             ModelVersion.name,
             Prediction.predicted_at,
         )
