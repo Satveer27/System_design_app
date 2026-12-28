@@ -92,6 +92,6 @@ def save(model: Model, path: Path) -> None:
 
 
 def load(path: Path) -> Model:
-    """Reads a saved model. The file is run as code, so it must be one of ours."""
+    """Reads a saved model. Loading runs code from the file."""
     model: Model = joblib.load(path)
     return model

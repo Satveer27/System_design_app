@@ -1,8 +1,7 @@
 """The player models: how much of each stat a player is expected to get in a fixture.
 
-A player's position adds points for defensive contributions reached and for cards, so
-`defensive_points_won` is 1 when he reaches the number needed, and `cards` is the
-points he loses.
+`defensive_points_won` is 1 when a player reaches the defensive contributions his
+position needs, and `cards` is the points he loses to cards.
 """
 
 from dataclasses import dataclass
