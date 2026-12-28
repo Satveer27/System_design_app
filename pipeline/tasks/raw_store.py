@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 
 import boto3
 from app.config import S3Settings
+from botocore.client import BaseClient
 from botocore.exceptions import BotoCoreError, ClientError
 
 TIMESTAMP_FORMAT = "%Y%m%dT%H%M%S%fZ"
@@ -48,15 +49,19 @@ def key_timestamp(key: str) -> datetime:
         raise RawStoreError(f"No timestamp in the key {key}") from error
 
 
+def s3_client(settings: S3Settings) -> BaseClient:
+    return boto3.client(
+        "s3",
+        region_name=settings.aws_region,
+        aws_access_key_id=settings.aws_access_key_id,
+        aws_secret_access_key=settings.aws_secret_access_key.get_secret_value(),
+    )
+
+
 class RawStore:
     def __init__(self, settings: S3Settings) -> None:
         self._bucket = settings.s3_bucket
-        self._s3 = boto3.client(
-            "s3",
-            region_name=settings.aws_region,
-            aws_access_key_id=settings.aws_access_key_id,
-            aws_secret_access_key=settings.aws_secret_access_key.get_secret_value(),
-        )
+        self._s3 = s3_client(settings)
 
     def save(self, endpoint: str, body: bytes, gameweek: int | None = None) -> str:
         """Saves the response and returns its key."""

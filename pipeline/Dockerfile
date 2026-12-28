@@ -9,6 +9,7 @@ RUN pip install --no-cache-dir \
     "boto3>=1.35" \
     "httpx>=0.29.0" \
     "pandas>=3.1.2" \
+    "pyarrow>=27.0.0" \
     "pydantic-settings>=2.16.3" \
     "scikit-learn>=1.10.0" \
     "scipy>=1.18.1" \

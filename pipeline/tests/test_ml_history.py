@@ -1,15 +1,18 @@
+from email.message import Message
 from pathlib import Path
+from urllib.error import HTTPError
 
 import pandas as pd
 import pytest
-from ml_data import DATASETS, full_history
+from ml_data import DATASETS, full_history, no_download, not_published
 
-from ml.history import HISTORY_COLUMNS, add_difficulty, load_history
+from ml.history import (
+    HISTORY_COLUMNS,
+    add_difficulty,
+    finished_gameweeks,
+    load_history,
+)
 from ml.sources import Datasets
-
-
-def no_download(url: str, saved: Path) -> None:
-    raise AssertionError(f"Tried to download {url}")
 
 
 @pytest.fixture(scope="module")
@@ -132,3 +135,43 @@ def test_a_missing_file_is_fetched_once_and_then_read_from_disk(
     ]
     assert first.equals(second)
     assert list(tmp_path.glob("*.part")) == []
+
+
+def gameweek_fixtures(gameweek: int) -> pd.DataFrame:
+    saved = DATASETS / "gameweeks" / "2026-27" / f"GW{gameweek}_fixtures.csv"
+    return pd.read_csv(saved)
+
+
+def finished_in(gameweeks: list[pd.DataFrame], folder: Path) -> int:
+    saved = folder / "gameweeks" / "2026-27"
+    saved.mkdir(parents=True)
+    for number, fixtures in enumerate(gameweeks, start=1):
+        fixtures.to_csv(saved / f"GW{number}_fixtures.csv", index=False)
+    return finished_gameweeks(Datasets(folder, fetch=not_published), "2026-27")
+
+
+def test_counting_stops_at_the_first_unpublished_gameweek(tmp_path: Path) -> None:
+    assert finished_in([gameweek_fixtures(1), gameweek_fixtures(2)], tmp_path) == 2
+
+
+def test_counting_stops_before_a_gameweek_with_an_unfinished_fixture(
+    tmp_path: Path,
+) -> None:
+    second = gameweek_fixtures(2)
+    second.loc[second.index[second["tournament"] == "prem"][0], "finished"] = False
+
+    assert finished_in([gameweek_fixtures(1), second], tmp_path) == 1
+
+
+def test_a_gameweek_with_no_league_fixture_is_not_counted(tmp_path: Path) -> None:
+    cups_only = gameweek_fixtures(2).assign(tournament="league-cup")
+
+    assert finished_in([gameweek_fixtures(1), cups_only], tmp_path) == 1
+
+
+def test_a_download_that_fails_for_another_reason_is_an_error(tmp_path: Path) -> None:
+    def unavailable(url: str, saved: Path) -> None:
+        raise HTTPError(url, 503, "Service Unavailable", Message(), None)
+
+    with pytest.raises(HTTPError, match="503"):
+        finished_gameweeks(Datasets(tmp_path, fetch=unavailable), "2026-27")
