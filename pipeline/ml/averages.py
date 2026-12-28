@@ -30,4 +30,4 @@ def first_of_gameweek(
 ) -> pd.Series:
     """Gives a double gameweek's fixtures the first one's value, even if missing."""
     same_gameweek = [in_order[who], in_order["season"], in_order["gameweek"]]
-    return average.groupby(same_gameweek).transform(lambda values: values.iloc[0])
+    return average.groupby(same_gameweek).transform("first", skipna=False)

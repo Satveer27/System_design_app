@@ -412,6 +412,7 @@ source = { virtual = "." }
 dependencies = [
     { name = "boto3" },
     { name = "fpl-backend" },
+    { name = "joblib" },
     { name = "pandas" },
     { name = "scikit-learn" },
     { name = "scipy" },
@@ -431,6 +432,7 @@ dev = [
 requires-dist = [
     { name = "boto3", specifier = ">=1.44.15" },
     { name = "fpl-backend", editable = "../backend" },
+    { name = "joblib", specifier = ">=1.6.0" },
     { name = "pandas", specifier = ">=3.1.2" },
     { name = "scikit-learn", specifier = ">=1.10.0" },
     { name = "scipy", specifier = ">=1.18.1" },
