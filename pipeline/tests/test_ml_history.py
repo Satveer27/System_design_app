@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-from ml_data import DATASETS, history_extract
+from ml_data import DATASETS, full_history
 
 from ml.history import HISTORY_COLUMNS, add_difficulty, load_history
 from ml.sources import Datasets
@@ -28,7 +28,7 @@ def test_history_has_the_documented_columns(history: pd.DataFrame) -> None:
 
 
 def test_the_saved_extract_has_the_documented_columns() -> None:
-    assert list(history_extract().columns) == HISTORY_COLUMNS
+    assert list(full_history().columns) == HISTORY_COLUMNS
 
 
 def test_every_row_has_a_code_and_no_player_appears_twice_in_a_fixture(

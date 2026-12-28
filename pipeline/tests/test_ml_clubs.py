@@ -1,6 +1,6 @@
 import pandas as pd
 import pytest
-from ml_data import SAVED, history_extract
+from ml_data import SAVED, full_history
 
 from ml.clubs import (
     START,
@@ -14,7 +14,7 @@ LAST_GAMEWEEK = 15
 
 @pytest.fixture(scope="module")
 def history() -> pd.DataFrame:
-    return history_extract()
+    return full_history()
 
 
 @pytest.fixture(scope="module")

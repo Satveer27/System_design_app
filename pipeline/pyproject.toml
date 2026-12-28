@@ -5,6 +5,7 @@ requires-python = ">=3.13,<3.14"
 dependencies = [
     "boto3>=1.44.15",
     "fpl-backend",
+    "joblib>=1.6.0",
     "pandas>=3.1.2",
     "scikit-learn>=1.10.0",
     "scipy>=1.18.1",
@@ -31,7 +32,7 @@ ignore_missing_imports = true
 
 # These packages ship without type hints.
 [[tool.mypy.overrides]]
-module = ["boto3", "botocore.*", "moto", "pandas", "sklearn.*", "scipy.*"]
+module = ["boto3", "botocore.*", "moto", "pandas", "sklearn.*", "scipy.*", "joblib"]
 ignore_missing_imports = true
 
 [tool.uv.sources]
