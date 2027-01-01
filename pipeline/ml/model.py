@@ -1,6 +1,7 @@
 """Model Version v1: trains the club and player models and predicts a gameweek."""
 
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 import joblib
@@ -10,6 +11,13 @@ from ml.clubs import ConcededModel, club_features, fit_conceded, predict_concede
 from ml.players import POSITIONS_OF, StatModel, fit_stat, player_features
 from ml.points import expected_points_by_part
 
+VERSION = "v1"
+SUMMARY = (
+    "Eight Poisson regressions (goals, assists, saves, bonus, defensive contribution, "
+    "cards, 60 minutes, and goals conceded per club), turned into points with FPL's "
+    "scoring rules."
+)
+RELEASED_ON = date(2026, 12, 19)
 PLAYER_GAMEWEEK = ["season", "gameweek", "code"]
 COUNT_NAMES = {
     "goals_scored": "expected_goals",

@@ -73,7 +73,9 @@ HISTORY_COLUMNS = [
     *STAT_COLUMNS,
 ]
 FIXTURE = ["season", "gameweek", "fixture"]
+CURRENT_SEASON = "2026-27"
 LAST_GAMEWEEK = 38
+HISTORY_CLUB_NAMES = {"Ipswich Town": "Ipswich"}
 SHORT_POSITION = {
     "Goalkeeper": "GK",
     "Defender": "DEF",
@@ -122,7 +124,7 @@ def load_results(datasets: Datasets, season: str, gameweek: int) -> pd.DataFrame
     home = results[[*shown, "home_team"]].rename(columns={"home_team": "team_code"})
     away = results[[*shown, "away_team"]].rename(columns={"away_team": "team_code"})
     sides = pd.concat([home.assign(was_home=True), away.assign(was_home=False)])
-    names = teams.set_index("code")["name"].replace("Ipswich Town", "Ipswich")
+    names = teams.set_index("code")["name"].replace(HISTORY_CLUB_NAMES)
     return sides.assign(club=sides["team_code"].map(names))
 
 

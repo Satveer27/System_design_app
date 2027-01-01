@@ -31,7 +31,7 @@ backend/
     unit/              # services and rules, no DB
     api/               # endpoint tests with httpx AsyncClient
 pipeline/
-  dags/                # Airflow DAGs: hourly sync (with the pre-deadline snapshot), post-gameweek, backfill
+  dags/                # Airflow DAGs: hourly sync (with the pre-deadline snapshot), post-gameweek, weekly model, backfill
   tasks/               # plain Python functions the DAGs call, tested without Airflow
 ```
 
