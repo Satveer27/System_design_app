@@ -44,7 +44,14 @@ from ml.model_store import ModelStore
 from tasks.load_clubs_gameweeks import load_clubs_gameweeks
 from tasks.load_players import load_players
 from tasks.raw_store import RawStore
-from tasks.weekly_model import Decision, check_gameweek, save_history, train
+from tasks.weekly_model import (
+    Decision,
+    check_gameweek,
+    gameweek_rows,
+    goes_on,
+    save_history,
+    train,
+)
 
 SEASON = "2026-27"
 NOW = datetime(2026, 8, 25, 9, 0, tzinfo=UTC)
@@ -321,6 +328,46 @@ async def test_waits_for_the_stats_of_a_finished_fixture(
 
 
 @pytest.mark.usefixtures("gameweek_1_played")
+async def test_waits_while_a_finished_fixture_has_the_stats_stored_in_play(
+    db_session: AsyncSession, store: RawStore
+) -> None:
+    """The fixture's rows were stored during play, before bonus points were given,
+    and the fixture load has since marked it finished."""
+    final = PlayerFixtureStats.fixture_id == 10
+    bonus = dict(
+        (
+            await db_session.execute(
+                select(PlayerFixtureStats.player_id, PlayerFixtureStats.bonus).where(
+                    final
+                )
+            )
+        ).all()
+    )
+    assert sum(bonus.values()) > 0
+    await db_session.execute(
+        update(PlayerFixtureStats)
+        .where(final)
+        .values(bonus=0, minutes=PlayerFixtureStats.minutes / 2)
+    )
+
+    assert await check_gameweek(db_session, NOW) is Decision.STOP
+
+    await db_session.execute(update(Fixture).values(stats_complete=False))
+    await run_after_hourly_sync(db_session, store)
+    await make_current(db_session, 1)
+
+    assert await check_gameweek(db_session, NOW) is Decision.TRAIN
+
+
+def test_every_finished_fixture_of_the_history_has_bonus_points(
+    history: pd.DataFrame,
+) -> None:
+    bonus = history.groupby(["season", "gameweek", "fixture"])["bonus"].sum()
+
+    assert (bonus > 0).all()
+
+
+@pytest.mark.usefixtures("gameweek_1_played")
 async def test_does_not_wait_for_fpl_to_check_the_data(
     db_session: AsyncSession,
 ) -> None:
@@ -425,6 +472,24 @@ async def test_before_the_first_gameweek_only_the_deadline_counts(
     await set_next_deadline(db_session, NOW + time_left)
 
     assert await check_gameweek(db_session, NOW) is decision
+
+
+@pytest.mark.usefixtures("gameweek_1_played")
+@pytest.mark.parametrize(
+    ("finished", "time_left", "expected"),
+    [
+        (True, timedelta(days=3), True),
+        (False, timedelta(hours=5), True),
+        (False, timedelta(days=3), False),
+    ],
+)
+async def test_the_later_tasks_run_unless_the_decision_is_to_stop(
+    db_session: AsyncSession, finished: bool, time_left: timedelta, expected: bool
+) -> None:
+    await update_fixture(db_session, 10, finished=finished)
+    await set_next_deadline(db_session, NOW + time_left)
+
+    assert await goes_on(db_session, NOW) is expected
 
 
 # save_history
@@ -681,11 +746,7 @@ async def test_saving_writes_only_under_the_history(
 
 
 async def test_a_double_gameweek_has_a_row_for_each_fixture(
-    db_session: AsyncSession,
-    store: RawStore,
-    history_store: HistoryStore,
-    s3: BaseClient,
-    fpl: Fpl,
+    db_session: AsyncSession, store: RawStore, fpl: Fpl
 ) -> None:
     players = saved_players()
     single = [
@@ -697,9 +758,9 @@ async def test_a_double_gameweek_has_a_row_for_each_fixture(
     play_moved_fixture_in_gameweek_1(fpl)
     await play_gameweek_1(db_session, store)
 
-    await save_history(db_session, history_store, NOW)
+    saved = await gameweek_rows(db_session, 1)
 
-    saved = saved_gameweek(s3, 1)
+    assert list(saved.columns) == HISTORY_COLUMNS
     assert MOVED_FIXTURE in set(saved["fixture"])
     for player in DOUBLE_PLAYERS:
         rows = saved[saved["id"] == player]
@@ -747,8 +808,8 @@ def saved_history(history: pd.DataFrame, history_store: HistoryStore) -> pd.Data
     rows = history[
         (history["season"] == SEASON) & (history["gameweek"] <= TRAINED_GAMEWEEKS)
     ]
-    for gameweek, gameweek_rows in rows.groupby("gameweek"):
-        history_store.write_gameweek(SEASON, int(gameweek), gameweek_rows)
+    for gameweek, one_gameweek in rows.groupby("gameweek"):
+        history_store.write_gameweek(SEASON, int(gameweek), one_gameweek)
     return rows
 
 

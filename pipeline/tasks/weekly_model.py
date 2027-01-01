@@ -85,13 +85,21 @@ async def is_predicted(session: AsyncSession, gameweek: int) -> bool:
 
 
 async def has_ended(session: AsyncSession, gameweek: int) -> bool:
-    """Whether the gameweek has fixtures and each is finished with stats stored."""
-    has_stats = exists().where(PlayerFixtureStats.fixture_id == Fixture.id)
-    fixtures = await session.execute(
-        select(Fixture.finished, has_stats).where(Fixture.gameweek_id == gameweek)
+    """Whether the gameweek has fixtures and each is finished with its final stats
+    stored: a player of the fixture has bonus points."""
+    has_bonus = exists().where(
+        PlayerFixtureStats.fixture_id == Fixture.id, PlayerFixtureStats.bonus > 0
     )
-    done = [bool(finished and stored) for finished, stored in fixtures]
+    fixtures = await session.execute(
+        select(Fixture.finished, has_bonus).where(Fixture.gameweek_id == gameweek)
+    )
+    done = [bool(finished and final) for finished, final in fixtures]
     return bool(done) and all(done)
+
+
+async def goes_on(session: AsyncSession, now: datetime) -> bool:
+    """Whether the tasks after `check_gameweek` run."""
+    return await check_gameweek(session, now) is not Decision.STOP
 
 
 async def save_history(
@@ -232,12 +240,7 @@ def run_with_database[T](step: Callable[[AsyncSession], Awaitable[T]]) -> T:
 
 
 def check_gameweek_task() -> bool:
-    """Whether the tasks after it run."""
-
-    async def goes_on(session: AsyncSession) -> bool:
-        return await check_gameweek(session, utc_now()) is not Decision.STOP
-
-    return run_with_database(goes_on)
+    return run_with_database(lambda session: goes_on(session, utc_now()))
 
 
 def save_history_task() -> None:
