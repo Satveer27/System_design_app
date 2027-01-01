@@ -38,6 +38,20 @@ A plain `docker compose stop` also stops the database and Redis.
 
 The `failing` DAG always fails, to check the Discord alert set by `DISCORD_WEBHOOK_URL`.
 
+## Uploading the model's history
+
+The model trains on the history under `ml/history/` in the S3 bucket. Run this once to fill it from
+the public datasets, with `S3_BUCKET`, `AWS_REGION`, `AWS_ACCESS_KEY_ID` and
+`AWS_SECRET_ACCESS_KEY` of the real bucket set in the root `.env` or the shell:
+
+    cd pipeline
+    uv run python -m scripts.upload_history --dry-run
+    uv run python -m scripts.upload_history
+
+The first command lists the files and writes nothing. The list ends at the last finished gameweek
+of 2026-27. The second uploads them, replacing files that exist. Each run downloads the datasets
+again, and no key outside `ml/history/` is written.
+
 ## Deploying the API and Airflow
 
 The API runs on the Oracle server at `https://api.fplanalytics.app`, as the services in

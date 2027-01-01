@@ -48,15 +48,15 @@ def expected_points_by_part(rows: pd.DataFrame) -> pd.DataFrame:
     position = rows["position"].map(POSITIONS)
     sixty = rows["sixty_minutes"].clip(upper=1)
     loses_points_for_goals = rows["position"].isin(["GK", "DEF"])
+    goal_points = position.map(GOAL_POINTS).astype(int)
+    clean_sheet_points = position.map(CLEAN_SHEET_POINTS).astype(int)
     conceded_sets = expected_sets(rows["expected_conceded"], GOALS_CONCEDED_PER_POINT)
     return pd.DataFrame(
         {
             "playing": rows["expected_to_play"] + sixty,
-            "goals": rows["goals_scored"] * position.map(GOAL_POINTS),
+            "goals": rows["goals_scored"] * goal_points,
             "assists": rows["assists"] * ASSIST_POINTS,
-            "clean_sheet": (
-                rows["clean_sheet_chance"] * sixty * position.map(CLEAN_SHEET_POINTS)
-            ),
+            "clean_sheet": rows["clean_sheet_chance"] * sixty * clean_sheet_points,
             "saves": expected_sets(rows["saves"], SAVES_PER_POINT),
             "goals_conceded": -conceded_sets * sixty * loses_points_for_goals,
             "bonus": rows["bonus"],

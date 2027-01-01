@@ -753,6 +753,13 @@ Clubs are ordered by points, goal difference, goals for, then club id. The table
 - **The committed test history is every row, replacing the #134 extract (trade-off).** Options: a subset, or all 96,705 rows. The player models train on every row a player played in, and their averages also read the rows he missed, so matching the notebook to 6 decimals needs the whole history. Given up: a 2.9 MB file in the repository.
 - **Gameweek 15 is compared with the notebook run with its double gameweek average corrected (trade-off).** Options: that, or the notebook as written, which needs a test tolerance of about 0.003 or the leak fixed in #134 put back. As written, 294 of 683 players differ, by at most 0.0027 points. Given up: the reference values are not what the notebook file prints.
 
+## #137 Model history in S3
+
+- **The history is Parquet, written with `pyarrow` (no trade-off).** The issue names `.parquet` files, and pandas needs an engine for them.
+- **With `pyarrow` installed, pandas stores strings in it (no trade-off, a library behaviour).** An empty string column then stays a string column through `map`, so `expected_points_by_part` casts the mapped points to numbers.
+- **Finished gameweeks are counted from FPL-Elo-Insights (trade-off).** Options: the database, the `finished` column of vaastav's season `fixtures.csv`, a number typed by the operator, or FPL-Elo-Insights' file for each gameweek. The command runs on Sat's computer, so it has no production database. On 2026-12-28 vaastav's file showed gameweeks 1 to 10 as finished and was last changed on 2026-11-24; FPL-Elo-Insights showed gameweek 17 finished. Given up: a league fixture left unfinished in a gameweek's file stops the count there.
+- **The datasets are downloaded into a temporary folder on every run (trade-off).** Options: that, or a kept folder. `Datasets` never refreshes a saved file, so a kept folder would miss later gameweeks and corrections. Given up: time; one upload run to a faked S3 took 116 s when it built 10 gameweeks of 2026-27.
+- **`HistoryStore` is in `pipeline/ml/` and shares `s3_client` with `RawStore` (no trade-off).** The issue's area, and one place that builds the S3 client.
 ## #142: Predictions API
 
 **Where the player's details come from (trade-off).** A prediction is joined to the stored player by

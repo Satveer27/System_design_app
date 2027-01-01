@@ -22,6 +22,9 @@ his `id` changes. Later steps read and write these columns:
                                    total_points
 """
 
+from http import HTTPStatus
+from urllib.error import HTTPError
+
 import pandas as pd
 
 from ml.sources import Datasets
@@ -70,6 +73,7 @@ HISTORY_COLUMNS = [
     *STAT_COLUMNS,
 ]
 FIXTURE = ["season", "gameweek", "fixture"]
+LAST_GAMEWEEK = 38
 SHORT_POSITION = {
     "Goalkeeper": "GK",
     "Defender": "DEF",
@@ -120,6 +124,26 @@ def load_results(datasets: Datasets, season: str, gameweek: int) -> pd.DataFrame
     sides = pd.concat([home.assign(was_home=True), away.assign(was_home=False)])
     names = teams.set_index("code")["name"].replace("Ipswich Town", "Ipswich")
     return sides.assign(club=sides["team_code"].map(names))
+
+
+def is_finished(datasets: Datasets, season: str, gameweek: int) -> bool:
+    """Whether the gameweek is published and every league fixture in it has finished."""
+    try:
+        results = datasets.gameweek_file(season, gameweek, "fixtures")
+    except HTTPError as error:
+        if error.code == HTTPStatus.NOT_FOUND:
+            return False
+        raise
+    league = results[results["tournament"] == "prem"]
+    return not league.empty and bool(league["finished"].all())
+
+
+def finished_gameweeks(datasets: Datasets, season: str) -> int:
+    """The number of gameweeks, counted from 1, that have finished."""
+    gameweek = 0
+    while gameweek < LAST_GAMEWEEK and is_finished(datasets, season, gameweek + 1):
+        gameweek += 1
+    return gameweek
 
 
 def load_current_gameweek(
