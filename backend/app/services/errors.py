@@ -157,3 +157,12 @@ class UnknownFplTeamError(ServiceError):
 
     def __init__(self) -> None:
         super().__init__("FPL has no team with this ID")
+
+
+class NoPredictionsError(ServiceError):
+    """No stored prediction matches the request."""
+
+    code = "no_predictions"
+
+    def __init__(self) -> None:
+        super().__init__("No predictions yet")

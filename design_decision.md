@@ -752,3 +752,30 @@ Clubs are ordered by points, goal difference, goals for, then club id. The table
 - **The model is saved with `joblib` (trade-off).** Options: `joblib` (already installed with scikit-learn), or `skops`, which loads without running code but is a new dependency. Given up: loading a model file runs what is in it, so only files the pipeline wrote may be loaded.
 - **The committed test history is every row, replacing the #134 extract (trade-off).** Options: a subset, or all 96,705 rows. The player models train on every row a player played in, and their averages also read the rows he missed, so matching the notebook to 6 decimals needs the whole history. Given up: a 2.9 MB file in the repository.
 - **Gameweek 15 is compared with the notebook run with its double gameweek average corrected (trade-off).** Options: that, or the notebook as written, which needs a test tolerance of about 0.003 or the leak fixed in #134 put back. As written, 294 of 683 players differ, by at most 0.0027 points. Given up: the reference values are not what the notebook file prints.
+
+## #142: Predictions API
+
+**Where the player's details come from (trade-off).** A prediction is joined to the stored player by
+his permanent code. `PlayerSummary`, the filters and the order of positions use what FPL says about
+him now; points, parts and the Best Squad's price use what was stored with the prediction.
+- Current details: the same figures as every other page, but a price can have changed since the Best
+  Squad was picked, so the 15 summaries need not add up to `best_squad.price`.
+- Details as predicted: always consistent with the solver, but the stored row has no name, status or
+  season totals to build a `PlayerSummary` from.
+- The price of the Best Squad is summed from the predictions, so it stays within the budget it was
+  picked under. A predicted player who is no longer stored is left out.
+
+**Full list in one response (trade-off).** `limit` is optional and there is no paging, as the
+contract sets. The page gets every player in one request; the response is 537 KB for 675 players and
+took a median 116 to 124 ms on the dev machine (100 requests, three runs, local uvicorn and
+PostgreSQL).
+
+**Ruled-out players (no trade-off).** Zeros are applied when the row is read, sorting and team totals
+included, because a stored prediction is never overwritten.
+
+**When predictions are locked (trade-off).** `locked` is false only while the predicted gameweek is
+the next gameweek stored by the hourly sync and its deadline is ahead. The `gameweeks` table has no
+season, so after FPL publishes a new season a deadline alone would unlock the old gameweek 38.
+- Next gameweek and deadline: no schema change. `deadline_time` still shows the new season's date for
+  that gameweek number until the first new prediction.
+- Storing the deadline or season with each gameweek: exact, but needs a migration.
