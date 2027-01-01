@@ -19,6 +19,7 @@ TAGS = {
     "Plans",
     "tier lists",
     "favourites",
+    "predictions",
     "health",
 }
 

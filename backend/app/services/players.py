@@ -83,17 +83,22 @@ async def list_players(
     if max_price is not None:
         filtered = filtered.where(Player.price <= max_price)
     if name is not None:
-        filtered = filtered.where(
-            Player.web_name.icontains(name, autoescape=True)
-            | Player.first_name.icontains(name, autoescape=True)
-            | Player.second_name.icontains(name, autoescape=True)
-        )
+        filtered = filtered.where(name_contains(name))
     total = await session.scalar(select(func.count()).select_from(filtered.subquery()))
     page = filtered.order_by(*sort_order(sort, order)).limit(limit).offset(offset)
     return PlayerList(
         items=await summaries(session, page),
         total=total or 0,
         data_updated_at=await data_updated_at(session),
+    )
+
+
+def name_contains(text: str) -> ColumnElement[bool]:
+    """Matches a player whose web, first or second name contains the text."""
+    return (
+        Player.web_name.icontains(text, autoescape=True)
+        | Player.first_name.icontains(text, autoescape=True)
+        | Player.second_name.icontains(text, autoescape=True)
     )
 
 

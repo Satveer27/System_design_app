@@ -760,3 +760,29 @@ Clubs are ordered by points, goal difference, goals for, then club id. The table
 - **Finished gameweeks are counted from FPL-Elo-Insights (trade-off).** Options: the database, the `finished` column of vaastav's season `fixtures.csv`, a number typed by the operator, or FPL-Elo-Insights' file for each gameweek. The command runs on Sat's computer, so it has no production database. On 2026-12-28 vaastav's file showed gameweeks 1 to 10 as finished and was last changed on 2026-11-24; FPL-Elo-Insights showed gameweek 17 finished. Given up: a league fixture left unfinished in a gameweek's file stops the count there.
 - **The datasets are downloaded into a temporary folder on every run (trade-off).** Options: that, or a kept folder. `Datasets` never refreshes a saved file, so a kept folder would miss later gameweeks and corrections. Given up: time; one upload run to a faked S3 took 116 s when it built 10 gameweeks of 2026-27.
 - **`HistoryStore` is in `pipeline/ml/` and shares `s3_client` with `RawStore` (no trade-off).** The issue's area, and one place that builds the S3 client.
+## #142: Predictions API
+
+**Where the player's details come from (trade-off).** A prediction is joined to the stored player by
+his permanent code. `PlayerSummary`, the filters and the order of positions use what FPL says about
+him now; points, parts and the Best Squad's price use what was stored with the prediction.
+- Current details: the same figures as every other page, but a price can have changed since the Best
+  Squad was picked, so the 15 summaries need not add up to `best_squad.price`.
+- Details as predicted: always consistent with the solver, but the stored row has no name, status or
+  season totals to build a `PlayerSummary` from.
+- The price of the Best Squad is summed from the predictions, so it stays within the budget it was
+  picked under. A predicted player who is no longer stored is left out.
+
+**Full list in one response (trade-off).** `limit` is optional and there is no paging, as the
+contract sets. The page gets every player in one request; the response is 537 KB for 675 players and
+took a median 116 to 124 ms on the dev machine (100 requests, three runs, local uvicorn and
+PostgreSQL).
+
+**Ruled-out players (no trade-off).** Zeros are applied when the row is read, sorting and team totals
+included, because a stored prediction is never overwritten.
+
+**When predictions are locked (trade-off).** `locked` is false only while the predicted gameweek is
+the next gameweek stored by the hourly sync and its deadline is ahead. The `gameweeks` table has no
+season, so after FPL publishes a new season a deadline alone would unlock the old gameweek 38.
+- Next gameweek and deadline: no schema change. `deadline_time` still shows the new season's date for
+  that gameweek number until the first new prediction.
+- Storing the deadline or season with each gameweek: exact, but needs a migration.
