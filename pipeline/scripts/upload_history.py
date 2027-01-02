@@ -8,12 +8,11 @@ from tempfile import TemporaryDirectory
 import pandas as pd
 from app.config import S3Settings
 
-from ml.history import finished_gameweeks, load_history
+from ml.history import CURRENT_SEASON, finished_gameweeks, load_history
 from ml.history_store import HistoryStore, history_key
 from ml.sources import Datasets
 
 PAST_SEASONS = ["2023-24", "2024-25", "2025-26"]
-CURRENT_SEASON = "2026-27"
 SEASONS_WITH_INJURY_NEWS = {"2025-26": 38}
 
 

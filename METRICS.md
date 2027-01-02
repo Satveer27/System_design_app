@@ -14,6 +14,12 @@ session; nothing is estimated.
 
 ## Entries
 
+### 2027-01-01: peak memory of the weekly `train` task (#139)
+- **Before:** no figure: the task is new
+- **After:** 578 MiB peak resident memory of the process (574, 576 and 578 MiB in 3 runs), of which 246 to 247 MiB is in use after the imports and before training starts; one run took 46 to 61 s
+- **Method:** `resource.getrusage(RUSAGE_SELF).ru_maxrss` at the end of a throwaway script that calls `tasks.weekly_model.train` once, in a new `python` process in a container of the `fpl-airflow` image (built from `pipeline/Dockerfile`) with this branch's `tasks`, `ml` and `app` mounted. The history was the 96,705 rows of `pipeline/tests/fixtures/ml/history.csv.gz` (2023-24 to gameweek 15 of 2026-27), uploaded to a `motoserver/moto:5.2.6` S3 emulator as 3 season files and 15 gameweek files; the model was saved to the emulator and the training run written to the slot's PostgreSQL, then rolled back. The script replaced `check_gameweek` with one that always trains. On the dev machine (x86), 3 runs. The Airflow task runner's own memory is not included
+- **Change:** the `weekly_model` DAG's `train` task reads the whole history from S3, trains Model Version v1 and saves it
+
 ### 2026-12-27: time to give a double gameweek's fixtures one average (#135)
 - **Before:** 9.299 s for one call
 - **After:** 0.036 s for one call, with identical output

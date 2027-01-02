@@ -27,6 +27,7 @@ x-airflow: &airflow
     - ./backend/app:/opt/airflow/pipeline/app:ro
     - ./pipeline/config:/opt/airflow/pipeline/config:ro
     - ./pipeline/dags:/opt/airflow/pipeline/dags:ro
+    - ./pipeline/ml:/opt/airflow/pipeline/ml:ro
     - ./pipeline/tasks:/opt/airflow/pipeline/tasks:ro
     - airflow-logs:/opt/airflow/logs
   depends_on:
