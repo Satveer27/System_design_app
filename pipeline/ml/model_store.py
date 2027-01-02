@@ -17,7 +17,7 @@ PREFIX = "ml/models/"
 
 
 class ModelStoreError(Exception):
-    """A model could not be saved."""
+    """A model could not be saved or read."""
 
 
 def model_key(version: str, season: str, gameweek: int) -> str:
@@ -43,3 +43,14 @@ class ModelStore:
         except (BotoCoreError, ClientError) as error:
             raise ModelStoreError(f"Could not save {key}: {error}") from error
         return key
+
+    def load(self, key: str) -> model.Model:
+        """Reads the model saved under the key. Loading runs code from the file."""
+        try:
+            body = self._s3.get_object(Bucket=self._bucket, Key=key)["Body"].read()
+        except (BotoCoreError, ClientError) as error:
+            raise ModelStoreError(f"Could not read {key}: {error}") from error
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "model.joblib"
+            path.write_bytes(body)
+            return model.load(path)
