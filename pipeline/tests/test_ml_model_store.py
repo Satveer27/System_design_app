@@ -72,3 +72,21 @@ def test_a_failed_save_is_reported(
         model_store.save(fitted, "v1", SEASON, 3)
 
     assert isinstance(error.value.__cause__, ClientError)
+
+
+def test_a_model_that_was_saved_is_read_back(
+    fitted: Model, model_store: ModelStore
+) -> None:
+    key = model_store.save(fitted, "v1", SEASON, 3)
+
+    loaded = model_store.load(key)
+
+    assert loaded.stats.keys() == fitted.stats.keys()
+    assert (loaded.club.typical == fitted.club.typical).all()
+
+
+def test_a_missing_model_is_reported(model_store: ModelStore) -> None:
+    with pytest.raises(ModelStoreError, match="gw9.joblib") as error:
+        model_store.load(model_key("v1", SEASON, 9))
+
+    assert isinstance(error.value.__cause__, ClientError)

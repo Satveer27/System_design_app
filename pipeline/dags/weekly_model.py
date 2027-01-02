@@ -1,5 +1,6 @@
-"""Saves an ended gameweek to the training history and trains the model, checked every
-hour twenty minutes after the player stats are stored."""
+"""Saves an ended gameweek to the training history, trains and checks the model,
+predicts the next gameweek and picks its teams, checked every hour twenty minutes after
+the player stats are stored."""
 
 from datetime import UTC, datetime, timedelta
 
@@ -26,5 +27,16 @@ with DAG(
         task_id="save_history", python_callable=weekly_model.save_history_task
     )
     train = PythonOperator(task_id="train", python_callable=weekly_model.train_task)
+    check_model = PythonOperator(
+        task_id="check_model", python_callable=weekly_model.check_model_task
+    )
+    predict = PythonOperator(
+        task_id="predict",
+        python_callable=weekly_model.predict_task,
+        op_args=[check_model.output],
+    )
+    pick_teams = PythonOperator(
+        task_id="pick_teams", python_callable=weekly_model.pick_teams_task
+    )
 
-    check_gameweek >> save_history >> train
+    check_gameweek >> save_history >> train >> check_model >> predict >> pick_teams
