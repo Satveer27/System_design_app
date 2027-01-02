@@ -280,7 +280,10 @@ async def check_model(
             )
             continue
         if failures:
-            used = f"Using the one trained up to gameweek {run.last_gameweek}."
+            used = (
+                f"Using the one trained up to {run.season} "
+                f"gameweek {run.last_gameweek}."
+            )
             send_alert("\n".join([*failures, used]))
         return run.id
     raise ValueError(
@@ -372,11 +375,12 @@ async def predict(
     history_store: HistoryStore,
     model_store: ModelStore,
     training_run_id: int | None,
-    now: datetime,
+    clock: Callable[[], datetime],
 ) -> None:
     """Stores the training run's prediction of every player with a fixture in the next
-    gameweek, then commits. Does nothing without a run or if there is nothing to
-    predict."""
+    gameweek, then commits if its deadline is still ahead. Does nothing without a run
+    or if there is nothing to predict."""
+    now = clock()
     if training_run_id is None or await check_gameweek(session, now) is Decision.STOP:
         return
     run = await session.get_one(TrainingRun, training_run_id)
@@ -387,7 +391,8 @@ async def predict(
         prediction_of(players[values["code"]], values, run.id, now)
         for values in predictions.to_dict("records")
     )
-    await session.commit()
+    gameweek = int(predictions["gameweek"].iloc[0])
+    await commit_before_deadline(session, gameweek, clock)
 
 
 def prediction_of(
@@ -411,10 +416,11 @@ def prediction_of(
     )
 
 
-async def pick_teams(session: AsyncSession, now: datetime) -> None:
+async def pick_teams(session: AsyncSession, clock: Callable[[], datetime]) -> None:
     """Replaces the next gameweek's teams with ones picked from its predictions, then
-    commits. Does nothing without predictions or after the deadline."""
-    upcoming = await open_gameweek(session, now)
+    commits if its deadline is still ahead. Does nothing without predictions or after
+    the deadline."""
+    upcoming = await open_gameweek(session, clock())
     if upcoming is None or not await is_predicted(session, upcoming.id):
         return
     players = await predicted_players(session, upcoming.id)
@@ -440,7 +446,22 @@ async def pick_teams(session: AsyncSession, now: datetime) -> None:
         for team, chosen in picked.items()
         for player in chosen.to_dict("records")
     )
-    await session.commit()
+    await commit_before_deadline(session, upcoming.id, clock)
+
+
+async def commit_before_deadline(
+    session: AsyncSession, gameweek: int, clock: Callable[[], datetime]
+) -> None:
+    """Writes the pending rows, then commits them if the gameweek's deadline is still
+    ahead and rolls them back otherwise."""
+    await session.flush()
+    deadline = await session.execute(
+        select(Gameweek.deadline_time).where(Gameweek.id == gameweek)
+    )
+    if clock() < deadline.scalar_one():
+        await session.commit()
+    else:
+        await session.rollback()
 
 
 async def predicted_players(session: AsyncSession, gameweek: int) -> pd.DataFrame:
@@ -505,10 +526,10 @@ def predict_task(training_run_id: int | None) -> None:
     history_store, model_store = HistoryStore(settings), ModelStore(settings)
     run_with_database(
         lambda session: predict(
-            session, history_store, model_store, training_run_id, utc_now()
+            session, history_store, model_store, training_run_id, utc_now
         )
     )
 
 
 def pick_teams_task() -> None:
-    run_with_database(lambda session: pick_teams(session, utc_now()))
+    run_with_database(lambda session: pick_teams(session, utc_now))

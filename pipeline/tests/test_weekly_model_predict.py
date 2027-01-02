@@ -1,8 +1,9 @@
 """The second half of the weekly model job: check the model, predict and pick teams."""
 
 from collections import Counter
+from collections.abc import Callable
 from copy import deepcopy
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -20,10 +21,11 @@ from app.models import (
 )
 from app.rules.squad import Slot, SquadPlayer, check_squad
 from botocore.client import BaseClient
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, event, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from test_post_gameweek import saved_fixtures
 from test_weekly_model import (
+    FAR_DEADLINE,
     NOW,
     SEASON,
     add_training_run,
@@ -66,6 +68,24 @@ AFTER_DEADLINE = NOW + timedelta(days=4)
 PREDICTION_COLUMNS = [column.name for column in Prediction.__table__.columns]
 PARTS = [name for name in PREDICTION_COLUMNS if name.endswith("_points")]
 PARTS.remove("expected_points")
+
+
+def clock_at(time: datetime) -> Callable[[], datetime]:
+    return lambda: time
+
+
+def clock_passing_during_write(
+    session: AsyncSession, passed: datetime
+) -> Callable[[], datetime]:
+    """A clock that reads `NOW` until the session writes rows, then `passed`."""
+    time = NOW
+
+    def advance(*_: object) -> None:
+        nonlocal time
+        time = passed
+
+    event.listen(session.sync_session, "after_flush", advance)
+    return lambda: time
 
 
 @pytest.fixture(scope="module")
@@ -146,7 +166,7 @@ async def predicted(
     model_store: ModelStore,
     run_id: int,
 ) -> None:
-    await predict(db_session, history_store, model_store, run_id, NOW)
+    await predict(db_session, history_store, model_store, run_id, clock_at(NOW))
 
 
 async def predictions(session: AsyncSession) -> dict[int, Prediction]:
@@ -210,7 +230,7 @@ async def test_the_later_tasks_run_while_the_teams_are_missing(
     assert await check_gameweek(db_session, NOW) is Decision.STOP
     assert await goes_on(db_session, NOW)
 
-    await pick_teams(db_session, NOW)
+    await pick_teams(db_session, clock_at(NOW))
 
     assert not await goes_on(db_session, NOW)
 
@@ -259,6 +279,7 @@ async def test_a_run_that_fails_the_checks_gives_way_to_the_one_before(
     assert used == previous
     (alert,) = alerts
     assert "gameweek 2" in alert
+    assert f"Using the one trained up to {SEASON} gameweek 1." in alert
     assert "above 25 points" in alert
 
 
@@ -409,7 +430,7 @@ async def test_only_a_player_fpl_rules_out_is_marked(
             .values(status=status, chance_of_playing_next_round=chance)
         )
 
-    await predict(db_session, history_store, model_store, run_id, NOW)
+    await predict(db_session, history_store, model_store, run_id, clock_at(NOW))
 
     stored = await predictions(db_session)
     assert stored[ruled_out].ruled_out
@@ -427,7 +448,7 @@ async def test_a_club_without_a_fixture_has_no_predictions(
     postponed = next(f for f in saved_fixtures() if f["event"] == NEXT_GAMEWEEK)
     await update_fixture(db_session, postponed["id"], gameweek_id=None)
 
-    await predict(db_session, history_store, model_store, run_id, NOW)
+    await predict(db_session, history_store, model_store, run_id, clock_at(NOW))
 
     blank = {postponed["team_h"], postponed["team_a"]}
     assert set(await predictions(db_session)) == players_of(
@@ -444,7 +465,7 @@ async def test_a_double_gameweek_gives_one_prediction_for_both_fixtures(
     extra = next(f for f in saved_fixtures() if f["event"] == NEXT_GAMEWEEK + 1)
     await update_fixture(db_session, extra["id"], gameweek_id=NEXT_GAMEWEEK)
 
-    await predict(db_session, history_store, model_store, run_id, NOW)
+    await predict(db_session, history_store, model_store, run_id, clock_at(NOW))
 
     stored = await predictions(db_session)
     doubled = players_of({extra["team_h"], extra["team_a"]})
@@ -464,7 +485,7 @@ async def test_nothing_is_predicted_without_a_run_or_after_the_deadline(
     run = await add_run(db_session, model_store, fitted)
     used, now = (None, NOW) if missing == "run" else (run, AFTER_DEADLINE)
 
-    await predict(db_session, history_store, model_store, used, now)
+    await predict(db_session, history_store, model_store, used, clock_at(now))
 
     assert await predictions(db_session) == {}
 
@@ -479,7 +500,7 @@ async def test_predictions_that_fail_the_checks_are_not_stored(
     run = await add_run(db_session, model_store, broken)
 
     with pytest.raises(ValueError, match="above 25 points"):
-        await predict(db_session, history_store, model_store, run, NOW)
+        await predict(db_session, history_store, model_store, run, clock_at(NOW))
 
     assert await predictions(db_session) == {}
 
@@ -493,11 +514,26 @@ async def test_predicting_again_changes_nothing(
 ) -> None:
     first = await stored_rows(db_session)
 
-    await predict(
-        db_session, history_store, model_store, run_id, NOW + timedelta(hours=1)
-    )
+    later = clock_at(NOW + timedelta(hours=1))
+    await predict(db_session, history_store, model_store, run_id, later)
 
     assert await stored_rows(db_session) == first
+
+
+@pytest.mark.parametrize("passed", [FAR_DEADLINE, AFTER_DEADLINE])
+async def test_no_predictions_are_stored_if_the_deadline_passes_while_predicting(
+    db_session: AsyncSession,
+    history_store: HistoryStore,
+    model_store: ModelStore,
+    run_id: int,
+    passed: datetime,
+) -> None:
+    await db_session.commit()
+    clock = clock_passing_during_write(db_session, passed)
+
+    await predict(db_session, history_store, model_store, run_id, clock)
+
+    assert await predictions(db_session) == {}
 
 
 # pick_teams
@@ -505,7 +541,7 @@ async def test_predicting_again_changes_nothing(
 
 @pytest.mark.usefixtures("predicted")
 async def test_both_teams_are_stored(db_session: AsyncSession) -> None:
-    await pick_teams(db_session, NOW)
+    await pick_teams(db_session, clock_at(NOW))
 
     stored = await teams(db_session)
     assert {gameweek for gameweek, *_ in stored} == {NEXT_GAMEWEEK}
@@ -538,10 +574,10 @@ async def test_both_teams_are_stored(db_session: AsyncSession) -> None:
 
 @pytest.mark.usefixtures("predicted")
 async def test_picking_again_gives_the_same_teams(db_session: AsyncSession) -> None:
-    await pick_teams(db_session, NOW)
+    await pick_teams(db_session, clock_at(NOW))
     first = await teams(db_session)
 
-    await pick_teams(db_session, NOW)
+    await pick_teams(db_session, clock_at(NOW))
 
     assert await teams(db_session) == first
 
@@ -563,7 +599,7 @@ async def test_picking_replaces_only_the_next_gameweeks_teams(
         )
     await db_session.flush()
 
-    await pick_teams(db_session, NOW)
+    await pick_teams(db_session, clock_at(NOW))
 
     stored = await teams(db_session)
     assert [row for row in stored if row[2] == 1] == [
@@ -575,16 +611,34 @@ async def test_picking_replaces_only_the_next_gameweeks_teams(
 async def test_no_teams_are_picked_after_the_deadline(
     db_session: AsyncSession,
 ) -> None:
-    await pick_teams(db_session, AFTER_DEADLINE)
+    await pick_teams(db_session, clock_at(AFTER_DEADLINE))
 
     assert await teams(db_session) == []
+
+
+@pytest.mark.usefixtures("predicted")
+@pytest.mark.parametrize("passed", [FAR_DEADLINE, AFTER_DEADLINE])
+async def test_teams_are_unchanged_if_the_deadline_passes_while_picking(
+    db_session: AsyncSession, passed: datetime
+) -> None:
+    await pick_teams(db_session, clock_at(NOW))
+    first = await teams(db_session)
+    await db_session.execute(
+        update(Prediction).values(expected_points=Prediction.code % 7)
+    )
+    await db_session.commit()
+    clock = clock_passing_during_write(db_session, passed)
+
+    await pick_teams(db_session, clock)
+
+    assert await teams(db_session) == first
 
 
 @pytest.mark.usefixtures("gameweek_1_played")
 async def test_no_teams_are_picked_without_predictions(
     db_session: AsyncSession,
 ) -> None:
-    await pick_teams(db_session, NOW)
+    await pick_teams(db_session, clock_at(NOW))
 
     assert await teams(db_session) == []
 
@@ -598,7 +652,7 @@ async def test_neither_team_is_stored_when_one_cannot_be_picked(
     )
 
     with pytest.raises(ValueError, match="No valid Team of the Week"):
-        await pick_teams(db_session, NOW)
+        await pick_teams(db_session, clock_at(NOW))
 
     assert await teams(db_session) == []
 
@@ -615,8 +669,8 @@ async def test_checking_predicting_and_picking_again_changes_nothing(
 ) -> None:
     async def second_half() -> None:
         used = await check_model(db_session, history_store, model_store, NOW)
-        await predict(db_session, history_store, model_store, used, NOW)
-        await pick_teams(db_session, NOW)
+        await predict(db_session, history_store, model_store, used, clock_at(NOW))
+        await pick_teams(db_session, clock_at(NOW))
 
     await second_half()
     first = await stored_rows(db_session), await teams(db_session)
