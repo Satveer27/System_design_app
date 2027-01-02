@@ -83,14 +83,22 @@ def post_to_discord(url: str, text: str) -> None:
         pass
 
 
-def wake_orchestrator(handle_file: Path) -> str:
-    """Types /orchestrate into the orchestrator's Orca terminal."""
+def wake_command(orca: str, address: str, text: str) -> list[str]:
+    """Mails a `run:` address (an Orca chat); types into any other address (a terminal)."""
+    if address.startswith("run:"):
+        return [orca, "orchestration", "send", "--to", address, "--type", "status",
+                "--subject", "/orchestrate", "--body", text]
+    return [orca, "terminal", "send", "--terminal", address, "--text", "/orchestrate", "--enter"]
+
+
+def wake_orchestrator(handle_file: Path, text: str) -> str:
+    """Asks the orchestrator, in an Orca chat or terminal, to run /orchestrate."""
     orca = shutil.which("orca")
     if not handle_file.exists() or orca is None:
         return "orchestrator not registered: it will see this on its next run"
-    handle = handle_file.read_text(encoding="utf-8").strip()
+    address = handle_file.read_text(encoding="utf-8").strip()
     result = subprocess.run(
-        [orca, "terminal", "send", "--terminal", handle, "--text", "/orchestrate", "--enter"],
+        wake_command(orca, address, text),
         capture_output=True,
         text=True,
         timeout=60,
@@ -127,7 +135,7 @@ def main() -> int:
     except Exception as error:
         print(f"Discord report failed: {type(error).__name__}")
     try:
-        print(wake_orchestrator(git_dir() / "orchestrator-terminal"))
+        print(wake_orchestrator(git_dir() / "orchestrator-terminal", text))
     except Exception as error:
         print(f"could not wake the orchestrator: {type(error).__name__}")
     return 0

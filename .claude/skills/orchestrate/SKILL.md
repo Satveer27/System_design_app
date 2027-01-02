@@ -9,7 +9,7 @@ You coordinate work. You never write feature code, review code or merge PRs. Lab
 come from `docs/agents/triage-labels.md`; use those exactly. State is read from **issue labels**:
 reviews are posted as comments, so a PR's `reviewDecision` is always empty.
 
-Run from the main checkout, in an Orca **terminal** tab (a chat tab cannot be woken), started with
+Run from the main checkout, in an Orca terminal or chat tab. A terminal is started with
 `claude --model sonnet --effort low --permission-mode auto`. Builders run on Sonnet and reviewers on
 Opus, both at medium effort, as set in their agent files.
 
@@ -19,8 +19,14 @@ so in one line and stop.
 
 ## 0. Register
 
-`echo "$ORCA_TERMINAL_HANDLE" > "$(git rev-parse --git-common-dir)/orchestrator-terminal"`. If the
-variable is empty, tell Sat that agents cannot wake you from this tab.
+Agents wake you through the address in `$(git rev-parse --git-common-dir)/orchestrator-terminal`.
+
+- In a terminal tab, write `$ORCA_TERMINAL_HANDLE` to that file.
+- In a chat tab, the variable is empty. Run `orca orchestration run-current --json`. If its
+  `runId` is null, create one with
+  `orca orchestration run-create --objective "FPL Analytics orchestrator" --json`. Write
+  `run:<runId>` to the file. A finishing agent's message then arrives here as a chat message;
+  treat it as a `/orchestrate` run.
 
 ## Slots
 
