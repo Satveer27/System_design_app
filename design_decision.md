@@ -786,3 +786,13 @@ season, so after FPL publishes a new season a deadline alone would unlock the ol
 - Next gameweek and deadline: no schema change. `deadline_time` still shows the new season's date for
   that gameweek number until the first new prediction.
 - Storing the deadline or season with each gameweek: exact, but needs a migration.
+
+## #138 Solver for the Team of the Week and the Best Squad
+
+- **Both teams are chosen by a mixed-integer linear program, `scipy.optimize.milp` (no trade-off).** The issue names it, ADR 0002 says an optimiser and not a model picks the teams, and `scipy` is already a dependency of the pipeline and the Airflow image.
+- **The solver's allowed gap is set to 0 (trade-off).** Options: HiGHS's default, which may stop at a team within 0.01% of the best total, or `mip_rel_gap: 0`, which stops only at the best. On gameweek 15 of 2026-27 (683 players) both gave the same teams and totals, and picking both teams took 0.53 to 0.54 s with a gap of 0 and 0.48 to 0.56 s with the default (three runs each, dev machine). Given up: a harder gameweek may take longer to prove the best team.
+- **The limits are imported from `backend/app/rules/squad.py` (no trade-off).** An acceptance criterion. The 11 starters and the formation use `STARTERS`, `MIN_STARTERS` and `MAX_STARTERS`; the squad uses `SQUAD_POSITIONS`, `BUDGET` and `MAX_PER_CLUB`. The notebook's own copies are not used.
+- **The bench counts for 10% of its points, as a constant in `ml/teams.py` (trade-off, set by the issue).** Options the notebook allows: a `bench_weight` argument, or a constant. Nothing calls the solver with another weight, so it is a constant. Given up: a caller cannot change it without a code change.
+- **The gameweek 15 totals in the test come from the notebook's Step 10 cell, run on the committed fixtures (trade-off).** Options: the totals the notebook file prints (52.0 for the Team of the Week, to one decimal), or the cell's code run on `history.csv.gz` and `expected_points_2026-27_gw15.csv`, which gives 51.966555540228185 and 58.03170181306993. The committed expected points are the notebook's with its double gameweek average corrected (see #135), and the printed figures are too coarse to compare with. Given up: the reference totals are not printed in the notebook file.
+- **No valid team raises `ValueError` naming the team (trade-off).** Options: return an empty frame, or raise. An empty team stored by the weekly DAG would look like a picked one. Given up: the message does not say which rule cannot be kept.
+- **The captain is the only role chosen (no trade-off).** The issue asks for one captain, and `predicted_teams` stores no vice-captain. Tests that run `check_squad` name another starter as vice-captain.
