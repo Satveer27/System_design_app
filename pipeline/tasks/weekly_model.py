@@ -24,7 +24,6 @@ from app.models import (
 from sqlalchemy import and_, exists, false, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ml import model
 from ml.history import (
     CURRENT_SEASON,
     HISTORY_CLUB_NAMES,
@@ -34,6 +33,7 @@ from ml.history import (
 from ml.history_store import HistoryStore
 from ml.model_store import ModelStore
 from ml.points import POSITIONS
+from ml.versions import ACTIVE, VERSIONS
 from tasks.raw_store import utc_now
 
 NO_TRAINING_BEFORE_DEADLINE = timedelta(hours=6)
@@ -188,7 +188,8 @@ async def train(
     history = history_store.read_all()
     last_row = history.iloc[-1]
     season, gameweek = str(last_row["season"]), int(last_row["gameweek"])
-    key = model_store.save(model.train(history), model.VERSION, season, gameweek)
+    fitted = VERSIONS[ACTIVE].train(history)
+    key = model_store.save(fitted, ACTIVE, season, gameweek)
 
     version = await active_model_version(session)
     run = await session.scalar(
@@ -210,15 +211,16 @@ async def train(
 
 
 async def active_model_version(session: AsyncSession) -> ModelVersion:
-    """The stored row of the model version in `ml.model`, added if it is missing."""
+    """The stored row of the active version in `ml.versions`, added if it is missing."""
+    active = VERSIONS[ACTIVE]
     version = await session.scalar(
-        select(ModelVersion).where(ModelVersion.name == model.VERSION)
+        select(ModelVersion).where(ModelVersion.name == active.name)
     )
     if version is None:
         version = ModelVersion(
-            name=model.VERSION,
-            summary=model.SUMMARY,
-            released_on=model.RELEASED_ON,
+            name=active.name,
+            summary=active.summary,
+            released_on=active.released_on,
             results={},
         )
         session.add(version)

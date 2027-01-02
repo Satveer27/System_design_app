@@ -49,6 +49,7 @@ Load it into the shell before running a server: `set -a; source .env; set +a`
 |---|---|
 | `backend` | `ruff check`, `ruff format --check`, `mypy`, `bandit -r app`, `pytest` (with PostgreSQL and Redis), `docker build` of the API image |
 | `pipeline` | `ruff check`, `ruff format --check`, `mypy`, `bandit -r dags tasks scripts ml`, `pytest` (with PostgreSQL), DAG import check in the built Airflow image |
+| `model-versions` | pull requests that change `pipeline/ml/`, `pipeline/uv.lock`, `compare_versions.py` or `upload_history.py`: `python -m scripts.compare_versions --previous-active`, which fails if a compared Model Version no longer gives its recorded RMSE or a newly activated one does not pass; the table goes to the job summary |
 | `frontend` | lint, `tsc --noEmit`, production build |
 | `semgrep` | Semgrep `p/default` on the whole repository; any finding fails |
 | `gitleaks` | secret scan of the Git history |

@@ -52,6 +52,20 @@ The first command lists the files and writes nothing. The list ends at the last 
 of 2026-27. The second uploads them, replacing files that exist. Each run downloads the datasets
 again, and no key outside `ml/history/` is written.
 
+## Comparing Model Versions
+
+The versions are registered in `pipeline/ml/versions.py`, which also names the active one. This
+predicts every gameweek of 2025-26 and of 2026-27 so far with two of them, each gameweek from the
+fixtures before it, and fails unless the second has the lower RMSE overall and in more than half of
+the gameweeks:
+
+    cd pipeline
+    uv run python -m scripts.compare_versions v1 v2
+
+It downloads the public datasets on every run and needs no keys. The `model-versions` CI job runs
+the same comparison for a pull request that changes `pipeline/ml/`, `pipeline/uv.lock`,
+`compare_versions.py` or `upload_history.py`.
+
 ## Deploying the API and Airflow
 
 The API runs on the Oracle server at `https://api.fplanalytics.app`, as the services in

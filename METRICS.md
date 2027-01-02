@@ -14,6 +14,12 @@ session; nothing is estimated.
 
 ## Entries
 
+### 2027-01-02: time of a walk-forward comparison of Model Versions (#149)
+- **Before:** 163 and 172 s to predict 8 gameweeks one after another
+- **After:** 64 and 60 s to predict the same 8 gameweeks with 4 workers
+- **Method:** `time.time()` around `ml.comparison.predict_gameweek` for v1 on gameweeks 20 to 27 of 2025-26, as a list and with `joblib.Parallel(n_jobs=4)`, 2 runs each, on the public datasets up to gameweek 18 of 2026-27, on the dev machine (16 processors, x86)
+- **Change:** `walk_forward` predicts gameweeks in parallel, one worker per processor
+
 ### 2027-01-01: peak memory of the weekly `train` task (#139)
 - **Before:** no figure: the task is new
 - **After:** 578 MiB peak resident memory of the process (574, 576 and 578 MiB in 3 runs), of which 246 to 247 MiB is in use after the imports and before training starts; one run took 46 to 61 s

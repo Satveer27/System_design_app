@@ -100,6 +100,7 @@ def test_each_stat_has_a_poisson_model_with_the_notebooks_settings(
     feature_count: int,
 ) -> None:
     regression = model.stats[stat].regression
+    assert regression is not None
     poisson = regression.named_steps["poissonregressor"]
     played = history[(history["minutes"] > 0) & history["position"].isin(positions)]
     if stat == "defensive_points_won":
@@ -118,6 +119,7 @@ def test_defensive_contribution_trains_only_on_seasons_that_have_it(
     model: Model, history: pd.DataFrame
 ) -> None:
     regression = model.stats["defensive_points_won"].regression
+    assert regression is not None
     played = history[
         (history["minutes"] > 0)
         & (history["position"] != "GK")
@@ -125,6 +127,19 @@ def test_defensive_contribution_trains_only_on_seasons_that_have_it(
     ]
 
     assert regression.named_steps["standardscaler"].n_samples_seen_ == len(played)
+
+
+def test_a_stat_no_earlier_season_recorded_is_predicted_as_zero(
+    rows: pd.DataFrame,
+    fixtures: pd.DataFrame,
+    availability: pd.DataFrame,
+) -> None:
+    earlier = rows[rows["season"] == "2024-25"]
+
+    predicted = predict(train(earlier), earlier, fixtures, availability)
+
+    assert predicted["expected_defensive_contributions"].eq(0).all()
+    assert predicted["expected_points"].gt(0).any()
 
 
 def test_predictions_have_the_counts_the_nine_parts_and_the_total(
