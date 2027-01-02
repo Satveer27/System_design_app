@@ -108,6 +108,36 @@ jobs:
         env:
           REDIS_PORT: 6379
 
+  model-versions:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      # HEAD is the pull request merged into its base, and HEAD^1 is the base.
+      - id: diff
+        run: |
+          changed=$(git diff --name-only HEAD^1 HEAD -- pipeline/ml)
+          echo "ml_changed=${changed:+true}" >> "$GITHUB_OUTPUT"
+      - if: steps.diff.outputs.ml_changed
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: 0.12.3
+      - name: Compare the Model Versions
+        if: steps.diff.outputs.ml_changed
+        shell: bash
+        working-directory: pipeline
+        run: |
+          if git cat-file -e HEAD^1:pipeline/ml/versions.py; then
+            previous=$(git show HEAD^1:pipeline/ml/versions.py | sed -n 's/^ACTIVE = "\(.*\)"$/\1/p')
+          else
+            previous=v1
+          fi
+          uv sync --locked
+          uv run python -m scripts.compare_versions --previous-active "$previous" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
   frontend:
     runs-on: ubuntu-latest
     defaults:

@@ -226,17 +226,19 @@ class StatModel:
     """A fitted model of one stat."""
 
     stat: str
-    regression: Pipeline
+    regression: Pipeline | None
+    """None if no fixture in training recorded the stat."""
     typical: pd.DataFrame
     """The average of each column by position in training, which fills gaps."""
 
     def predict(self, rows: pd.DataFrame) -> pd.Series:
-        """The expected count of each row, 0 for players it does not apply to."""
+        """The expected count of each row, 0 for players it does not apply to and
+        for a stat the model was not fitted on."""
         wanted = rows[
             rows["position"].isin(POSITIONS_OF[self.stat]) & rows["expected_to_play"]
         ]
         expected = pd.Series(0.0, index=rows.index)
-        if not wanted.empty:
+        if self.regression is not None and not wanted.empty:
             columns = feature_columns(self.stat)
             features = fill_gaps(wanted, self.typical, columns)
             expected[wanted.index] = self.regression.predict(features)
@@ -249,5 +251,8 @@ def fit_stat(stat: str, rows: pd.DataFrame) -> StatModel:
     in_position = rows["position"].isin(POSITIONS_OF[stat])
     known = rows[in_position & rows["plays"] & rows[stat].notna()]
     typical = known[columns].astype(float).groupby(known["position"]).mean()
-    regression = linear_model().fit(fill_gaps(known, typical, columns), known[stat])
+    regression = None
+    if not known.empty:
+        features = fill_gaps(known, typical, columns)
+        regression = linear_model().fit(features, known[stat])
     return StatModel(stat, regression, typical)

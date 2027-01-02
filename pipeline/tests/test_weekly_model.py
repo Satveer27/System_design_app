@@ -41,6 +41,7 @@ from ml import model
 from ml.history import HISTORY_COLUMNS
 from ml.history_store import HistoryStore, HistoryStoreError
 from ml.model_store import ModelStore
+from ml.versions import VERSIONS
 from tasks.load_clubs_gameweeks import load_clubs_gameweeks
 from tasks.load_players import load_players
 from tasks.raw_store import RawStore
@@ -818,7 +819,7 @@ async def training_runs(session: AsyncSession) -> list[TrainingRun]:
     runs = await session.scalars(
         select(TrainingRun)
         .join(ModelVersion, ModelVersion.id == TrainingRun.model_version_id)
-        .where(ModelVersion.name == model.VERSION)
+        .where(ModelVersion.name == "v1")
         .order_by(TrainingRun.last_gameweek)
     )
     return list(runs)
@@ -852,7 +853,7 @@ async def test_training_stores_a_run_of_the_active_model_version(
     (version,) = await db_session.scalars(select(ModelVersion))
     assert version.id == run.model_version_id
     assert version.name == "v1"
-    assert version.summary == model.SUMMARY
+    assert version.summary == VERSIONS["v1"].summary
     assert version.released_on == date(2026, 12, 19)
     assert version.results == {}
 
@@ -874,9 +875,10 @@ async def test_the_saved_model_is_the_one_trained_on_all_the_history(
     expected = model.train(history_store.read_all())
     assert saved.stats.keys() == expected.stats.keys()
     for stat, fitted in expected.stats.items():
-        np.testing.assert_array_equal(
-            saved.stats[stat].regression[-1].coef_, fitted.regression[-1].coef_
-        )
+        regression = saved.stats[stat].regression
+        assert regression is not None
+        assert fitted.regression is not None
+        np.testing.assert_array_equal(regression[-1].coef_, fitted.regression[-1].coef_)
     np.testing.assert_array_equal(
         saved.club.regression[-1].coef_, expected.club.regression[-1].coef_
     )
@@ -901,7 +903,7 @@ async def test_training_twice_for_a_gameweek_leaves_one_run(
     assert run.trained_at == later
     assert model_keys(s3) == ["ml/models/v1/2026-27/gw3.joblib"]
     versions = await db_session.scalars(
-        select(ModelVersion).where(ModelVersion.name == model.VERSION)
+        select(ModelVersion).where(ModelVersion.name == "v1")
     )
     assert len(list(versions)) == 1
 
