@@ -118,14 +118,15 @@ jobs:
       # HEAD is the pull request merged into its base, and HEAD^1 is the base.
       - id: diff
         run: |
-          changed=$(git diff --name-only HEAD^1 HEAD -- pipeline/ml)
-          echo "ml_changed=${changed:+true}" >> "$GITHUB_OUTPUT"
-      - if: steps.diff.outputs.ml_changed
+          changed=$(git diff --name-only HEAD^1 HEAD -- pipeline/ml pipeline/uv.lock \
+            pipeline/scripts/compare_versions.py pipeline/scripts/upload_history.py)
+          echo "model_changed=${changed:+true}" >> "$GITHUB_OUTPUT"
+      - if: steps.diff.outputs.model_changed
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           version: 0.12.3
       - name: Compare the Model Versions
-        if: steps.diff.outputs.ml_changed
+        if: steps.diff.outputs.model_changed
         shell: bash
         working-directory: pipeline
         run: |

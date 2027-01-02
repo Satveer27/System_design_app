@@ -56,12 +56,23 @@ def walk_forward(version: Version, history: pd.DataFrame) -> pd.DataFrame:
     return pd.concat(predictions, ignore_index=True)
 
 
-def score(predictions: pd.DataFrame, history: pd.DataFrame) -> Score:
-    actual = history.groupby(PLAYER_GAMEWEEK)[["minutes", "total_points"]].sum()
+def score(
+    predictions: pd.DataFrame,
+    history: pd.DataFrame,
+    seasons: list[str] = TESTED_SEASONS,
+) -> Score:
+    """The score over the players who played in the seasons of `history`. Raises
+    ValueError if one of them has no prediction."""
+    rows = history[history["season"].isin(seasons)]
+    actual = rows.groupby(PLAYER_GAMEWEEK)[["minutes", "total_points"]].sum()
     played = actual[actual["minutes"] > 0]
-    scored = predictions.join(played, on=PLAYER_GAMEWEEK, how="inner")
+    expected = predictions.set_index(PLAYER_GAMEWEEK)["expected_points"]
+    scored = played.join(expected, validate="one_to_one")
+    missing = scored["expected_points"].isna().sum()
+    if missing:
+        raise ValueError(f"{missing} players who played have no prediction")
     squared = (scored["expected_points"] - scored["total_points"]) ** 2
-    weekly = squared.groupby([scored["season"], scored["gameweek"]]).mean() ** 0.5
+    weekly = squared.groupby(level=GAMEWEEK).mean() ** 0.5
     return Score(float(squared.mean() ** 0.5), weekly, len(scored))
 
 

@@ -74,8 +74,8 @@ def test_every_gameweek_of_the_tested_seasons_is_predicted_from_earlier_rows(
         assert week.tolist() == [earlier, earlier]
 
 
-def test_the_error_is_over_players_who_played_with_fixtures_added_up() -> None:
-    rows = pd.DataFrame(
+def played_rows() -> pd.DataFrame:
+    return pd.DataFrame(
         {
             "season": "2025-26",
             "gameweek": [1, 1, 1, 2],
@@ -84,7 +84,10 @@ def test_the_error_is_over_players_who_played_with_fixtures_added_up() -> None:
             "total_points": [5, 1, 0, 2],
         }
     )
-    predicted = pd.DataFrame(
+
+
+def made_predictions() -> pd.DataFrame:
+    return pd.DataFrame(
         {
             "season": "2025-26",
             "gameweek": [1, 1, 2],
@@ -93,11 +96,42 @@ def test_the_error_is_over_players_who_played_with_fixtures_added_up() -> None:
         }
     )
 
-    result = score(predicted, rows)
+
+def test_the_error_is_over_players_who_played_with_fixtures_added_up() -> None:
+    result = score(made_predictions(), played_rows())
 
     assert result.players == 2
     assert result.overall == pytest.approx(((3**2 + 1**2) / 2) ** 0.5)
     assert result.weekly.to_dict() == {("2025-26", 1): 3.0, ("2025-26", 2): 1.0}
+
+
+@pytest.mark.parametrize(
+    "predicted",
+    [
+        made_predictions().iloc[1:],
+        made_predictions().iloc[:2],
+        made_predictions().assign(expected_points=[3.0, 9.0, float("nan")]),
+    ],
+    ids=["no row", "no gameweek", "not a number"],
+)
+def test_a_player_who_played_with_no_prediction_is_an_error(
+    predicted: pd.DataFrame,
+) -> None:
+    with pytest.raises(ValueError, match="1 players who played have no prediction"):
+        score(predicted, played_rows())
+
+
+def test_a_player_who_did_not_play_needs_no_prediction() -> None:
+    predicted = made_predictions().drop(index=1)
+
+    assert score(predicted, played_rows()).players == 2
+
+
+def test_two_predictions_for_a_player_gameweek_are_an_error() -> None:
+    predicted = pd.concat([made_predictions(), made_predictions().iloc[:1]])
+
+    with pytest.raises(pd.errors.MergeError):
+        score(predicted, played_rows())
 
 
 def made_score(overall: float, weekly: list[float]) -> Score:

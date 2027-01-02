@@ -36,8 +36,7 @@ def score_versions(names: list[str]) -> tuple[dict[str, Score], dict[str, float]
     for name in names:
         predictions = walk_forward(VERSIONS[name], history)
         scores[name] = score(predictions, history)
-        of_season = predictions[predictions["season"] == RECORDED_SEASON]
-        recorded[name] = score(of_season, history).overall
+        recorded[name] = score(predictions, history, [RECORDED_SEASON]).overall
     return scores, recorded
 
 

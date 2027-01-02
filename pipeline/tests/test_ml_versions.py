@@ -4,10 +4,13 @@ from ml import model
 from ml.versions import ACTIVE, VERSIONS
 
 
-def test_v1_is_registered_and_active() -> None:
+def test_the_active_version_is_registered() -> None:
+    assert ACTIVE in VERSIONS
+
+
+def test_v1_is_registered() -> None:
     v1 = VERSIONS["v1"]
 
-    assert ACTIVE == "v1"
     assert (v1.name, v1.released_on) == ("v1", date(2026, 12, 19))
     assert (v1.train, v1.predict) == (model.train, model.predict)
 

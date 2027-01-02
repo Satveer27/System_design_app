@@ -63,7 +63,8 @@ the gameweeks:
     uv run python -m scripts.compare_versions v1 v2
 
 It downloads the public datasets on every run and needs no keys. The `model-versions` CI job runs
-the same comparison for a pull request that changes `pipeline/ml/`.
+the same comparison for a pull request that changes `pipeline/ml/`, `pipeline/uv.lock`,
+`compare_versions.py` or `upload_history.py`.
 
 ## Deploying the API and Airflow
 
